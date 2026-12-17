@@ -1,5 +1,5 @@
 /**
- * Capa de servicio con AUTORIZACIÓN. Ninguna pantalla escribe directamente en el almacén:
+ * MODO LOCAL (datos en el teléfono). Capa de servicio con AUTORIZACIÓN. Ninguna pantalla escribe directamente en el almacén:
  * todo pasa por aquí, y cada operación comprueba quién la ejecuta.
  *  - Solo existe UN administrador principal (el propietario).
  *  - Los clientes no pueden usar operaciones administrativas.
@@ -11,21 +11,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import type {
   AccountStatus, Booking, BookingStatus, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
-  Measurement, Message, Modality, Payment, PaymentConcept, PaymentMethod, Preferences, PriceItem, Routine,
+  Measurement, Message, Payment, Preferences, PriceItem, Routine,
   TimerPreset, TrainingSession, User, WorkoutLog,
 } from '../domain/models';
-import { DEFAULT_PREFERENCES } from '../domain/models';
 import { hashPassword, toHex, verifyPassword } from '../domain/crypto';
-import { ENROLLMENT_FEE_CRC, formatCRC } from '../domain/money';
+import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
-import { getDb, mutate, wipeStore } from './store';
+import { canSeeMessage, fail, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
+import { getDb, initStore, mutate, wipeStore } from './store';
 
-export class AppError extends Error {}
-const fail = (msg: string): never => { throw new AppError(msg); };
-const now = () => new Date().toISOString();
-export const newId = () => Crypto.randomUUID();
-const norm = (email: string) => email.trim().toLowerCase();
-const sanitize = (s: string, max = 2000) => (s ?? '').toString().replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, max);
 
 function requireAdmin(actor: User | null | undefined): User {
   if (!actor || actor.role !== 'admin') fail('Acceso restringido al administrador.');
@@ -60,9 +54,15 @@ const newSalt = () => toHex(Crypto.getRandomBytes(16));
 const SESSION_KEY = 'farrach.session.v1';
 const SESSION_DAYS = 30;
 
+export const mode = 'local' as const;
+export async function init(): Promise<void> { await initStore(); }
+/** En modo local no hay servidor que sincronizar. */
+export async function refresh(): Promise<void> {}
+export function onSessionEnded(_cb: () => void): () => void { return () => {}; }
+
 export const hasAdmin = () => getDb().users.some((u) => u.role === 'admin');
 
-export async function setupAdmin(input: { name: string; email: string; phone: string; password: string }): Promise<User> {
+export async function setupAdmin(input: SetupInput): Promise<User> {
   if (hasAdmin()) fail('Ya existe un administrador principal.');
   if (!sanitize(input.name)) fail('Indica tu nombre.');
   if (!Rules.isEmail(input.email)) fail('Correo no válido.');
@@ -132,11 +132,6 @@ export async function changePassword(actor: User, current: string, next: string)
 }
 
 // ======================= INSCRIPCIONES (público) =======================
-export interface EnrollmentForm {
-  fullName: string; email: string; phone: string; goal: string; experience: string;
-  modality: Modality; relevantInfo: string; consentGiven: boolean;
-}
-
 export async function submitEnrollment(f: EnrollmentForm): Promise<Enrollment> {
   if (sanitize(f.fullName).length < 3) fail('Indica tu nombre completo.');
   if (!Rules.isEmail(f.email)) fail('Correo electrónico no válido.');
@@ -180,7 +175,7 @@ export async function setEnrollmentStatus(actor: User, id: string, to: Enrollmen
  * Confirma la inscripción: exige estado "pagada" (pago confirmado), crea la cuenta del cliente
  * y devuelve la contraseña temporal para entregarla en persona o por un canal privado.
  */
-export async function confirmEnrollment(actor: User, id: string): Promise<{ user: User; tempPassword: string; code: string }> {
+export async function confirmEnrollment(actor: User, id: string): Promise<IssuedSecret & { code: string }> {
   const admin = requireAdmin(actor);
   const db = getDb();
   const e = db.enrollments.find((x) => x.id === id) ?? fail('Inscripción no encontrada.');
@@ -203,22 +198,9 @@ export async function confirmEnrollment(actor: User, id: string): Promise<{ user
     d.enrollments = d.enrollments.map((x) => x.id === id ? { ...x, status: 'confirmada', userId: user.id, confirmationCode: code, confirmedAt: now(), updatedAt: now() } : x);
     d.payments = d.payments.map((p) => (p.enrollmentId === id ? { ...p, clientId: user.id } : p));
   });
-  return { user, tempPassword: pw, code };
+  return { secret: pw, secretKind: 'temp_password', code };
 }
 
-export function enrollmentConfirmationText(e: Enrollment, payments: Payment[]): string {
-  const paid = Rules.confirmedEnrollmentPaid(e, payments);
-  const last = payments.filter((p) => p.enrollmentId === e.id && p.status === 'confirmado').sort((a, b) => b.paidAt.localeCompare(a.paidAt))[0];
-  return [
-    'FARRACH PERFORMANCE', 'CONFIRMACIÓN DE INSCRIPCIÓN', '',
-    `Cliente: ${e.fullName}`, `Código: ${e.confirmationCode ?? '—'}`,
-    `Modalidad: ${e.modality === 'personal' ? 'Entrenamiento personal 1:1' : 'Grupo reducido (máx. 6)'}`,
-    `Inscripción: ${formatCRC(e.feeCRC)} — pagado ${formatCRC(paid)}`,
-    last ? `Fecha de pago: ${new Date(last.paidAt).toLocaleDateString('es-CR')}` : '',
-    `Confirmada: ${e.confirmedAt ? new Date(e.confirmedAt).toLocaleDateString('es-CR') : '—'}`, '',
-    'STRENGTH · CONTROL · PERFORMANCE',
-  ].filter((l) => l !== undefined).join('\n');
-}
 
 export async function setClientStatus(actor: User, userId: string, status: AccountStatus): Promise<void> {
   requireAdmin(actor);
@@ -277,13 +259,13 @@ export async function deleteMyAccount(actor: User, password: string): Promise<vo
   }
 }
 
-export async function resetClientPassword(actor: User, userId: string): Promise<string> {
+export async function resetClientPassword(actor: User, userId: string): Promise<IssuedSecret> {
   requireAdmin(actor);
   const u = getDb().users.find((x) => x.id === userId);
   if (!u || u.role !== 'client') fail('Cliente no encontrado.');
   const pw = tempPassword(); const salt = newSalt();
   mutate((d) => { d.users = d.users.map((x) => x.id === userId ? { ...x, salt, passwordHash: hashPassword(pw, salt), mustChangePassword: true, failedLogins: 0, lockedUntil: undefined } : x); });
-  return pw;
+  return { secret: pw, secretKind: 'temp_password' };
 }
 
 export async function updateClient(actor: User, userId: string, patch: Partial<Pick<User, 'name' | 'phone'>> & { profile?: Partial<NonNullable<User['profile']>> }) {
@@ -297,10 +279,6 @@ export async function updateClient(actor: User, userId: string, patch: Partial<P
 }
 
 // ======================= PAGOS =======================
-export interface PaymentInput {
-  enrollmentId?: string; clientId?: string; payerName: string; concept: PaymentConcept;
-  amountCRC: number; method: PaymentMethod; reference: string; paidAt: string; notes: string;
-}
 /** Registra un pago manual (queda "registrado"; NO cuenta hasta que se confirme). */
 export async function recordPayment(actor: User, p: PaymentInput): Promise<Payment> {
   const admin = requireAdmin(actor);
@@ -475,32 +453,13 @@ export async function markRead(actor: User, ids: string[]) {
 }
 
 // ======================= PREFERENCIAS =======================
-export function getPreferences(userId: string | undefined): Preferences {
-  return { ...DEFAULT_PREFERENCES, ...(userId ? getDb().preferences[userId] : undefined) };
-}
 export async function setPreferences(actor: User, patch: Partial<Preferences>) {
   const u = requireUser(actor);
   mutate((d) => { d.preferences[u.id] = { ...getPreferences(u.id), ...patch }; });
 }
 
-// ======================= SELECTORES CON ALCANCE =======================
-/** Un cliente solo ve lo suyo. El admin lo ve todo. */
-export function canSeeMessage(u: User, m: Message) {
-  if (u.role === 'admin') return true;
-  return m.fromId === u.id || m.toId === u.id || m.toId === 'all';
-}
-export const scoped = {
-  routines: (db: Database, u: User) => (u.role === 'admin' ? db.routines : db.routines.filter((r) => r.clientIds.includes(u.id))),
-  bookings: (db: Database, u: User) => (u.role === 'admin' ? db.bookings : db.bookings.filter((b) => b.clientId === u.id)),
-  logs: (db: Database, u: User) => (u.role === 'admin' ? db.workoutLogs : db.workoutLogs.filter((l) => l.clientId === u.id)),
-  measurements: (db: Database, u: User) => (u.role === 'admin' ? db.measurements : db.measurements.filter((m) => m.clientId === u.id)),
-  messages: (db: Database, u: User) => db.messages.filter((m) => canSeeMessage(u, m)),
-  /** Sesiones visibles para el cliente: grupales abiertas o personales asignadas a él. */
-  sessions: (db: Database, u: User) => u.role === 'admin' ? db.sessions
-    : db.sessions.filter((s) => !s.cancelled && (s.modality === 'grupo' || s.clientId === u.id || db.bookings.some((b) => b.sessionId === s.id && b.clientId === u.id))),
-  posts: (db: Database, u: User) => (u.role === 'admin' ? db.posts : db.posts.filter((p) => p.published)),
-};
-
-export function errorMessage(e: unknown): string {
-  return e instanceof AppError ? e.message : 'Ha ocurrido un error inesperado.';
-}
+// ======================= SOLO EN MODO EN LÍNEA =======================
+const onlineOnly = (): never => fail('Disponible solo cuando la app está conectada al servidor.');
+export async function activateAccount(_email: string, _code: string, _password: string): Promise<User> { return onlineOnly(); }
+export async function redeemResetCode(_email: string, _code: string, _password: string): Promise<void> { onlineOnly(); }
+export async function newActivationCode(_actor: User, _enrollmentId: string): Promise<IssuedSecret> { return onlineOnly(); }

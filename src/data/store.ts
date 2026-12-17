@@ -13,6 +13,26 @@ let db: Database = emptyDatabase();
 let ready = false;
 const listeners = new Set<() => void>();
 let saving: Promise<void> = Promise.resolve();
+/** En modo en línea la base es una CACHÉ en memoria de lo que el servidor permite ver; no se guarda en el teléfono. */
+let persist = true;
+
+/** Modo en línea: caché en memoria, vacía hasta sincronizar con el servidor. */
+export function initMemoryStore(): void {
+  persist = false;
+  if (!ready) { ready = true; emit(); }
+}
+
+/** Sustituye colecciones completas con lo que llegó del servidor. */
+export function replaceDb(patch: Partial<Database>): void {
+  db = { ...db, ...patch };
+  emit();
+}
+
+/** Vacía la caché (al cerrar sesión en modo en línea). */
+export function resetCache(): void {
+  db = { ...emptyDatabase(), exercises: [], routines: [], timerPresets: [] };
+  emit();
+}
 
 export async function initStore(): Promise<void> {
   if (ready) return;
@@ -52,6 +72,7 @@ export function mutate(fn: (draft: Database) => void): void {
   draft.preferences = { ...draft.preferences };
   db = draft;
   emit();
+  if (!persist) return;
   const snapshot = JSON.stringify(db);
   saving = saving.then(() => AsyncStorage.setItem(KEY, snapshot)).catch((e) => console.warn('Error al guardar', e));
 }
@@ -76,7 +97,7 @@ export async function wipeStore(): Promise<void> {
   db = emptyDatabase();
   emit();
   await saving;
-  await AsyncStorage.clear();
+  if (persist) await AsyncStorage.clear();
 }
 
 /** Exporta la base completa (copia de seguridad del administrador). */

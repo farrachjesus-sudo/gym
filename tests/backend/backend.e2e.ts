@@ -1,0 +1,267 @@
+/**
+ * Prueba de extremo a extremo del backend contra un Supabase REAL (local o de pruebas).
+ * Nunca la ejecutes contra el proyecto de producción: crea y borra datos.
+ *
+ *   SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=... SETUP_CODE=... npm run test:backend
+ *
+ * SETUP_CODE es el código de instalación que muestra la migración (base recién creada).
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+const URL = process.env.SUPABASE_URL!;
+const KEY = process.env.SUPABASE_ANON_KEY!;
+const SETUP = process.env.SETUP_CODE!;
+assert.ok(URL && KEY && SETUP, 'Faltan SUPABASE_URL, SUPABASE_ANON_KEY o SETUP_CODE');
+
+const client = () => createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const anon = client();
+const run = Date.now().toString(36);
+const mail = (n: string) => `${n}.${run}@prueba.farrach.test`;
+const PW = 'Entreno2026x';
+
+async function expectError(p: PromiseLike<{ error: unknown }>, re?: RegExp) {
+  const { error } = (await p) as { error: { message: string } | null };
+  assert.ok(error, 'se esperaba un error');
+  if (re) assert.match(error!.message, re);
+}
+
+async function signUp(email: string, data: Record<string, string>, password = PW) {
+  const c = client();
+  const r = await c.auth.signUp({ email, password, options: { data } });
+  return { c, ...r };
+}
+
+/** Inscribe, paga, confirma y activa a un cliente. Devuelve su cliente autenticado. */
+async function newClient(admin: SupabaseClient, name: string, modality = 'grupo') {
+  const email = mail(name);
+  const { data: enrollmentId, error } = await anon.rpc('submit_enrollment', {
+    p: { fullName: `Cliente ${name}`, email, phone: '8888-8888', goal: 'Fuerza', experience: '', modality, relevantInfo: '', consentGiven: false },
+  });
+  assert.equal(error, null);
+  const { data: payId } = await admin.rpc('record_payment', {
+    p: { enrollmentId, payerName: name, concept: 'inscripcion', amountCRC: 2000, method: 'sinpe_movil', reference: 'X', paidAt: new Date().toISOString(), notes: '' },
+  });
+  assert.equal((await admin.rpc('confirm_payment', { p_id: payId })).error, null);
+  const conf = await admin.rpc('confirm_enrollment', { p_id: enrollmentId });
+  assert.equal(conf.error, null);
+  const s = await signUp(email, { activation_code: conf.data.activation_code });
+  assert.equal(s.error, null);
+  const { data: me } = await s.c.from('profiles').select('*').eq('email', email).single();
+  return { c: s.c, id: me.id as string, email, enrollmentId: enrollmentId as string };
+}
+
+let admin: SupabaseClient;
+let adminId: string;
+
+test('instalación: un único administrador con código de un solo uso', async () => {
+  assert.equal((await anon.rpc('has_admin')).data, false);
+  assert.equal((await anon.rpc('check_setup_code', { p_code: 'AAAAA-BBBBB' })).data, false);
+  assert.equal((await anon.rpc('check_setup_code', { p_code: SETUP.toLowerCase() })).data, true);
+
+  // Registro libre sin código: rechazado.
+  assert.ok((await signUp(mail('libre'), {})).error);
+  // Código de instalación incorrecto: rechazado.
+  assert.ok((await signUp(mail('falso'), { setup_code: 'AAAAA-BBBBB', name: 'X' })).error);
+
+  const r = await signUp(mail('admin'), { setup_code: SETUP, name: 'Jesús', phone: '7008-1490' });
+  assert.equal(r.error, null);
+  admin = r.c;
+  const { data: p } = await admin.from('profiles').select('*').single();
+  assert.equal(p.role, 'admin');
+  adminId = p.id;
+  assert.equal((await anon.rpc('has_admin')).data, true);
+
+  // El código ya no sirve: no puede haber un segundo administrador.
+  assert.ok((await signUp(mail('admin2'), { setup_code: SETUP, name: 'Otro' })).error);
+});
+
+test('visitantes sin sesión: solo pueden solicitar inscripción', async () => {
+  const { data: rows } = await anon.from('enrollments').select('*');
+  assert.deepEqual(rows ?? [], []);
+  await expectError(anon.from('enrollments').insert({ full_name: 'Hack', email: 'h@x.com', modality: 'grupo', status: 'pagada' }));
+  await expectError(anon.from('payments').select('*'));
+  await expectError(anon.rpc('confirm_payment', { p_id: 'x' }));
+  await expectError(anon.rpc('submit_enrollment', { p: { fullName: 'A', email: 'mal', phone: '1' } }), /nombre/);
+  await expectError(anon.rpc('submit_enrollment', {
+    p: { fullName: 'Sin Consentimiento', email: mail('nc'), phone: '8888-8888', goal: 'x', relevantInfo: 'lesión', consentGiven: false },
+  }), /consentimiento/);
+});
+
+test('inscripción: solo pasa a pagada con pagos CONFIRMADOS que cubran ₡2.000', async () => {
+  const email = mail('ana');
+  const { data: id } = await anon.rpc('submit_enrollment', {
+    p: { fullName: 'Ana Rodríguez', email, phone: '8888-8888', goal: 'Boxeo', experience: 'Ninguna', modality: 'grupo', relevantInfo: 'Rodilla', consentGiven: true },
+  });
+  await expectError(anon.rpc('submit_enrollment', { p: { fullName: 'Ana R', email, phone: '8888-8888', goal: 'x', modality: 'grupo' } }), /en curso/);
+
+  // Saltarse el pago: rechazado por la regla de transición y por el trigger.
+  await expectError(admin.rpc('set_enrollment_status', { p_id: id, p_to: 'pagada' }));
+  assert.equal((await admin.rpc('set_enrollment_status', { p_id: id, p_to: 'pendiente_pago' })).error, null);
+  await expectError(admin.rpc('set_enrollment_status', { p_id: id, p_to: 'pagada' }), /pagos confirmados/);
+  await expectError(admin.from('enrollments').update({ status: 'pagada' }).eq('id', id), /pagos confirmados/);
+  await expectError(admin.rpc('confirm_enrollment', { p_id: id }), /pagada/);
+
+  // Pago parcial confirmado: aún no.
+  const { data: p1 } = await admin.rpc('record_payment', {
+    p: { enrollmentId: id, payerName: 'Ana', concept: 'inscripcion', amountCRC: 1000, method: 'efectivo', reference: '', paidAt: new Date().toISOString(), notes: '' },
+  });
+  await admin.rpc('confirm_payment', { p_id: p1 });
+  let { data: e } = await admin.from('enrollments').select('status').eq('id', id).single();
+  assert.equal(e!.status, 'pendiente_pago');
+
+  // Pago registrado pero NO confirmado: no cuenta.
+  const { data: p2 } = await admin.rpc('record_payment', {
+    p: { enrollmentId: id, payerName: 'Ana', concept: 'inscripcion', amountCRC: 1000, method: 'sinpe_movil', reference: 'SINPE', paidAt: new Date().toISOString(), notes: '' },
+  });
+  await expectError(admin.rpc('set_enrollment_status', { p_id: id, p_to: 'pagada' }), /pagos confirmados/);
+  await admin.rpc('confirm_payment', { p_id: p2 });
+  ({ data: e } = await admin.from('enrollments').select('status').eq('id', id).single());
+  assert.equal(e!.status, 'pagada');
+  await expectError(admin.rpc('confirm_payment', { p_id: p2 }), /registrados/);
+
+  // Confirmación y activación con código.
+  const { data: conf } = await admin.rpc('confirm_enrollment', { p_id: id });
+  assert.match(conf.activation_code, /^[A-Z2-9]{5}-[A-Z2-9]{5}$/);
+  assert.match(conf.confirmation_code, /^FP-\d{4}-[0-9A-F]{6}$/);
+
+  assert.equal((await anon.rpc('check_activation_code', { p_email: email, p_code: 'AAAAA-AAAAA' })).data, 'invalid');
+  assert.ok((await signUp(email, { activation_code: 'AAAAA-AAAAA' })).error);
+  assert.ok((await signUp(mail('otro'), { activation_code: conf.activation_code })).error, 'el código va ligado al correo');
+  assert.equal((await anon.rpc('check_activation_code', { p_email: email.toUpperCase(), p_code: conf.activation_code.toLowerCase() })).data, 'ok');
+
+  const s = await signUp(email, { activation_code: conf.activation_code });
+  assert.equal(s.error, null);
+  const { data: prof } = await s.c.from('profiles').select('*').eq('email', email).single();
+  assert.equal(prof.role, 'client');
+  assert.equal(prof.relevant_info, 'Rodilla');
+  // El código es de un solo uso.
+  assert.equal((await anon.rpc('check_activation_code', { p_email: email, p_code: conf.activation_code })).data, 'exists');
+  // El cliente ve su inscripción y sus pagos.
+  const { data: myPays } = await s.c.from('payments').select('*');
+  assert.equal(myPays!.length, 2);
+});
+
+test('cada cliente solo accede a sus propios datos', async () => {
+  const a = await newClient(admin, 'luis');
+  const b = await newClient(admin, 'sofia');
+
+  assert.equal((await a.c.from('profiles').select('id')).data!.length, 2, 'se ve a sí mismo y al entrenador');
+  assert.equal((await a.c.from('enrollments').select('id')).data!.length, 1);
+  assert.equal((await a.c.from('payments').select('id')).data!.length, 1);
+
+  // No puede tocar perfiles, pagos ni inscripciones.
+  await a.c.from('profiles').update({ role: 'admin', status: 'active' }).eq('id', a.id);
+  assert.equal((await admin.from('profiles').select('role').eq('id', a.id).single()).data!.role, 'client');
+  await expectError(a.c.from('payments').insert({ payer_name: 'x', concept: 'inscripcion', amount_crc: 2000, method: 'efectivo', paid_at: new Date().toISOString() }));
+  await expectError(a.c.rpc('record_payment', { p: {} }), /administrador/);
+  await expectError(a.c.rpc('confirm_enrollment', { p_id: a.enrollmentId }), /administrador/);
+  await expectError(a.c.rpc('create_reset_code', { p_client_id: b.id }), /administrador/);
+
+  // Progreso: propio sí, ajeno no.
+  assert.equal((await a.c.from('workout_logs').insert({ client_id: a.id, title: 'Boxeo', entries: [] })).error, null);
+  await expectError(a.c.from('workout_logs').insert({ client_id: b.id, title: 'Falso', entries: [] }));
+  assert.equal((await b.c.from('workout_logs').select('*')).data!.length, 0);
+  assert.equal((await a.c.from('measurements').insert({ client_id: a.id, weight_kg: 80 })).error, null);
+  assert.equal((await b.c.from('measurements').select('*')).data!.length, 0);
+  assert.equal((await admin.from('workout_logs').select('*').eq('client_id', a.id)).data!.length, 1);
+
+  // Mensajes: solo al entrenador; no lee los de otros.
+  assert.equal((await a.c.from('messages').insert({ from_id: a.id, to_id: adminId, body: 'Hola coach' })).error, null);
+  await expectError(a.c.from('messages').insert({ from_id: a.id, to_id: b.id, body: 'Hola Sofía' }));
+  await expectError(a.c.from('messages').insert({ from_id: b.id, to_id: adminId, body: 'Suplantación' }));
+  assert.equal((await admin.from('messages').insert({ from_id: adminId, to_id: b.id, body: 'Privado para Sofía' })).error, null);
+  assert.equal((await admin.from('messages').insert({ from_id: adminId, to_id: null, body: 'Comunicado' })).error, null);
+  const aMsgs = (await a.c.from('messages').select('body')).data!.map((m) => m.body).sort();
+  assert.deepEqual(aMsgs, ['Comunicado', 'Hola coach']);
+
+  // Suspensión: el cliente pierde el acceso a los datos del gimnasio inmediatamente.
+  assert.equal((await admin.from('profiles').update({ status: 'suspended' }).eq('id', b.id)).error, null);
+  assert.equal((await b.c.from('exercises').select('id')).data!.length, 0);
+  assert.equal((await b.c.from('messages').select('id')).data!.length, 0);
+  await expectError(b.c.from('workout_logs').insert({ client_id: b.id, title: 'x' }));
+  await admin.from('profiles').update({ status: 'active' }).eq('id', b.id);
+});
+
+test('grupos reducidos: nunca más de 6 plazas, incluso con reservas simultáneas', async () => {
+  await expectError(admin.from('sessions').insert({ title: 'X', modality: 'grupo', area: 'boxeo', starts_at: new Date(Date.now() + 864e5).toISOString(), duration_min: 60, capacity: 7 }));
+  const sid = `ses-${run}`;
+  assert.equal((await admin.from('sessions').insert({ id: sid, title: 'Boxeo técnico', modality: 'grupo', area: 'boxeo', starts_at: new Date(Date.now() + 864e5).toISOString(), duration_min: 60, capacity: 6 })).error, null);
+
+  const clients = await Promise.all(Array.from({ length: 8 }, (_, i) => newClient(admin, `g${i}`)));
+  const results = await Promise.all(clients.map((c) => c.c.rpc('book_session', { p_session_id: sid })));
+  const ok = results.filter((r) => !r.error).length;
+  assert.equal(ok, 6, `reservas aceptadas: ${ok}`);
+  assert.ok(results.filter((r) => r.error).every((r) => /plazas/.test(r.error!.message)));
+  const { data: occ } = await clients[0].c.rpc('session_occupancy');
+  assert.equal(occ.find((o: { session_id: string }) => o.session_id === sid).booked, 6);
+  // El cliente solo ve SU reserva.
+  assert.ok((await clients[0].c.from('bookings').select('*')).data!.length <= 1);
+
+  // Doble reserva y reservas ajenas.
+  const winner = clients[results.findIndex((r) => !r.error)];
+  await expectError(winner.c.rpc('book_session', { p_session_id: sid }), /Ya tienes|plazas/);
+  await expectError(admin.from('sessions').update({ capacity: 5 }).eq('id', sid), /reservas/);
+  const { data: myBooking } = await winner.c.from('bookings').select('id').single();
+  const losers = clients.filter((_, i) => results[i].error);
+  const loser = losers[0];
+  await expectError(loser.c.rpc('cancel_booking', { p_booking_id: myBooking!.id }), /No puedes/);
+  await expectError(winner.c.from('bookings').update({ status: 'asistio' }).eq('id', myBooking!.id).select().single());
+
+  // Al cancelar se libera la plaza.
+  assert.equal((await winner.c.rpc('cancel_booking', { p_booking_id: myBooking!.id })).error, null);
+  assert.equal((await loser.c.rpc('book_session', { p_session_id: sid })).error, null);
+  await expectError(losers[1].c.rpc('book_session', { p_session_id: sid }), /plazas/);
+
+  // Sesión personal: solo el cliente asignado la ve y la reserva.
+  const pid = `per-${run}`;
+  await admin.from('sessions').insert({ id: pid, title: '1:1', modality: 'personal', area: 'fuerza', starts_at: new Date(Date.now() + 864e5).toISOString(), duration_min: 60, capacity: 1, client_id: clients[0].id });
+  assert.equal((await clients[1].c.from('sessions').select('id').eq('id', pid)).data!.length, 0);
+  await expectError(clients[1].c.rpc('book_session', { p_session_id: pid }));
+  assert.equal((await clients[0].c.rpc('book_session', { p_session_id: pid })).error, null);
+});
+
+test('restablecer contraseña con código del entrenador', async () => {
+  const c = await newClient(admin, 'reset');
+  const { data: code } = await admin.rpc('create_reset_code', { p_client_id: c.id });
+  assert.notEqual((await anon.rpc('redeem_reset_code', { p_email: c.email, p_code: code, p_password: 'corta' })).data, 'ok');
+  assert.match((await anon.rpc('redeem_reset_code', { p_email: c.email, p_code: 'AAAAA-AAAAA', p_password: 'NuevaClave2027' })).data, /no válido/);
+  assert.equal((await anon.rpc('redeem_reset_code', { p_email: c.email, p_code: code, p_password: 'NuevaClave2027' })).data, 'ok');
+  assert.ok((await client().auth.signInWithPassword({ email: c.email, password: PW })).error, 'la contraseña anterior ya no sirve');
+  const s = await client().auth.signInWithPassword({ email: c.email, password: 'NuevaClave2027' });
+  assert.equal(s.error, null);
+  assert.match((await anon.rpc('redeem_reset_code', { p_email: c.email, p_code: code, p_password: 'OtraClave2028' })).data, /no válido/, 'un solo uso');
+});
+
+test('eliminar cuenta: borra los datos y conserva los pagos anonimizados', async () => {
+  const c = await newClient(admin, 'borrar');
+  await c.c.from('workout_logs').insert({ client_id: c.id, title: 'x', entries: [] });
+  await expectError(c.c.rpc('delete_my_account', { p_password: 'incorrecta' }), /contraseña/);
+  assert.equal((await c.c.rpc('delete_my_account', { p_password: PW })).error, null);
+  assert.equal((await admin.from('profiles').select('id').eq('id', c.id)).data!.length, 0);
+  assert.equal((await admin.from('workout_logs').select('id').eq('client_id', c.id)).data!.length, 0);
+  const { data: e } = await admin.from('enrollments').select('*').eq('id', c.enrollmentId).single();
+  assert.equal(e!.full_name, 'Cliente eliminado');
+  assert.equal(e!.email, '');
+  const { data: pays } = await admin.from('payments').select('*').eq('enrollment_id', c.enrollmentId);
+  assert.equal(pays![0].payer_name, 'Cliente eliminado');
+  assert.equal(pays![0].amount_crc, 2000);
+  assert.ok((await client().auth.signInWithPassword({ email: c.email, password: PW })).error);
+
+  // El administrador elimina a un cliente.
+  const d = await newClient(admin, 'borrar2');
+  await expectError(d.c.rpc('admin_delete_client', { p_client_id: d.id }), /administrador/);
+  assert.equal((await admin.rpc('admin_delete_client', { p_client_id: d.id })).error, null);
+  assert.ok((await client().auth.signInWithPassword({ email: d.email, password: PW })).error);
+});
+
+test('el administrador elimina su cuenta: se borran todos los datos y todas las cuentas', async () => {
+  await expectError(admin.rpc('delete_my_account', { p_password: 'incorrecta' }), /contraseña/);
+  assert.equal((await admin.rpc('delete_my_account', { p_password: PW })).error, null);
+  assert.equal((await anon.rpc('has_admin')).data, false);
+  assert.ok((await client().auth.signInWithPassword({ email: mail('admin'), password: PW })).error);
+  assert.ok((await client().auth.signInWithPassword({ email: mail('ana'), password: PW })).error);
+  // Sin un código de instalación nuevo nadie puede apropiarse del sistema.
+  assert.ok((await signUp(mail('intruso'), { setup_code: SETUP, name: 'Intruso' })).error);
+});

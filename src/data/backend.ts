@@ -1,0 +1,45 @@
+/**
+ * Configuración del backend en línea (Supabase).
+ *
+ * Si EXPO_PUBLIC_SUPABASE_URL y EXPO_PUBLIC_SUPABASE_ANON_KEY están definidas al compilar, la app
+ * funciona EN LÍNEA: cada cliente en su propio teléfono y los datos en el servidor.
+ * Si no, funciona en MODO LOCAL (todo en este teléfono), como antes.
+ *
+ * La clave "anon" / "publishable" es pública por diseño: la seguridad la aplican las políticas RLS del
+ * servidor (supabase/migrations). NUNCA pongas aquí la clave "service_role" / "secret".
+ */
+import 'react-native-url-polyfill/auto';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState, Platform } from 'react-native';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+const url = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? '').trim();
+const anonKey = (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '').trim();
+
+export const BACKEND_ENABLED = url.length > 0 && anonKey.length > 0;
+export const BACKEND_HOST = BACKEND_ENABLED ? url.replace(/^https?:\/\//, '').replace(/\/.*$/, '') : '';
+
+let client: SupabaseClient | null = null;
+
+export function supabase(): SupabaseClient {
+  if (!BACKEND_ENABLED) throw new Error('Backend no configurado');
+  if (!client) {
+    client = createClient(url, anonKey, {
+      auth: {
+        storage: AsyncStorage,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false,
+        storageKey: 'farrach.auth.v1',
+      },
+    });
+    // Renueva el token solo mientras la app está en primer plano (recomendación de Supabase para móviles).
+    if (Platform.OS !== 'web') {
+      AppState.addEventListener('change', (s) => {
+        if (s === 'active') client!.auth.startAutoRefresh();
+        else client!.auth.stopAutoRefresh();
+      });
+    }
+  }
+  return client;
+}

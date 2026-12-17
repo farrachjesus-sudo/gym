@@ -1,0 +1,77 @@
+/**
+ * Piezas compartidas por los dos modos de datos (local en el teléfono y en línea con Supabase).
+ */
+import * as Crypto from 'expo-crypto';
+import type { Database, Enrollment, Message, Modality, Payment, PaymentConcept, PaymentMethod, Preferences, User } from '../domain/models';
+import { DEFAULT_PREFERENCES } from '../domain/models';
+import { formatCRC } from '../domain/money';
+import * as Rules from '../domain/rules';
+import { getDb } from './store';
+
+export class AppError extends Error {}
+export const fail = (msg: string): never => { throw new AppError(msg); };
+export const now = () => new Date().toISOString();
+export const newId = () => Crypto.randomUUID();
+export const norm = (email: string) => email.trim().toLowerCase();
+export const sanitize = (s: string, max = 2000) => (s ?? '').toString().replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, max);
+
+export interface EnrollmentForm {
+  fullName: string; email: string; phone: string; goal: string; experience: string;
+  modality: Modality; relevantInfo: string; consentGiven: boolean;
+}
+
+export interface PaymentInput {
+  enrollmentId?: string; clientId?: string; payerName: string; concept: PaymentConcept;
+  amountCRC: number; method: PaymentMethod; reference: string; paidAt: string; notes: string;
+}
+
+export interface SetupInput { name: string; email: string; phone: string; password: string; setupCode?: string }
+
+/**
+ * Credencial que el administrador entrega al cliente.
+ *  - temp_password: contraseña temporal (modo local).
+ *  - activation_code: código para "Activar mi cuenta" (modo en línea).
+ *  - reset_code: código para "Restablecer contraseña" (modo en línea).
+ */
+export type SecretKind = 'temp_password' | 'activation_code' | 'reset_code';
+export interface IssuedSecret { secret: string; secretKind: SecretKind }
+
+export function enrollmentConfirmationText(e: Enrollment, payments: Payment[]): string {
+  const paid = Rules.confirmedEnrollmentPaid(e, payments);
+  const last = payments.filter((p) => p.enrollmentId === e.id && p.status === 'confirmado').sort((a, b) => b.paidAt.localeCompare(a.paidAt))[0];
+  return [
+    'FARRACH PERFORMANCE', 'CONFIRMACIÓN DE INSCRIPCIÓN', '',
+    `Cliente: ${e.fullName}`, `Código: ${e.confirmationCode ?? '—'}`,
+    `Modalidad: ${e.modality === 'personal' ? 'Entrenamiento personal 1:1' : 'Grupo reducido (máx. 6)'}`,
+    `Inscripción: ${formatCRC(e.feeCRC)} — pagado ${formatCRC(paid)}`,
+    last ? `Fecha de pago: ${new Date(last.paidAt).toLocaleDateString('es-CR')}` : '',
+    `Confirmada: ${e.confirmedAt ? new Date(e.confirmedAt).toLocaleDateString('es-CR') : '—'}`, '',
+    'STRENGTH · CONTROL · PERFORMANCE',
+  ].filter((l) => l !== undefined).join('\n');
+}
+
+export function getPreferences(userId: string | undefined): Preferences {
+  return { ...DEFAULT_PREFERENCES, ...(userId ? getDb().preferences[userId] : undefined) };
+}
+
+/** Un cliente solo ve lo suyo. El admin lo ve todo. */
+export function canSeeMessage(u: User, m: Message) {
+  if (u.role === 'admin') return true;
+  return m.fromId === u.id || m.toId === u.id || m.toId === 'all';
+}
+
+export const scoped = {
+  routines: (db: Database, u: User) => (u.role === 'admin' ? db.routines : db.routines.filter((r) => r.clientIds.includes(u.id))),
+  bookings: (db: Database, u: User) => (u.role === 'admin' ? db.bookings : db.bookings.filter((b) => b.clientId === u.id)),
+  logs: (db: Database, u: User) => (u.role === 'admin' ? db.workoutLogs : db.workoutLogs.filter((l) => l.clientId === u.id)),
+  measurements: (db: Database, u: User) => (u.role === 'admin' ? db.measurements : db.measurements.filter((m) => m.clientId === u.id)),
+  messages: (db: Database, u: User) => db.messages.filter((m) => canSeeMessage(u, m)),
+  /** Sesiones visibles para el cliente: grupales abiertas o personales asignadas a él. */
+  sessions: (db: Database, u: User) => u.role === 'admin' ? db.sessions
+    : db.sessions.filter((s) => !s.cancelled && (s.modality === 'grupo' || s.clientId === u.id || db.bookings.some((b) => b.sessionId === s.id && b.clientId === u.id))),
+  posts: (db: Database, u: User) => (u.role === 'admin' ? db.posts : db.posts.filter((p) => p.published)),
+};
+
+export function errorMessage(e: unknown): string {
+  return e instanceof AppError ? e.message : 'Ha ocurrido un error inesperado.';
+}
