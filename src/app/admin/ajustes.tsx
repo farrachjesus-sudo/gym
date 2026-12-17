@@ -1,0 +1,36 @@
+import React from 'react';
+import { Share, Text } from 'react-native';
+import { router } from 'expo-router';
+import { Button, Card, Header, ListRow, Screen, SectionTitle } from '../../components/ui';
+import { confirm } from '../../components/feedback';
+import { useAuth, useMe } from '../../context/AuthContext';
+import { exportJson } from '../../data/store';
+import { BRAND, spacing, type } from '../../theme';
+
+export default function Ajustes() {
+  const me = useMe();
+  const { signOut } = useAuth();
+  return (
+    <Screen>
+      <Header overline="ADMINISTRADOR PRINCIPAL" title="Ajustes" />
+      <Card>
+        <Text style={type.subtitle}>{me.name}</Text>
+        <Text style={type.small}>{me.email}</Text>
+      </Card>
+      <ListRow icon="lock-closed-outline" title="Cambiar contraseña" onPress={() => router.push('/cambiar-clave')} />
+      <ListRow icon="musical-notes-outline" title="Música y sonidos" onPress={() => router.push('/musica')} />
+      <ListRow icon="timer-outline" title="Probar cronómetro" onPress={() => router.push('/cronometro')} />
+      <ListRow icon="download-outline" title="Exportar copia de seguridad" subtitle="Comparte un archivo JSON con todos los datos. Guárdalo en un lugar privado."
+        onPress={async () => { if (await confirm('Copia de seguridad', 'Contiene datos personales de clientes. Compártela solo con un destino privado.', 'Continuar')) Share.share({ message: exportJson() }); }} />
+      <SectionTitle title="Datos y seguridad" />
+      <Card>
+        <Text style={type.small}>
+          Los datos se guardan en el almacenamiento privado de la app en este dispositivo (no accesible para otras apps). Las contraseñas se almacenan con PBKDF2-SHA256 y sal aleatoria; tras 5 intentos fallidos la cuenta se bloquea 15 minutos. Para usar la app en varios dispositivos (cada cliente en su teléfono) se debe activar el backend descrito en docs/ARQUITECTURA.md.
+        </Text>
+      </Card>
+      <Button variant="danger" label="Cerrar sesión" style={{ marginTop: spacing.xl }}
+        onPress={async () => { if (await confirm('Cerrar sesión', '¿Salir del panel?', 'Salir')) { await signOut(); router.replace('/welcome'); } }} />
+      <Text style={[type.small, { textAlign: 'center', marginTop: spacing.xl }]}>{BRAND.name} · {BRAND.slogan}</Text>
+    </Screen>
+  );
+}

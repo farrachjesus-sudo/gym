@@ -1,0 +1,75 @@
+/**
+ * Almacén local persistente (AsyncStorage). Implementación del modo "un dispositivo / sin conexión".
+ * Toda escritura pasa por src/data/api.ts, que aplica las reglas de autorización por rol
+ * (equivalentes a las políticas RLS de docs/supabase/schema.sql para el modo multi-dispositivo).
+ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSyncExternalStore } from 'react';
+import type { Database } from '../domain/models';
+import { emptyDatabase, EXERCISES } from './seed';
+
+const KEY = 'farrach.db.v1';
+let db: Database = emptyDatabase();
+let ready = false;
+const listeners = new Set<() => void>();
+let saving: Promise<void> = Promise.resolve();
+
+export async function initStore(): Promise<void> {
+  if (ready) return;
+  try {
+    const raw = await AsyncStorage.getItem(KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Database;
+      db = { ...emptyDatabase(), ...parsed };
+      if (!parsed.exercises?.length) db.exercises = EXERCISES;
+    }
+  } catch (e) {
+    console.warn('No se pudo leer la base local; se inicia vacía.', e);
+  }
+  ready = true;
+  emit();
+}
+
+function emit() {
+  listeners.forEach((l) => l());
+}
+
+export function getDb(): Database {
+  return db;
+}
+
+/**
+ * Aplica una mutación y persiste. Tras la mutación se copian superficialmente todas las
+ * colecciones para que los componentes detecten el cambio de identidad.
+ */
+export function mutate(fn: (draft: Database) => void): void {
+  const draft: Database = { ...db };
+  fn(draft);
+  for (const k of Object.keys(draft) as (keyof Database)[]) {
+    const v = draft[k];
+    if (Array.isArray(v)) (draft as any)[k] = [...v];
+  }
+  draft.preferences = { ...draft.preferences };
+  db = draft;
+  emit();
+  const snapshot = JSON.stringify(db);
+  saving = saving.then(() => AsyncStorage.setItem(KEY, snapshot)).catch((e) => console.warn('Error al guardar', e));
+}
+
+export function flush(): Promise<void> {
+  return saving;
+}
+
+export function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+export function useDb(): Database {
+  return useSyncExternalStore(subscribe, getDb, getDb);
+}
+
+export const isStoreReady = () => ready;
+
+/** Exporta la base completa (copia de seguridad del administrador). */
+export const exportJson = () => JSON.stringify(db, null, 2);

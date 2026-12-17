@@ -1,0 +1,456 @@
+/**
+ * Capa de servicio con AUTORIZACIÓN. Ninguna pantalla escribe directamente en el almacén:
+ * todo pasa por aquí, y cada operación comprueba quién la ejecuta.
+ *  - Solo existe UN administrador principal (el propietario).
+ *  - Los clientes no pueden usar operaciones administrativas.
+ *  - Cada cliente únicamente accede a sus propios datos.
+ * Las funciones son async para poder sustituir el almacén local por un backend remoto
+ * (ver docs/ARQUITECTURA.md) sin cambiar las pantallas.
+ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Crypto from 'expo-crypto';
+import type {
+  AccountStatus, Booking, BookingStatus, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
+  Measurement, Message, Modality, Payment, PaymentConcept, PaymentMethod, Preferences, PriceItem, Routine,
+  TimerPreset, TrainingSession, User, WorkoutLog,
+} from '../domain/models';
+import { DEFAULT_PREFERENCES } from '../domain/models';
+import { hashPassword, toHex, verifyPassword } from '../domain/crypto';
+import { ENROLLMENT_FEE_CRC, formatCRC } from '../domain/money';
+import * as Rules from '../domain/rules';
+import { getDb, mutate } from './store';
+
+export class AppError extends Error {}
+const fail = (msg: string): never => { throw new AppError(msg); };
+const now = () => new Date().toISOString();
+export const newId = () => Crypto.randomUUID();
+const norm = (email: string) => email.trim().toLowerCase();
+const sanitize = (s: string, max = 2000) => (s ?? '').toString().replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, max);
+
+function requireAdmin(actor: User | null | undefined): User {
+  if (!actor || actor.role !== 'admin') fail('Acceso restringido al administrador.');
+  const fresh = getDb().users.find((u) => u.id === actor!.id);
+  if (!fresh || fresh.role !== 'admin') fail('Acceso restringido al administrador.');
+  return fresh!;
+}
+function requireClient(actor: User | null | undefined): User {
+  const fresh = actor && getDb().users.find((u) => u.id === actor.id);
+  if (!fresh || fresh.role !== 'client') fail('Sesión no válida.');
+  if (fresh!.status !== 'active') fail('Tu cuenta no está activa. Contacta a tu entrenador.');
+  return fresh!;
+}
+function requireUser(actor: User | null | undefined): User {
+  const fresh = actor && getDb().users.find((u) => u.id === actor.id);
+  if (!fresh) fail('Sesión no válida.');
+  if (fresh!.role === 'client' && fresh!.status !== 'active') fail('Tu cuenta no está activa.');
+  return fresh!;
+}
+
+function tempPassword(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz';
+  const digits = '23456789';
+  const bytes = Crypto.getRandomBytes(10);
+  let out = '';
+  for (let i = 0; i < 10; i++) out += i % 3 === 2 ? digits[bytes[i] % digits.length] : alphabet[bytes[i] % alphabet.length];
+  return out;
+}
+const newSalt = () => toHex(Crypto.getRandomBytes(16));
+
+// ======================= SESIÓN Y AUTENTICACIÓN =======================
+const SESSION_KEY = 'farrach.session.v1';
+const SESSION_DAYS = 30;
+
+export const hasAdmin = () => getDb().users.some((u) => u.role === 'admin');
+
+export async function setupAdmin(input: { name: string; email: string; phone: string; password: string }): Promise<User> {
+  if (hasAdmin()) fail('Ya existe un administrador principal.');
+  if (!sanitize(input.name)) fail('Indica tu nombre.');
+  if (!Rules.isEmail(input.email)) fail('Correo no válido.');
+  const pwErr = Rules.passwordProblems(input.password);
+  if (pwErr) fail(pwErr);
+  const salt = newSalt();
+  const user: User = {
+    id: newId(), role: 'admin', email: norm(input.email), name: sanitize(input.name, 120), phone: sanitize(input.phone, 30),
+    passwordHash: hashPassword(input.password, salt), salt, status: 'active', mustChangePassword: false,
+    failedLogins: 0, createdAt: now(),
+  };
+  mutate((d) => { d.users.push(user); });
+  await saveSession(user.id);
+  return user;
+}
+
+export async function login(email: string, password: string): Promise<User> {
+  const user = getDb().users.find((u) => u.email === norm(email));
+  const generic = 'Correo o contraseña incorrectos.';
+  if (!user) { hashPassword(password, '00'); fail(generic); } // tiempo similar aunque no exista
+  const u = user!;
+  if (u.lockedUntil && new Date(u.lockedUntil).getTime() > Date.now()) {
+    fail(`Demasiados intentos. Inténtalo de nuevo después de las ${new Date(u.lockedUntil).toLocaleTimeString()}.`);
+  }
+  if (!verifyPassword(password, u.salt, u.passwordHash)) {
+    const failed = u.failedLogins + 1;
+    mutate((d) => {
+      d.users = d.users.map((x) => x.id === u.id ? {
+        ...x, failedLogins: failed >= Rules.MAX_FAILED_LOGINS ? 0 : failed,
+        lockedUntil: failed >= Rules.MAX_FAILED_LOGINS ? new Date(Date.now() + Rules.LOCK_MINUTES * 60000).toISOString() : x.lockedUntil,
+      } : x);
+    });
+    fail(generic);
+  }
+  if (u.role === 'client' && u.status === 'suspended') fail('Tu cuenta está suspendida. Contacta a tu entrenador.');
+  if (u.role === 'client' && u.status === 'pending') fail('Tu inscripción aún no ha sido confirmada.');
+  mutate((d) => { d.users = d.users.map((x) => (x.id === u.id ? { ...x, failedLogins: 0, lockedUntil: undefined } : x)); });
+  await saveSession(u.id);
+  return getDb().users.find((x) => x.id === u.id)!;
+}
+
+async function saveSession(userId: string) {
+  await AsyncStorage.setItem(SESSION_KEY, JSON.stringify({ userId, expiresAt: Date.now() + SESSION_DAYS * 86400000 }));
+}
+export async function restoreSession(): Promise<User | null> {
+  try {
+    const raw = await AsyncStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw) as { userId: string; expiresAt: number };
+    const u = getDb().users.find((x) => x.id === s.userId);
+    if (!u || s.expiresAt < Date.now() || (u.role === 'client' && u.status !== 'active')) {
+      await AsyncStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+    return u;
+  } catch { return null; }
+}
+export async function logout() { await AsyncStorage.removeItem(SESSION_KEY); }
+
+export async function changePassword(actor: User, current: string, next: string): Promise<void> {
+  const u = requireUser(actor);
+  if (!verifyPassword(current, u.salt, u.passwordHash)) fail('La contraseña actual no es correcta.');
+  const err = Rules.passwordProblems(next);
+  if (err) fail(err);
+  const salt = newSalt();
+  mutate((d) => { d.users = d.users.map((x) => (x.id === u.id ? { ...x, salt, passwordHash: hashPassword(next, salt), mustChangePassword: false } : x)); });
+}
+
+// ======================= INSCRIPCIONES (público) =======================
+export interface EnrollmentForm {
+  fullName: string; email: string; phone: string; goal: string; experience: string;
+  modality: Modality; relevantInfo: string; consentGiven: boolean;
+}
+
+export async function submitEnrollment(f: EnrollmentForm): Promise<Enrollment> {
+  if (sanitize(f.fullName).length < 3) fail('Indica tu nombre completo.');
+  if (!Rules.isEmail(f.email)) fail('Correo electrónico no válido.');
+  if (!Rules.isPhoneCR(f.phone)) fail('Teléfono no válido (8 dígitos, ej. 8888-8888).');
+  if (!sanitize(f.goal)) fail('Cuéntanos tu objetivo deportivo.');
+  if (sanitize(f.relevantInfo) && !f.consentGiven) fail('Para guardar tu información personal necesitamos tu consentimiento.');
+  const email = norm(f.email);
+  const db = getDb();
+  if (db.users.some((u) => u.email === email)) fail('Ya existe una cuenta con este correo.');
+  if (db.enrollments.some((e) => e.email === email && !['rechazada', 'confirmada'].includes(e.status))) {
+    fail('Ya hay una solicitud en curso con este correo.');
+  }
+  const e: Enrollment = {
+    id: newId(), fullName: sanitize(f.fullName, 120), email, phone: sanitize(f.phone, 30),
+    goal: sanitize(f.goal, 500), experience: sanitize(f.experience, 500), modality: f.modality,
+    relevantInfo: f.consentGiven ? sanitize(f.relevantInfo, 2000) : '', consentGiven: !!f.consentGiven,
+    feeCRC: ENROLLMENT_FEE_CRC, status: 'solicitada', createdAt: now(), updatedAt: now(),
+  };
+  mutate((d) => { d.enrollments.push(e); });
+  return e;
+}
+
+// ======================= ADMIN: INSCRIPCIONES Y CLIENTES =======================
+export async function adminRegisterClient(actor: User, f: EnrollmentForm): Promise<Enrollment> {
+  requireAdmin(actor);
+  const e = await submitEnrollment(f);
+  await setEnrollmentStatus(actor, e.id, 'pendiente_pago');
+  return getDb().enrollments.find((x) => x.id === e.id)!;
+}
+
+export async function setEnrollmentStatus(actor: User, id: string, to: EnrollmentStatus): Promise<void> {
+  const admin = requireAdmin(actor);
+  const db = getDb();
+  const e = db.enrollments.find((x) => x.id === id) ?? fail('Inscripción no encontrada.');
+  const check = Rules.checkEnrollmentTransition(e!, to, db.payments, admin);
+  if (!check.ok) fail(check.reason);
+  mutate((d) => { d.enrollments = d.enrollments.map((x) => (x.id === id ? { ...x, status: to, updatedAt: now() } : x)); });
+}
+
+/**
+ * Confirma la inscripción: exige estado "pagada" (pago confirmado), crea la cuenta del cliente
+ * y devuelve la contraseña temporal para entregarla en persona o por un canal privado.
+ */
+export async function confirmEnrollment(actor: User, id: string): Promise<{ user: User; tempPassword: string; code: string }> {
+  const admin = requireAdmin(actor);
+  const db = getDb();
+  const e = db.enrollments.find((x) => x.id === id) ?? fail('Inscripción no encontrada.');
+  const check = Rules.checkEnrollmentTransition(e!, 'confirmada', db.payments, admin);
+  if (!check.ok) fail(check.reason);
+  if (db.users.some((u) => u.email === e!.email)) fail('Ya existe una cuenta con ese correo.');
+  const pw = tempPassword();
+  const salt = newSalt();
+  const code = `FP-${new Date().getFullYear()}-${toHex(Crypto.getRandomBytes(3)).toUpperCase()}`;
+  const user: User = {
+    id: newId(), role: 'client', email: e!.email, name: e!.fullName, phone: e!.phone,
+    passwordHash: hashPassword(pw, salt), salt, status: 'active', mustChangePassword: true, failedLogins: 0, createdAt: now(),
+    profile: {
+      goal: e!.goal, experience: e!.experience, modality: e!.modality, relevantInfo: e!.relevantInfo,
+      consentGiven: e!.consentGiven, consentAt: e!.consentGiven ? e!.createdAt : undefined,
+    },
+  };
+  mutate((d) => {
+    d.users.push(user);
+    d.enrollments = d.enrollments.map((x) => x.id === id ? { ...x, status: 'confirmada', userId: user.id, confirmationCode: code, confirmedAt: now(), updatedAt: now() } : x);
+    d.payments = d.payments.map((p) => (p.enrollmentId === id ? { ...p, clientId: user.id } : p));
+  });
+  return { user, tempPassword: pw, code };
+}
+
+export function enrollmentConfirmationText(e: Enrollment, payments: Payment[]): string {
+  const paid = Rules.confirmedEnrollmentPaid(e, payments);
+  const last = payments.filter((p) => p.enrollmentId === e.id && p.status === 'confirmado').sort((a, b) => b.paidAt.localeCompare(a.paidAt))[0];
+  return [
+    'FARRACH PERFORMANCE', 'CONFIRMACIÓN DE INSCRIPCIÓN', '',
+    `Cliente: ${e.fullName}`, `Código: ${e.confirmationCode ?? '—'}`,
+    `Modalidad: ${e.modality === 'personal' ? 'Entrenamiento personal 1:1' : 'Grupo reducido (máx. 6)'}`,
+    `Inscripción: ${formatCRC(e.feeCRC)} — pagado ${formatCRC(paid)}`,
+    last ? `Fecha de pago: ${new Date(last.paidAt).toLocaleDateString('es-CR')}` : '',
+    `Confirmada: ${e.confirmedAt ? new Date(e.confirmedAt).toLocaleDateString('es-CR') : '—'}`, '',
+    'STRENGTH · CONTROL · PERFORMANCE',
+  ].filter((l) => l !== undefined).join('\n');
+}
+
+export async function setClientStatus(actor: User, userId: string, status: AccountStatus): Promise<void> {
+  requireAdmin(actor);
+  const u = getDb().users.find((x) => x.id === userId);
+  if (!u || u.role !== 'client') fail('Cliente no encontrado.');
+  mutate((d) => { d.users = d.users.map((x) => (x.id === userId ? { ...x, status } : x)); });
+}
+
+export async function resetClientPassword(actor: User, userId: string): Promise<string> {
+  requireAdmin(actor);
+  const u = getDb().users.find((x) => x.id === userId);
+  if (!u || u.role !== 'client') fail('Cliente no encontrado.');
+  const pw = tempPassword(); const salt = newSalt();
+  mutate((d) => { d.users = d.users.map((x) => x.id === userId ? { ...x, salt, passwordHash: hashPassword(pw, salt), mustChangePassword: true, failedLogins: 0, lockedUntil: undefined } : x); });
+  return pw;
+}
+
+export async function updateClient(actor: User, userId: string, patch: Partial<Pick<User, 'name' | 'phone'>> & { profile?: Partial<NonNullable<User['profile']>> }) {
+  requireAdmin(actor);
+  mutate((d) => {
+    d.users = d.users.map((x) => x.id === userId && x.role === 'client' ? {
+      ...x, name: patch.name != null ? sanitize(patch.name, 120) : x.name, phone: patch.phone != null ? sanitize(patch.phone, 30) : x.phone,
+      profile: x.profile ? { ...x.profile, ...patch.profile } : x.profile,
+    } : x);
+  });
+}
+
+// ======================= PAGOS =======================
+export interface PaymentInput {
+  enrollmentId?: string; clientId?: string; payerName: string; concept: PaymentConcept;
+  amountCRC: number; method: PaymentMethod; reference: string; paidAt: string; notes: string;
+}
+/** Registra un pago manual (queda "registrado"; NO cuenta hasta que se confirme). */
+export async function recordPayment(actor: User, p: PaymentInput): Promise<Payment> {
+  const admin = requireAdmin(actor);
+  if (!Number.isInteger(p.amountCRC) || p.amountCRC <= 0) fail('Importe no válido.');
+  if (isNaN(new Date(p.paidAt).getTime())) fail('Fecha de pago no válida.');
+  if (p.enrollmentId && !getDb().enrollments.some((e) => e.id === p.enrollmentId)) fail('Inscripción no encontrada.');
+  const pay: Payment = {
+    id: newId(), enrollmentId: p.enrollmentId, clientId: p.clientId, payerName: sanitize(p.payerName, 120), concept: p.concept,
+    amountCRC: p.amountCRC, method: p.method, reference: sanitize(p.reference, 120), paidAt: new Date(p.paidAt).toISOString(),
+    status: 'registrado', provider: 'manual', recordedBy: admin.id, createdAt: now(), notes: sanitize(p.notes, 500),
+  };
+  mutate((d) => { d.payments.push(pay); });
+  return pay;
+}
+
+/** Confirma un pago (verificado por el admin). Si cubre la inscripción, ésta pasa a "pagada". */
+export async function confirmPayment(actor: User, paymentId: string): Promise<void> {
+  const admin = requireAdmin(actor);
+  const p = getDb().payments.find((x) => x.id === paymentId) ?? fail('Pago no encontrado.');
+  if (p!.status !== 'registrado') fail('Solo se pueden confirmar pagos registrados.');
+  mutate((d) => { d.payments = d.payments.map((x) => (x.id === paymentId ? { ...x, status: 'confirmado', confirmedBy: admin.id, confirmedAt: now() } : x)); });
+  if (p!.enrollmentId) {
+    const db = getDb();
+    const e = db.enrollments.find((x) => x.id === p!.enrollmentId)!;
+    if (e.status === 'solicitada') await setEnrollmentStatus(admin, e.id, 'pendiente_pago');
+    const e2 = getDb().enrollments.find((x) => x.id === e.id)!;
+    if (e2.status === 'pendiente_pago' && Rules.isEnrollmentFeeCovered(e2, getDb().payments)) await setEnrollmentStatus(admin, e.id, 'pagada');
+  }
+}
+
+export async function voidPayment(actor: User, paymentId: string): Promise<void> {
+  requireAdmin(actor);
+  mutate((d) => { d.payments = d.payments.map((x) => (x.id === paymentId ? { ...x, status: 'anulado' } : x)); });
+}
+
+// ======================= PRECIOS (definidos por el admin) =======================
+export async function upsertPrice(actor: User, p: Omit<PriceItem, 'id'> & { id?: string }) {
+  requireAdmin(actor);
+  if (!sanitize(p.name)) fail('Nombre requerido.');
+  if (!Number.isInteger(p.amountCRC) || p.amountCRC < 0) fail('Importe no válido.');
+  const item: PriceItem = { ...p, id: p.id ?? newId(), name: sanitize(p.name, 120), description: sanitize(p.description, 500) };
+  mutate((d) => { d.prices = p.id ? d.prices.map((x) => (x.id === p.id ? item : x)) : [...d.prices, item]; });
+}
+export async function deletePrice(actor: User, id: string) {
+  requireAdmin(actor);
+  mutate((d) => { d.prices = d.prices.filter((x) => x.id !== id); });
+}
+
+// ======================= CONTENIDO DE ENTRENAMIENTO =======================
+export async function upsertExercise(actor: User, e: Exercise) {
+  requireAdmin(actor);
+  if (!sanitize(e.name)) fail('Nombre requerido.');
+  mutate((d) => { d.exercises = d.exercises.some((x) => x.id === e.id) ? d.exercises.map((x) => (x.id === e.id ? e : x)) : [...d.exercises, e]; });
+}
+export async function deleteExercise(actor: User, id: string) {
+  requireAdmin(actor);
+  if (getDb().routines.some((r) => r.items.some((i) => i.exerciseId === id))) fail('El ejercicio está en uso en alguna rutina.');
+  mutate((d) => { d.exercises = d.exercises.filter((x) => x.id !== id); });
+}
+export async function upsertRoutine(actor: User, r: Routine) {
+  requireAdmin(actor);
+  if (!sanitize(r.name)) fail('La rutina necesita un nombre.');
+  const item = { ...r, updatedAt: now() };
+  mutate((d) => { d.routines = d.routines.some((x) => x.id === r.id) ? d.routines.map((x) => (x.id === r.id ? item : x)) : [...d.routines, item]; });
+}
+export async function deleteRoutine(actor: User, id: string) {
+  requireAdmin(actor);
+  mutate((d) => { d.routines = d.routines.filter((x) => x.id !== id); });
+}
+export async function upsertTimerPreset(actor: User, t: TimerPreset) {
+  requireAdmin(actor);
+  mutate((d) => { d.timerPresets = d.timerPresets.some((x) => x.id === t.id) ? d.timerPresets.map((x) => (x.id === t.id ? t : x)) : [...d.timerPresets, t]; });
+}
+export async function deleteTimerPreset(actor: User, id: string) {
+  requireAdmin(actor);
+  mutate((d) => { d.timerPresets = d.timerPresets.filter((x) => x.id !== id); });
+}
+export async function upsertPost(actor: User, p: ContentPost) {
+  requireAdmin(actor);
+  mutate((d) => { d.posts = d.posts.some((x) => x.id === p.id) ? d.posts.map((x) => (x.id === p.id ? p : x)) : [p, ...d.posts]; });
+}
+export async function deletePost(actor: User, id: string) {
+  requireAdmin(actor);
+  mutate((d) => { d.posts = d.posts.filter((x) => x.id !== id); });
+}
+
+// ======================= SESIONES Y RESERVAS =======================
+export async function upsertSession(actor: User, s: TrainingSession) {
+  requireAdmin(actor);
+  if (isNaN(new Date(s.startsAt).getTime())) fail('Fecha u hora no válida.');
+  const existing = getDb().sessions.find((x) => x.id === s.id);
+  const capacity = Rules.clampCapacity(s.modality, s.capacity);
+  if (existing) {
+    const check = Rules.canSetCapacity({ ...s, capacity }, capacity, getDb().bookings);
+    if (!check.ok) fail(check.reason);
+  }
+  const item = { ...s, capacity, title: sanitize(s.title, 120) || 'Sesión' };
+  mutate((d) => { d.sessions = existing ? d.sessions.map((x) => (x.id === s.id ? item : x)) : [...d.sessions, item]; });
+  if (!existing && s.modality === 'personal' && s.clientId) await adminBook(actor, item.id, s.clientId);
+}
+export async function cancelSession(actor: User, id: string) {
+  requireAdmin(actor);
+  mutate((d) => {
+    d.sessions = d.sessions.map((x) => (x.id === id ? { ...x, cancelled: true } : x));
+    d.bookings = d.bookings.map((b) => (b.sessionId === id && b.status === 'reservada' ? { ...b, status: 'cancelada' } : b));
+  });
+}
+
+function book(sessionId: string, client: User) {
+  const db = getDb();
+  const s = db.sessions.find((x) => x.id === sessionId) ?? fail('Sesión no encontrada.');
+  const check = Rules.canBook(s!, client, db.bookings, Date.now());
+  if (!check.ok) fail(check.reason);
+  const b: Booking = { id: newId(), sessionId, clientId: client.id, status: 'reservada', createdAt: now() };
+  mutate((d) => { d.bookings.push(b); });
+  return b;
+}
+export async function bookSession(actor: User, sessionId: string) { return book(sessionId, requireClient(actor)); }
+export async function adminBook(actor: User, sessionId: string, clientId: string) {
+  requireAdmin(actor);
+  const c = getDb().users.find((u) => u.id === clientId);
+  return book(sessionId, c!);
+}
+export async function cancelBooking(actor: User, bookingId: string) {
+  const u = requireUser(actor);
+  const b = getDb().bookings.find((x) => x.id === bookingId) ?? fail('Reserva no encontrada.');
+  if (u.role !== 'admin' && b!.clientId !== u.id) fail('No puedes modificar esta reserva.');
+  mutate((d) => { d.bookings = d.bookings.map((x) => (x.id === bookingId ? { ...x, status: 'cancelada' } : x)); });
+}
+export async function setAttendance(actor: User, bookingId: string, status: Extract<BookingStatus, 'asistio' | 'no_asistio' | 'reservada'>) {
+  requireAdmin(actor);
+  mutate((d) => { d.bookings = d.bookings.map((x) => (x.id === bookingId ? { ...x, status } : x)); });
+}
+
+// ======================= PROGRESO =======================
+export async function saveWorkoutLog(actor: User, log: Omit<WorkoutLog, 'id' | 'clientId'> & { id?: string }) {
+  const u = requireClient(actor);
+  const item: WorkoutLog = { ...log, id: log.id ?? newId(), clientId: u.id, notes: sanitize(log.notes, 1000) };
+  mutate((d) => {
+    const exists = d.workoutLogs.find((x) => x.id === item.id);
+    if (exists && exists.clientId !== u.id) fail('No autorizado.');
+    d.workoutLogs = exists ? d.workoutLogs.map((x) => (x.id === item.id ? item : x)) : [...d.workoutLogs, item];
+  });
+  return item;
+}
+export async function addMeasurement(actor: User, m: Omit<Measurement, 'id' | 'clientId'>, clientId?: string) {
+  const u = requireUser(actor);
+  const target = u.role === 'admin' ? clientId ?? fail('Cliente requerido.') : u.id;
+  const item: Measurement = { ...m, id: newId(), clientId: target!, notes: sanitize(m.notes, 500) };
+  mutate((d) => { d.measurements.push(item); });
+}
+
+// ======================= MENSAJES =======================
+export async function sendMessage(actor: User, toId: string, body: string) {
+  const u = requireUser(actor);
+  const text = sanitize(body, 2000);
+  if (!text) fail('Escribe un mensaje.');
+  const db = getDb();
+  if (u.role === 'client') {
+    const admin = db.users.find((x) => x.role === 'admin');
+    if (!admin || toId !== admin.id) fail('Solo puedes escribir a tu entrenador.');
+  } else if (toId !== 'all' && !db.users.some((x) => x.id === toId && x.role === 'client')) fail('Destinatario no válido.');
+  const msg: Message = { id: newId(), fromId: u.id, toId, body: text, createdAt: now(), readBy: [u.id] };
+  mutate((d) => { d.messages.push(msg); });
+}
+export async function markRead(actor: User, ids: string[]) {
+  const u = requireUser(actor);
+  const set = new Set(ids);
+  mutate((d) => {
+    d.messages = d.messages.map((m) => set.has(m.id) && canSeeMessage(u, m) && !m.readBy.includes(u.id) ? { ...m, readBy: [...m.readBy, u.id] } : m);
+  });
+}
+
+// ======================= PREFERENCIAS =======================
+export function getPreferences(userId: string | undefined): Preferences {
+  return { ...DEFAULT_PREFERENCES, ...(userId ? getDb().preferences[userId] : undefined) };
+}
+export async function setPreferences(actor: User, patch: Partial<Preferences>) {
+  const u = requireUser(actor);
+  mutate((d) => { d.preferences[u.id] = { ...getPreferences(u.id), ...patch }; });
+}
+
+// ======================= SELECTORES CON ALCANCE =======================
+/** Un cliente solo ve lo suyo. El admin lo ve todo. */
+export function canSeeMessage(u: User, m: Message) {
+  if (u.role === 'admin') return true;
+  return m.fromId === u.id || m.toId === u.id || m.toId === 'all';
+}
+export const scoped = {
+  routines: (db: Database, u: User) => (u.role === 'admin' ? db.routines : db.routines.filter((r) => r.clientIds.includes(u.id))),
+  bookings: (db: Database, u: User) => (u.role === 'admin' ? db.bookings : db.bookings.filter((b) => b.clientId === u.id)),
+  logs: (db: Database, u: User) => (u.role === 'admin' ? db.workoutLogs : db.workoutLogs.filter((l) => l.clientId === u.id)),
+  measurements: (db: Database, u: User) => (u.role === 'admin' ? db.measurements : db.measurements.filter((m) => m.clientId === u.id)),
+  messages: (db: Database, u: User) => db.messages.filter((m) => canSeeMessage(u, m)),
+  /** Sesiones visibles para el cliente: grupales abiertas o personales asignadas a él. */
+  sessions: (db: Database, u: User) => u.role === 'admin' ? db.sessions
+    : db.sessions.filter((s) => !s.cancelled && (s.modality === 'grupo' || s.clientId === u.id || db.bookings.some((b) => b.sessionId === s.id && b.clientId === u.id))),
+  posts: (db: Database, u: User) => (u.role === 'admin' ? db.posts : db.posts.filter((p) => p.published)),
+};
+
+export function errorMessage(e: unknown): string {
+  return e instanceof AppError ? e.message : 'Ha ocurrido un error inesperado.';
+}

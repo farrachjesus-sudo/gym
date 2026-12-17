@@ -1,0 +1,48 @@
+import React, { useState } from 'react';
+import { Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Logo, Tagline, Wordmark } from '../components/brand';
+import { Button, Field, Header, Screen } from '../components/ui';
+import { notify } from '../components/feedback';
+import { useAuth } from '../context/AuthContext';
+import { errorMessage } from '../data/api';
+import { spacing, type } from '../theme';
+
+export default function Login() {
+  const { signIn } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    setBusy(true);
+    // Cede un fotograma para que se vea el indicador (el hash es intensivo a propósito).
+    await new Promise((r) => setTimeout(r, 30));
+    try {
+      await signIn(email, password);
+      router.replace('/');
+    } catch (e) {
+      notify('No se pudo ingresar', errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen>
+      <Header title="" />
+      <View style={{ alignItems: 'center', gap: spacing.md, marginBottom: spacing.xxl }}>
+        <Logo size={72} />
+        <Wordmark compact />
+      </View>
+      <Text style={[type.title, { marginBottom: spacing.lg }]}>Ingresar</Text>
+      <Field label="Correo electrónico" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+      <Field label="Contraseña" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" onSubmitEditing={submit} />
+      <Button label="Ingresar" loading={busy} onPress={submit} />
+      <Text style={[type.small, { textAlign: 'center', marginTop: spacing.lg }]}>
+        ¿Olvidaste tu contraseña? Tu entrenador puede generarte una nueva contraseña temporal.
+      </Text>
+      <View style={{ marginTop: spacing.xxxl }}><Tagline /></View>
+    </Screen>
+  );
+}
