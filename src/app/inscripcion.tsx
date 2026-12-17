@@ -57,9 +57,10 @@ export default function Inscripcion() {
 
   const submit = async () => {
     setBusy(true);
-    const ok = await attempt(() => api.submitEnrollment(f));
+    let id = '';
+    const ok = await attempt(async () => { id = (await api.submitEnrollment(f)).id; });
     setBusy(false);
-    if (ok) router.replace('/inscripcion-enviada');
+    if (ok) router.replace({ pathname: '/inscripcion-enviada', params: { id, name: f.fullName.trim().split(/\s+/)[0] ?? '' } });
   };
 
   return (

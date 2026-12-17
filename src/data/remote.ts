@@ -12,7 +12,7 @@ import { AppState } from 'react-native';
 import type { RealtimeChannel, User as AuthUser } from '@supabase/supabase-js';
 import type {
   AccountStatus, Booking, BookingStatus, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
-  Measurement, Message, Payment, Preferences, PriceItem, Routine, TimerPreset, TrainingSession, User, WorkoutLog,
+  Measurement, Message, Payment, PaymentInfo, Preferences, PriceItem, Routine, TimerPreset, TrainingSession, User, WorkoutLog,
 } from '../domain/models';
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
@@ -475,6 +475,22 @@ export async function deletePrice(actor: User, id: string) {
   requireAdmin(actor);
   await q(db().from('prices').delete().eq('id', id));
   await refresh(['prices']);
+}
+
+// ======================= SINPE MÓVIL =======================
+function checkedPaymentInfo(p: PaymentInfo): PaymentInfo {
+  try { return Rules.normalizePaymentInfo(p); } catch (e) { return fail((e as Error).message); }
+}
+// Se lee bajo demanda: la app de clientes la necesita incluso sin sesión (tras enviar la inscripción).
+export async function getPaymentInfo(): Promise<PaymentInfo> {
+  const rows = await q<Row[]>(db().from('payment_info').select('sinpe_phone, sinpe_name').limit(1));
+  const r = rows?.[0];
+  return { sinpePhone: r?.sinpe_phone ?? '', sinpeName: r?.sinpe_name ?? '' };
+}
+export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void> {
+  requireAdmin(actor);
+  const info = checkedPaymentInfo(p);
+  await q(db().from('payment_info').update({ sinpe_phone: info.sinpePhone, sinpe_name: info.sinpeName, updated_at: now() }).eq('id', true));
 }
 
 // ======================= CONTENIDO DE ENTRENAMIENTO =======================

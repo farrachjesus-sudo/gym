@@ -11,7 +11,7 @@ import * as api from '../../../data/api';
 import { useDb } from '../../../data/store';
 import { MODALITY_LABEL } from '../../../domain/models';
 import { formatCRC } from '../../../domain/money';
-import { ENROLLMENT_STATUS_LABEL, confirmedEnrollmentPaid, isEnrollmentFeeCovered } from '../../../domain/rules';
+import { ENROLLMENT_STATUS_LABEL, confirmedEnrollmentPaid, enrollmentReference, isEnrollmentFeeCovered } from '../../../domain/rules';
 import { colors, spacing, type } from '../../../theme';
 import { fmtDateTime } from '../../../utils/dates';
 
@@ -59,6 +59,7 @@ export default function InscripcionDetalle() {
         <Text style={type.small}>Información relevante: <Text style={{ color: colors.white }}>{e.relevantInfo || '—'}</Text></Text>
         <Text style={type.small}>Consentimiento: {e.consentGiven ? 'Sí' : 'No'}</Text>
         <Text style={[type.small, { marginTop: 8 }]}>Solicitada: {fmtDateTime(e.createdAt)}</Text>
+        <Text style={[type.small, { marginTop: 4 }]}>Referencia SINPE: <Text style={{ color: colors.gold, fontWeight: '800' }}>{enrollmentReference(e.id)}</Text></Text>
       </Card>
 
       <Card highlight>

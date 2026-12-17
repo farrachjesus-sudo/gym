@@ -32,8 +32,8 @@ export default function Ejercicios() {
         <Field label="Músculos" value={edit.muscles} onChangeText={(v) => setEdit({ ...edit, muscles: v })} />
         <Field label="Instrucciones (una por línea)" multiline value={edit.instructions.join('\n')} onChangeText={(v) => setEdit({ ...edit, instructions: lines(v) })} />
         <Field label="Seguridad (una por línea)" multiline value={edit.safety.join('\n')} onChangeText={(v) => setEdit({ ...edit, safety: lines(v) })} />
-        <Field label="Enlace de demostración (video propio)" value={edit.demoUrl ?? ''} autoCapitalize="none" onChangeText={(v) => setEdit({ ...edit, demoUrl: v.trim() || undefined })}
-          hint="Usa solo videos propios o con licencia. Debe empezar por https://" />
+        <Field label="Video de demostración (YouTube o enlace .mp4)" value={edit.demoUrl ?? ''} autoCapitalize="none" onChangeText={(v) => setEdit({ ...edit, demoUrl: v.trim() || undefined })}
+          hint="Graba tus videos (guía en docs/VIDEOS.md), súbelos a YouTube como “No listado” y pega aquí el enlace. Un enlace .mp4 se reproduce dentro de la app." />
         <Button label="Guardar" onPress={async () => {
           if (edit.demoUrl && !/^https:\/\//.test(edit.demoUrl)) return attempt(async () => { throw new api.AppError('El enlace debe empezar por https://'); });
           if (await attempt(() => api.upsertExercise(me, edit))) setEdit(null);

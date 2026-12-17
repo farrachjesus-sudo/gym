@@ -7,14 +7,32 @@
   no trae ninguno predefinido.
 - Los importes se guardan como **enteros en colones** y se muestran como `₡2.000`.
 
-## Flujo actual (manual)
+## Cobro por SINPE Móvil
+
+1. En **Panel → Precios · SINPE** escribes tu **número SINPE Móvil** (8 dígitos) y el **titular**, tal como
+   lo muestra SINPE al pagar.
+2. Cuando un cliente envía su solicitud, la app le muestra: el monto (₡2.000), tu número, el titular y una
+   **referencia** (`FP-XXXXXX`) para escribir en la descripción del pago. Un botón abre WhatsApp
+   (7008-1490) con un mensaje listo para enviar el comprobante.
+3. En la solicitud, en tu panel, ves la misma **Referencia SINPE**: así sabes de quién es cada depósito.
+4. Cuando verificas el depósito en tu banco, **registras y confirmas** el pago (método SINPE Móvil, número
+   de comprobante). Solo entonces la inscripción pasa a *pagada*.
+
+El cliente **no** puede marcar nada como pagado: pagar por SINPE y enviar el comprobante no cambia el estado.
+En modo en línea, el número lo puede leer cualquiera (el cliente aún no tiene cuenta al pagar), pero solo el
+administrador puede cambiarlo; un cliente no puede desviar los pagos a otra cuenta
+(`supabase/migrations/20261218000000_sinpe_movil.sql`, con prueba en `tests/backend`).
+
+Si no configuras el número, el cliente ve «Tu entrenador te indicará cómo pagar» y su referencia.
+
+## Flujo de la inscripción
 
 ```
 Cliente envía solicitud ──► SOLICITADA
 Admin acepta ────────────► PENDIENTE DE PAGO
 Admin registra pago ─────► pago "Por confirmar"  (todavía NO cuenta)
 Admin confirma pago ─────► pago "Confirmado"  ──► si cubre ₡2.000: PAGADA
-Admin activa cuenta ─────► CONFIRMADA (se crea la cuenta y la contraseña temporal)
+Admin activa cuenta ─────► CONFIRMADA (código de activación en línea · contraseña temporal en modo local)
 ```
 
 - Cada pago guarda: importe, fecha, método (SINPE Móvil, efectivo, transferencia, tarjeta), referencia o

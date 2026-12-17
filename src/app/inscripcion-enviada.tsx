@@ -1,24 +1,29 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { SinpeCard } from '../components/SinpeCard';
+import { enrollmentReference } from '../domain/rules';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Screen } from '../components/ui';
 import { Tagline } from '../components/brand';
 import { colors, spacing, type } from '../theme';
 
 export default function Enviada() {
+  const { id, name } = useLocalSearchParams<{ id?: string; name?: string }>();
+  const reference = id ? enrollmentReference(String(id)) : '';
   return (
     <Screen>
       <View style={{ alignItems: 'center', marginTop: spacing.xxxl, gap: spacing.md }}>
         <Ionicons name="checkmark-circle-outline" size={84} color={colors.gold} />
         <Text style={[type.title, { textAlign: 'center' }]}>SOLICITUD ENVIADA</Text>
         <Text style={[type.body, { textAlign: 'center', color: '#DADADA' }]}>
-          Gracias por dar el primer paso. Tu entrenador revisará tu solicitud y te contactará para coordinar el pago de la inscripción.
+          Gracias por dar el primer paso. Paga la inscripción y tu entrenador confirmará tu acceso.
         </Text>
       </View>
-      <Card style={{ marginTop: spacing.xl }}>
+      <View style={{ marginTop: spacing.xl }}>{reference ? <SinpeCard reference={reference} name={name ? String(name) : undefined} /> : null}</View>
+      <Card>
         <Text style={type.overline}>PRÓXIMOS PASOS</Text>
-        {['Revisión de tu solicitud', 'Pago de la inscripción (₡2.000) y verificación', 'Confirmación y entrega de tu acceso privado'].map((t, i) => (
+        {['Pago de la inscripción (₡2.000) por SINPE Móvil', 'Tu entrenador verifica el pago y confirma tu inscripción', 'Recibes tu código de acceso privado'].map((t, i) => (
           <Text key={t} style={[type.body, { marginTop: 8 }]}>{i + 1}. {t}</Text>
         ))}
       </Card>

@@ -114,3 +114,26 @@ export function passwordProblems(pw: string): string | null {
 
 export const MAX_FAILED_LOGINS = 5;
 export const LOCK_MINUTES = 15;
+
+/**
+ * Referencia corta de una inscripción, para la descripción del pago SINPE Móvil.
+ * El cliente la escribe al pagar y el administrador la ve en la solicitud, así sabe de quién es cada pago.
+ */
+export function enrollmentReference(enrollmentId: string): string {
+  return 'FP-' + enrollmentId.replace(/[^0-9a-zA-Z]/g, '').slice(0, 6).toUpperCase();
+}
+
+/** "88887777" → "8888-7777". */
+export function formatPhoneCR(digits: string): string {
+  const d = digits.replace(/\D/g, '').replace(/^506/, '');
+  return d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4)}` : digits;
+}
+
+/** Valida y normaliza los datos SINPE (teléfono a 8 dígitos). Lanza un mensaje claro si no son válidos. */
+export function normalizePaymentInfo(p: { sinpePhone: string; sinpeName: string }): { sinpePhone: string; sinpeName: string } {
+  const phone = p.sinpePhone.replace(/\D/g, '').replace(/^506(?=\d{8}$)/, '');
+  const name = p.sinpeName.trim().replace(/\s+/g, ' ').slice(0, 120);
+  if (phone && phone.length !== 8) throw new Error('El número SINPE Móvil debe tener 8 dígitos.');
+  if (phone && !name) throw new Error('Indica el nombre del titular, tal como aparece en SINPE Móvil.');
+  return { sinpePhone: phone, sinpeName: phone ? name : '' };
+}

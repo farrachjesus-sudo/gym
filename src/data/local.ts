@@ -11,7 +11,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import type {
   AccountStatus, Booking, BookingStatus, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
-  Measurement, Message, Payment, Preferences, PriceItem, Routine,
+  Measurement, Message, Payment, PaymentInfo, Preferences, PriceItem, Routine,
   TimerPreset, TrainingSession, User, WorkoutLog,
 } from '../domain/models';
 import { hashPassword, toHex, verifyPassword } from '../domain/crypto';
@@ -325,6 +325,19 @@ export async function upsertPrice(actor: User, p: Omit<PriceItem, 'id'> & { id?:
 export async function deletePrice(actor: User, id: string) {
   requireAdmin(actor);
   mutate((d) => { d.prices = d.prices.filter((x) => x.id !== id); });
+}
+
+// ======================= SINPE MÓVIL =======================
+function checkedPaymentInfo(p: PaymentInfo): PaymentInfo {
+  try { return Rules.normalizePaymentInfo(p); } catch (e) { return fail((e as Error).message); }
+}
+export async function getPaymentInfo(): Promise<PaymentInfo> {
+  return getDb().paymentInfo ?? { sinpePhone: '', sinpeName: '' };
+}
+export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void> {
+  requireAdmin(actor);
+  const info = checkedPaymentInfo(p);
+  mutate((d) => { d.paymentInfo = info; });
 }
 
 // ======================= CONTENIDO DE ENTRENAMIENTO =======================

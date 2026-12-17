@@ -53,6 +53,9 @@ export default function Login() {
           ? '¿Olvidaste tu contraseña? Pide a tu entrenador un código para restablecerla.'
           : '¿Olvidaste tu contraseña? Tu entrenador puede generarte una nueva contraseña temporal.'}{'\n'}Comentarios: {BRAND.feedbackPhone}
       </Text>
+      {VARIANT === 'entrenador' ? (
+        <Button variant="ghost" icon="play-circle-outline" label="Ver el video tutorial" style={{ marginTop: spacing.md }} onPress={() => router.push('/tutorial')} />
+      ) : null}
       <View style={{ marginTop: spacing.xxxl }}><Tagline /></View>
     </Screen>
   );

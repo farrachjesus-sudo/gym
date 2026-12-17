@@ -126,3 +126,24 @@ test('validaciones de formulario', () => {
   assert.ok(R.passwordProblems('corta1'));
   assert.equal(R.passwordProblems('Entrenamiento2026'), null);
 });
+
+test('SINPE Móvil: referencia y datos de pago', () => {
+  assert.equal(R.enrollmentReference('6f2e9d7b-4d7b-4873-bbc2-dcf130bbde39'), 'FP-6F2E9D');
+  assert.equal(R.formatPhoneCR('70081490'), '7008-1490');
+  assert.deepEqual(R.normalizePaymentInfo({ sinpePhone: '+506 7008-1490', sinpeName: '  Jesús   Farrach ' }), { sinpePhone: '70081490', sinpeName: 'Jesús Farrach' });
+  assert.deepEqual(R.normalizePaymentInfo({ sinpePhone: '', sinpeName: 'x' }), { sinpePhone: '', sinpeName: '' });
+  assert.throws(() => R.normalizePaymentInfo({ sinpePhone: '7008-149', sinpeName: 'A' }), /8 dígitos/);
+  assert.throws(() => R.normalizePaymentInfo({ sinpePhone: '70081490', sinpeName: ' ' }), /titular/);
+});
+
+test('videos: enlaces de YouTube, archivos y otros', async () => {
+  const { parseVideoLink } = await import('../src/domain/video');
+  for (const u of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ', 'https://youtube.com/shorts/dQw4w9WgXcQ', 'https://m.youtube.com/watch?feature=x&v=dQw4w9WgXcQ']) {
+    const v = parseVideoLink(u);
+    assert.equal(v.kind, 'youtube', u);
+    assert.equal(v.kind === 'youtube' && v.id, 'dQw4w9WgXcQ');
+  }
+  assert.equal(parseVideoLink('https://cdn.ejemplo.cr/jab.mp4').kind, 'file');
+  assert.equal(parseVideoLink('https://cdn.ejemplo.cr/jab.MOV?token=1').kind, 'file');
+  assert.equal(parseVideoLink('https://drive.google.com/file/d/abc/view').kind, 'other');
+});

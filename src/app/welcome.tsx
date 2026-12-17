@@ -39,6 +39,7 @@ export default function Welcome() {
       {MODE === 'remote' ? (
         <Button label="Tengo un código · Activar mi cuenta" variant="ghost" style={{ marginTop: spacing.sm }} onPress={() => router.push('/activar')} />
       ) : null}
+      <Button label="¿Cómo funciona? Ver el video" icon="play-circle-outline" variant="ghost" style={{ marginTop: spacing.sm }} onPress={() => router.push('/tutorial')} />
 
       <GoldRule />
       {PILLARS.map((p) => (

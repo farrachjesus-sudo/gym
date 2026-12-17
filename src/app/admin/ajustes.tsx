@@ -19,6 +19,7 @@ export default function Ajustes() {
         <Text style={type.subtitle}>{me.name}</Text>
         <Text style={type.small}>{me.email}</Text>
       </Card>
+      <ListRow icon="play-circle-outline" title="Video tutorial" subtitle="Cómo administrar con la app, paso a paso." onPress={() => router.push('/tutorial')} />
       <ListRow icon="lock-closed-outline" title="Cambiar contraseña" onPress={() => router.push('/cambiar-clave')} />
       <ListRow icon="musical-notes-outline" title="Música y sonidos" onPress={() => router.push('/musica')} />
       <ListRow icon="timer-outline" title="Probar cronómetro" onPress={() => router.push('/cronometro')} />

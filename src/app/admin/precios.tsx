@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Badge, Button, Card, Empty, Field, Header, Screen, ToggleRow } from '../../components/ui';
 import { attempt, confirm } from '../../components/feedback';
+import { SinpeSettings } from '../../components/SinpeCard';
 import { useMe } from '../../context/AuthContext';
 import * as api from '../../data/api';
 import { useDb } from '../../data/store';
@@ -22,6 +23,7 @@ export default function Precios() {
         <Text style={{ color: colors.gold, fontSize: 28, fontWeight: '900' }}>{formatCRC(ENROLLMENT_FEE_CRC)}</Text>
         <Text style={type.small}>Tarifa fija de la marca.</Text>
       </Card>
+      <SinpeSettings onSave={(p) => attempt(() => api.setPaymentInfo(me, p), 'Datos SINPE guardados')} />
       {edit ? (
         <Card>
           <Field label="Nombre" value={edit.name} onChangeText={(v) => setEdit({ ...edit, name: v })} placeholder="Ej.: Sesión personal, Paquete de sesiones…" />

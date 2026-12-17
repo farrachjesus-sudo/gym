@@ -230,6 +230,14 @@ export const DEFAULT_PREFERENCES: Preferences = {
   keepAwake: true,
 };
 
+/** Datos para que el cliente pague por SINPE Móvil. Los define el administrador. */
+export interface PaymentInfo {
+  /** 8 dígitos, sin guion. Vacío = aún no configurado. */
+  sinpePhone: string;
+  /** Nombre del titular de la cuenta, tal como lo muestra SINPE al pagar. */
+  sinpeName: string;
+}
+
 export interface Database {
   schemaVersion: number;
   users: User[];
@@ -246,6 +254,7 @@ export interface Database {
   messages: Message[];
   posts: ContentPost[];
   preferences: Record<string, Preferences>;
+  paymentInfo?: PaymentInfo;
 }
 
 export const AREA_LABEL: Record<Area, string> = {

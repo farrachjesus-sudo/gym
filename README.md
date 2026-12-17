@@ -30,10 +30,11 @@ entrenamiento funcional.
 |---|---|
 | **Inscripción** | Pantalla premium "COMIENZA TU ENTRENAMIENTO" · **₡2.000 CRC** · formulario con consentimiento (Ley 8968) |
 | **Panel admin (solo el propietario)** | Registrar clientes · activar/suspender · rutinas · ejercicios · cronómetros · sesiones y reservas · asistencia · inscripciones · pagos · mensajes · contenidos · precios |
-| **Pagos** | Registro manual (SINPE Móvil, efectivo, transferencia, tarjeta) · confirmación · historial · confirmación de inscripción compartible. **Una inscripción nunca pasa a "pagada" por un botón del cliente**: exige un pago confirmado por el admin que cubra ₡2.000 |
+| **Pagos** | **SINPE Móvil**: el cliente ve tu número, el monto y su referencia al inscribirse · registro manual (SINPE Móvil, efectivo, transferencia, tarjeta) · confirmación · historial · confirmación de inscripción compartible. **Una inscripción nunca pasa a "pagada" por un botón del cliente**: exige un pago confirmado por el admin que cubra ₡2.000 |
 | **Cliente** | Inicio · Mi entrenamiento · Mis rutinas · Calendario/reservas · Mi progreso (cargas, repeticiones, medidas, marcas) · Boxeo · Fuerza · Preparación · Funcional · Mi entrenador (mensajes) · Mi perfil |
 | **Grupos reducidos** | Máximo **6** plazas por sesión, aplicado en la regla de negocio (no solo en la interfaz) |
 | **Cronómetro** | Circular premium: PREPARADO · 1:00 · CICLO 1 DE 3 · EJERCICIO / SIGUIENTE · INICIAR/PAUSAR/CONTINUAR/REINICIAR/FINALIZAR. Basado en tiempo real: resiste segundo plano, llamadas y cierres de Android |
+| **Videos** | Tutorial en video dentro de cada app · video de demostración por ejercicio (YouTube o .mp4) |
 | **Música** | 3 ambientes originales (Preparación · Entrenamiento · Finalización) generados desde cero · volumen independiente de música y avisos · los avisos bajan la música ("ducking") para oírse claramente |
 
 ## Puesta en marcha
@@ -72,7 +73,8 @@ npx eas-cli@latest build --platform android --profile cliente-play
 - [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) — estructura, datos, modo local vs. en línea.
 - [docs/BACKEND.md](docs/BACKEND.md) — servidor en línea (Supabase): crear el proyecto, conectar la app y flujo de clientes.
 - [docs/MUSICA.md](docs/MUSICA.md) — identidad musical, brief de producción e integración de pistas propias.
-- [docs/PAGOS.md](docs/PAGOS.md) — flujo de pagos y futuras pasarelas en Costa Rica.
+- [docs/PAGOS.md](docs/PAGOS.md) — cobro por SINPE Móvil, flujo de pagos y futuras pasarelas en Costa Rica.
+- [docs/VIDEOS.md](docs/VIDEOS.md) — videos tutoriales incluidos y guía para grabar los videos de ejercicios.
 - [docs/SEGURIDAD.md](docs/SEGURIDAD.md) — modelo de seguridad y privacidad (Ley 8968).
 - [docs/PLAY_STORE.md](docs/PLAY_STORE.md) — compilación con EAS, paso a paso en Play Console y lista de comprobación.
 - [store/FICHA.md](store/FICHA.md) — textos, ícono, gráfico y capturas para la ficha de Google Play.

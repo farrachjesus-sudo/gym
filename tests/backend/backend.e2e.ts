@@ -184,6 +184,24 @@ test('cada cliente solo accede a sus propios datos', async () => {
   await admin.from('profiles').update({ status: 'active' }).eq('id', b.id);
 });
 
+test('SINPE Móvil: todos leen el número, solo el administrador lo cambia', async () => {
+  const read = async (c: SupabaseClient) => (await c.from('payment_info').select('sinpe_phone, sinpe_name').single()).data;
+  assert.deepEqual(await read(anon), { sinpe_phone: '', sinpe_name: '' });
+
+  assert.equal((await admin.from('payment_info').update({ sinpe_phone: '70081490', sinpe_name: 'Jesús Farrach' }).eq('id', true)).error, null);
+  assert.deepEqual(await read(anon), { sinpe_phone: '70081490', sinpe_name: 'Jesús Farrach' });
+
+  // Un visitante o un cliente no pueden cambiarlo (sería desviar los pagos a otra cuenta).
+  await anon.from('payment_info').update({ sinpe_phone: '88888888' }).eq('id', true);
+  const c = await newClient(admin, 'sinpe');
+  await c.c.from('payment_info').update({ sinpe_phone: '88888888' }).eq('id', true);
+  await expectError(c.c.from('payment_info').insert({ id: false, sinpe_phone: '88888888' }));
+  assert.equal((await read(anon))!.sinpe_phone, '70081490');
+
+  // Formato: 8 dígitos.
+  await expectError(admin.from('payment_info').update({ sinpe_phone: '7008-1490' }).eq('id', true));
+});
+
 test('grupos reducidos: nunca más de 6 plazas, incluso con reservas simultáneas', async () => {
   await expectError(admin.from('sessions').insert({ title: 'X', modality: 'grupo', area: 'boxeo', starts_at: new Date(Date.now() + 864e5).toISOString(), duration_min: 60, capacity: 7 }));
   const sid = `ses-${run}`;

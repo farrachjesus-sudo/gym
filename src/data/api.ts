@@ -15,7 +15,7 @@ const impl: Impl = BACKEND_ENABLED ? remote : local;
 export const MODE: 'local' | 'remote' = BACKEND_ENABLED ? 'remote' : 'local';
 
 export const {
-  activateAccount, addMeasurement, adminBook, adminDeleteClient, adminRegisterClient, bookSession, cancelBooking, cancelSession, changePassword, confirmEnrollment, confirmPayment, deleteExercise, deleteMyAccount, deletePost, deletePrice, deleteRoutine, deleteTimerPreset, hasAdmin, init, login, logout, markRead, newActivationCode, onSessionEnded, recordPayment, redeemResetCode, refresh, resetClientPassword, restoreSession, saveWorkoutLog, sendMessage, setAttendance, setClientStatus, setEnrollmentStatus, setPreferences, setupAdmin, submitEnrollment, updateClient, upsertExercise, upsertPost, upsertPrice, upsertRoutine, upsertSession, upsertTimerPreset, voidPayment,
+  activateAccount, addMeasurement, adminBook, adminDeleteClient, adminRegisterClient, bookSession, cancelBooking, cancelSession, changePassword, confirmEnrollment, confirmPayment, deleteExercise, deleteMyAccount, deletePost, deletePrice, deleteRoutine, deleteTimerPreset, getPaymentInfo, hasAdmin, init, login, logout, markRead, newActivationCode, onSessionEnded, recordPayment, redeemResetCode, refresh, resetClientPassword, restoreSession, saveWorkoutLog, sendMessage, setAttendance, setClientStatus, setEnrollmentStatus, setPaymentInfo, setPreferences, setupAdmin, submitEnrollment, updateClient, upsertExercise, upsertPost, upsertPrice, upsertRoutine, upsertSession, upsertTimerPreset, voidPayment,
 } = impl;
 
 export {
