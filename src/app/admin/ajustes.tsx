@@ -5,6 +5,8 @@ import { Button, Card, Header, ListRow, Screen, SectionTitle } from '../../compo
 import { confirm } from '../../components/feedback';
 import { useAuth, useMe } from '../../context/AuthContext';
 import { exportJson } from '../../data/store';
+import { MODE } from '../../data/api';
+import { BACKEND_HOST } from '../../data/backend';
 import { BRAND, PRIVACY_URL, spacing, type } from '../../theme';
 
 export default function Ajustes() {
@@ -27,7 +29,9 @@ export default function Ajustes() {
       <SectionTitle title="Datos y seguridad" />
       <Card>
         <Text style={type.small}>
-          Los datos se guardan en el almacenamiento privado de la app en este dispositivo (no accesible para otras apps). Las contraseñas se almacenan con PBKDF2-SHA256 y sal aleatoria; tras 5 intentos fallidos la cuenta se bloquea 15 minutos. Para usar la app en varios dispositivos (cada cliente en su teléfono) se debe activar el backend descrito en docs/ARQUITECTURA.md.
+          {MODE === 'remote'
+            ? `Modo en línea: los datos se guardan en el servidor (${BACKEND_HOST}) y cada cliente usa la app en su propio teléfono. El servidor aplica las reglas: solo tú administras, cada cliente ve únicamente sus datos y una inscripción solo queda pagada con un pago confirmado.`
+            : 'Modo local: los datos se guardan en el almacenamiento privado de la app en este dispositivo (no accesible para otras apps). Las contraseñas se almacenan con PBKDF2-SHA256 y sal aleatoria; tras 5 intentos fallidos la cuenta se bloquea 15 minutos. Para que cada cliente use la app en su teléfono, conecta el servidor descrito en docs/BACKEND.md.'}
         </Text>
       </Card>
       <Button variant="danger" label="Cerrar sesión" style={{ marginTop: spacing.xl }}

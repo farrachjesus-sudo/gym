@@ -43,8 +43,15 @@ export default function ClienteDetalle() {
     }
   };
   const resetPw = async () => {
-    if (!(await confirm('Nueva contraseña temporal', 'La contraseña actual dejará de funcionar.', 'Generar'))) return;
-    try { const pw = await api.resetClientPassword(me, c.id); notify('Contraseña temporal', `${pw}\n\nEntrégala por un canal privado. El cliente deberá cambiarla al ingresar.`); }
+    const remote = api.MODE === 'remote';
+    if (!(await confirm(remote ? 'Código para restablecer' : 'Nueva contraseña temporal',
+      remote ? 'El cliente podrá crear una contraseña nueva con este código durante 24 horas.' : 'La contraseña actual dejará de funcionar.', 'Generar'))) return;
+    try {
+      const r = await api.resetClientPassword(me, c.id);
+      notify(r.secretKind === 'reset_code' ? 'Código para restablecer' : 'Contraseña temporal', r.secretKind === 'reset_code'
+        ? `${r.secret}\n\nEntrégalo por un canal privado. El cliente abre la app → Ingresar → "Tengo un código para restablecer". Vence en 24 horas.`
+        : `${r.secret}\n\nEntrégala por un canal privado. El cliente deberá cambiarla al ingresar.`);
+    }
     catch (e) { notify('Error', api.errorMessage(e)); }
   };
 
@@ -89,7 +96,7 @@ export default function ClienteDetalle() {
           </Card>
           <View style={{ gap: spacing.sm }}>
             <Button variant={c.status === 'active' ? 'danger' : 'gold'} label={c.status === 'active' ? 'Suspender cuenta' : 'Activar cuenta'} onPress={toggleStatus} />
-            <Button variant="outline" label="Generar contraseña temporal" onPress={resetPw} />
+            <Button variant="outline" label={api.MODE === 'remote' ? 'Código para restablecer contraseña' : 'Generar contraseña temporal'} onPress={resetPw} />
             <Button variant="ghost" label="Eliminar cliente y sus datos" onPress={async () => {
               if (await confirm('Eliminar cliente', `Se borrarán el perfil, entrenamientos, medidas, reservas y mensajes de ${c.name}. Los pagos se conservan anonimizados.`, 'Eliminar', true)
                 && await attempt(() => api.adminDeleteClient(me, c.id))) router.replace('/admin/clientes');

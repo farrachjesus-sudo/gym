@@ -5,7 +5,7 @@ import { Logo, Tagline, Wordmark } from '../components/brand';
 import { Button, Field, Header, Screen } from '../components/ui';
 import { notify } from '../components/feedback';
 import { useAuth } from '../context/AuthContext';
-import { errorMessage } from '../data/api';
+import { MODE, errorMessage } from '../data/api';
 import { BRAND, spacing, type } from '../theme';
 
 export default function Login() {
@@ -39,8 +39,16 @@ export default function Login() {
       <Field label="Correo electrónico" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
       <Field label="Contraseña" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" onSubmitEditing={submit} />
       <Button label="Ingresar" loading={busy} onPress={submit} />
+      {MODE === 'remote' ? (
+        <View style={{ marginTop: spacing.md, gap: spacing.xs }}>
+          <Button variant="ghost" label="Activar mi cuenta (primera vez)" onPress={() => router.push('/activar')} />
+          <Button variant="ghost" label="Tengo un código para restablecer" onPress={() => router.push('/restablecer')} />
+        </View>
+      ) : null}
       <Text style={[type.small, { textAlign: 'center', marginTop: spacing.lg }]}>
-        ¿Olvidaste tu contraseña? Tu entrenador puede generarte una nueva contraseña temporal.{'\n'}Comentarios: {BRAND.feedbackPhone}
+        {MODE === 'remote'
+          ? '¿Olvidaste tu contraseña? Pide a tu entrenador un código para restablecerla.'
+          : '¿Olvidaste tu contraseña? Tu entrenador puede generarte una nueva contraseña temporal.'}{'\n'}Comentarios: {BRAND.feedbackPhone}
       </Text>
       <View style={{ marginTop: spacing.xxxl }}><Tagline /></View>
     </Screen>

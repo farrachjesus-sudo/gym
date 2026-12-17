@@ -22,16 +22,22 @@ a la Ley N.º 8968 de Protección de la Persona frente al Tratamiento de sus Dat
 | Mensajes con el entrenador | Comunicación sobre tu entrenamiento |
 | Preferencias de música, sonido y vibración | Configurar la aplicación |
 
-La contraseña se guarda **cifrada con una función irreversible** (PBKDF2-SHA256); nadie puede leerla.
+La contraseña se guarda **cifrada con una función irreversible**; nadie puede leerla.
 
 **No** recopilamos tu ubicación, tus contactos, fotos, micrófono ni identificadores publicitarios.
 **No** usamos publicidad, analítica de terceros ni seguimiento. La aplicación no realiza cobros.
 
 ## 2. Dónde se guardan
 
-En esta versión todos los datos se guardan **en el almacenamiento privado de la aplicación, en el
-dispositivo** donde se usa. No se envían a servidores nuestros ni de terceros. No se incluyen en las
-copias de seguridad automáticas de Google.
+Depende de cómo esté configurada la aplicación:
+
+- **Sin conexión al servidor (modo local):** los datos se guardan **en el almacenamiento privado de la
+  aplicación, en el dispositivo** donde se usa. No se envían a ningún servidor ni se incluyen en las
+  copias de seguridad automáticas de Google.
+- **Con conexión al servidor (modo en línea):** los datos se guardan en una base de datos de
+  **Supabase**, el proveedor de servidores que usa FARRACH PERFORMANCE, y viajan cifrados (HTTPS). Cada
+  cliente solo puede ver sus propios datos; el entrenador ve los de sus clientes. Supabase actúa como
+  encargado del tratamiento y no usa los datos para fines propios. En el teléfono solo queda la sesión.
 
 ## 3. Con quién se comparten
 

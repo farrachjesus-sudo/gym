@@ -11,7 +11,7 @@ import { spacing, type } from '../theme';
 /** Configuración inicial: crea el ÚNICO administrador principal. Deja de estar disponible después. */
 export default function Setup() {
   const { setUser } = useAuth();
-  const [f, setF] = useState({ name: '', email: '', phone: '', password: '', confirm: '' });
+  const [f, setF] = useState({ name: '', email: '', phone: '', password: '', confirm: '', setupCode: '' });
   const [busy, setBusy] = useState(false);
   if (api.hasAdmin()) return <Redirect href="/" />;
 
@@ -40,6 +40,10 @@ export default function Setup() {
           Esta cuenta será la única con acceso al panel administrativo. Los clientes nunca podrán acceder a él. Esta pantalla solo aparece una vez.
         </Text>
       </Card>
+      {api.MODE === 'remote' ? (
+        <Field label="Código de instalación" value={f.setupCode} onChangeText={(v) => setF({ ...f, setupCode: v })} autoCapitalize="characters"
+          hint="Lo muestra el editor SQL de Supabase al ejecutar la migración (ver docs/BACKEND.md)." />
+      ) : null}
       <Field label="Nombre" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} />
       <Field label="Correo electrónico" value={f.email} onChangeText={(v) => setF({ ...f, email: v })} autoCapitalize="none" keyboardType="email-address" />
       <Field label="Teléfono" value={f.phone} onChangeText={(v) => setF({ ...f, phone: v })} keyboardType="phone-pad" />

@@ -61,7 +61,8 @@ npx eas-cli@latest submit --platform android --profile production
 
 ## Antes de publicar: lista de comprobación
 
-- [ ] **Backend multi-dispositivo** si los clientes van a instalar la app en sus teléfonos (ver `ARQUITECTURA.md` y `supabase/schema.sql`). Sin él, cada teléfono guarda sus propios datos: una inscripción hecha en el teléfono de un cliente **no llega al tuyo**.
+- [ ] **Servidor en línea conectado** si los clientes van a instalar la app en sus teléfonos: proyecto Supabase creado, migración ejecutada y las dos variables `EXPO_PUBLIC_SUPABASE_*` en `eas.json` (ver `BACKEND.md`). Sin él, cada teléfono guarda sus propios datos: una inscripción hecha en el teléfono de un cliente **no llega al tuyo**. Comprueba en Ajustes que la app dice *Modo en línea*.
+- [ ] **Seguridad de los datos** en Play Console actualizada para el modo en línea (tabla en `store/FICHA.md`).
 - [x] **Eliminar cuenta** dentro de la app (cliente: Perfil; administrador: Ajustes; el administrador también puede eliminar a un cliente).
 - [x] **Política de privacidad** en `docs/PRIVACIDAD.md`, visible en la app. Revisa sus compromisos (plazo de 5 días hábiles, menores de edad) antes de publicar.
 - [ ] Formulario **Seguridad de los datos** (ver `store/FICHA.md`).

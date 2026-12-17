@@ -1,0 +1,24 @@
+/**
+ * Única puerta de lectura y escritura de la app. Elige el modo de datos al compilar:
+ *  - EN LÍNEA (remote.ts): si hay EXPO_PUBLIC_SUPABASE_URL y EXPO_PUBLIC_SUPABASE_ANON_KEY. Cada cliente en su teléfono.
+ *  - LOCAL (local.ts): si no. Todo se guarda en este teléfono.
+ * Las pantallas no saben cuál se usa: ambos módulos exponen las mismas funciones.
+ */
+import { BACKEND_ENABLED } from './backend';
+import * as local from './local';
+import * as remote from './remote';
+
+type Impl = Omit<typeof local, 'mode'>;
+const impl: Impl = BACKEND_ENABLED ? remote : local;
+
+/** 'remote' cuando la app está conectada al servidor; 'local' cuando guarda todo en este teléfono. */
+export const MODE: 'local' | 'remote' = BACKEND_ENABLED ? 'remote' : 'local';
+
+export const {
+  activateAccount, addMeasurement, adminBook, adminDeleteClient, adminRegisterClient, bookSession, cancelBooking, cancelSession, changePassword, confirmEnrollment, confirmPayment, deleteExercise, deleteMyAccount, deletePost, deletePrice, deleteRoutine, deleteTimerPreset, hasAdmin, init, login, logout, markRead, newActivationCode, onSessionEnded, recordPayment, redeemResetCode, refresh, resetClientPassword, restoreSession, saveWorkoutLog, sendMessage, setAttendance, setClientStatus, setEnrollmentStatus, setPreferences, setupAdmin, submitEnrollment, updateClient, upsertExercise, upsertPost, upsertPrice, upsertRoutine, upsertSession, upsertTimerPreset, voidPayment,
+} = impl;
+
+export {
+  AppError, canSeeMessage, enrollmentConfirmationText, errorMessage, getPreferences, newId, scoped,
+  type EnrollmentForm, type IssuedSecret, type PaymentInput, type SecretKind, type SetupInput,
+} from './common';

@@ -1,7 +1,7 @@
 /**
  * Almacén local persistente (AsyncStorage). Implementación del modo "un dispositivo / sin conexión".
  * Toda escritura pasa por src/data/api.ts, que aplica las reglas de autorización por rol
- * (equivalentes a las políticas RLS de docs/supabase/schema.sql para el modo multi-dispositivo).
+ * (en modo en línea las mismas reglas las aplica el servidor: supabase/migrations/).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';

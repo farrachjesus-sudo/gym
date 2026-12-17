@@ -1,11 +1,14 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { DEFAULT_PREFERENCES, type Preferences, type User } from '../domain/models';
 import * as api from '../data/api';
-import { initStore, useDb } from '../data/store';
+import { useDb } from '../data/store';
 import { AudioEngine } from '../services/audio/AudioEngine';
 
 interface AuthValue {
   ready: boolean;
+  /** Mensaje si no se pudo conectar con el servidor al abrir la app (modo en línea). */
+  startError: string | null;
+  retry: () => void;
   user: User | null;
   prefs: Preferences;
   signIn: (email: string, password: string) => Promise<User>;
@@ -18,17 +21,31 @@ const Ctx = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [attemptNo, setAttemptNo] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
   const db = useDb();
 
   useEffect(() => {
+    let alive = true;
     (async () => {
-      await initStore();
-      const u = await api.restoreSession();
-      setUserId(u?.id ?? null);
-      setReady(true);
+      try {
+        await api.init();
+        const u = await api.restoreSession();
+        if (!alive) return;
+        setUserId(u?.id ?? null);
+        setStartError(null);
+        setReady(true);
+      } catch (e) {
+        if (alive) setStartError(api.errorMessage(e));
+      }
     })();
-  }, []);
+    return () => { alive = false; };
+  }, [attemptNo]);
+  const retry = useCallback(() => { setStartError(null); setAttemptNo((n) => n + 1); }, []);
+
+  // Modo en línea: si el servidor cierra la sesión (cuenta eliminada, token vencido), se vuelve al inicio.
+  useEffect(() => api.onSessionEnded(() => setUserId(null)), []);
 
   // Siempre la versión más reciente del usuario (p. ej. si el admin lo suspende).
   // Un cliente suspendido pierde la sesión inmediatamente: deja de contar como usuario autenticado.
@@ -58,7 +75,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const setUser = useCallback((u: User | null) => setUserId(u?.id ?? null), []);
   const updatePrefs = useCallback(async (p: Partial<Preferences>) => { if (user) await api.setPreferences(user, p); }, [user]);
 
-  const value = useMemo(() => ({ ready, user, prefs, signIn, signOut, setUser, updatePrefs }), [ready, user, prefs, signIn, signOut, setUser, updatePrefs]);
+  const value = useMemo(() => ({ ready, startError, retry, user, prefs, signIn, signOut, setUser, updatePrefs }),
+    [ready, startError, retry, user, prefs, signIn, signOut, setUser, updatePrefs]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

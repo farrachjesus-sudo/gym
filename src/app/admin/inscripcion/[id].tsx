@@ -21,18 +21,26 @@ export default function InscripcionDetalle() {
   const db = useDb();
   const e = db.enrollments.find((x) => x.id === id);
   const [showPay, setShowPay] = useState(false);
-  const [credentials, setCredentials] = useState<{ pw: string; code: string } | null>(null);
+  const [credentials, setCredentials] = useState<{ secret: string; kind: api.SecretKind; code?: string } | null>(null);
   if (!e) return <Screen><Header title="Inscripción" /><Empty title="No encontrada" /></Screen>;
   const payments = db.payments.filter((p) => p.enrollmentId === e.id);
   const paid = confirmedEnrollmentPaid(e, db.payments);
   const covered = isEnrollmentFeeCovered(e, db.payments);
 
   const activate = async () => {
-    if (!(await confirm('Confirmar inscripción', `Se creará la cuenta de ${e.fullName} con una contraseña temporal.`, 'Activar'))) return;
+    const how = api.MODE === 'remote' ? 'un código de activación para que el cliente cree su contraseña en la app' : 'una contraseña temporal';
+    if (!(await confirm('Confirmar inscripción', `Se confirmará la inscripción de ${e.fullName} y se generará ${how}.`, 'Confirmar'))) return;
     try {
       const r = await api.confirmEnrollment(me, e.id);
-      setCredentials({ pw: r.tempPassword, code: r.code });
+      setCredentials({ secret: r.secret, kind: r.secretKind, code: r.code });
     } catch (err) { notify('No se pudo confirmar', api.errorMessage(err)); }
+  };
+  const newCode = async () => {
+    if (!(await confirm('Nuevo código de activación', 'El código anterior dejará de funcionar.', 'Generar'))) return;
+    try {
+      const r = await api.newActivationCode(me, e.id);
+      setCredentials({ secret: r.secret, kind: r.secretKind });
+    } catch (err) { notify('Error', api.errorMessage(err)); }
   };
   const share = () => Share.share({ message: api.enrollmentConfirmationText(db.enrollments.find((x) => x.id === e.id)!, db.payments) });
 
@@ -62,11 +70,15 @@ export default function InscripcionDetalle() {
 
       {credentials ? (
         <Card highlight>
-          <Text style={type.overline}>CUENTA ACTIVADA</Text>
-          <Text style={type.body}>Código de inscripción: <Text style={{ color: colors.gold, fontWeight: '800' }}>{credentials.code}</Text></Text>
+          <Text style={type.overline}>{credentials.kind === 'activation_code' ? 'INSCRIPCIÓN CONFIRMADA' : 'CUENTA ACTIVADA'}</Text>
+          {credentials.code ? <Text style={type.body}>Código de inscripción: <Text style={{ color: colors.gold, fontWeight: '800' }}>{credentials.code}</Text></Text> : null}
           <Text style={type.body}>Usuario: {e.email}</Text>
-          <Text style={type.body}>Contraseña temporal: <Text style={{ color: colors.gold, fontWeight: '800', letterSpacing: 1 }}>{credentials.pw}</Text></Text>
-          <Text style={[type.small, { marginTop: 8 }]}>Entrégala en persona o por un canal privado. No se volverá a mostrar; el cliente deberá cambiarla en su primer ingreso.</Text>
+          <Text style={type.body}>{credentials.kind === 'activation_code' ? 'Código de activación' : 'Contraseña temporal'}: <Text selectable style={{ color: colors.gold, fontWeight: '800', letterSpacing: 1 }}>{credentials.secret}</Text></Text>
+          <Text style={[type.small, { marginTop: 8 }]}>
+            {credentials.kind === 'activation_code'
+              ? 'Entrégalo en persona o por un canal privado. El cliente abre la app, toca "Activar mi cuenta", escribe su correo y este código, y crea su contraseña. Vence en 14 días y no se volverá a mostrar.'
+              : 'Entrégala en persona o por un canal privado. No se volverá a mostrar; el cliente deberá cambiarla en su primer ingreso.'}
+          </Text>
         </Card>
       ) : null}
 
@@ -75,6 +87,7 @@ export default function InscripcionDetalle() {
         {(e.status === 'solicitada' || e.status === 'pendiente_pago') ? <Button variant="outline" icon="cash-outline" label={showPay ? 'Ocultar' : 'Registrar pago'} onPress={() => setShowPay(!showPay)} /> : null}
         {e.status === 'pagada' ? <Button icon="person-add-outline" label="Confirmar y activar cuenta" onPress={activate} /> : null}
         {e.status === 'confirmada' ? <Button variant="outline" icon="share-outline" label="Emitir confirmación" onPress={share} /> : null}
+        {api.MODE === 'remote' && e.status === 'confirmada' && !e.userId && e.email ? <Button variant="ghost" icon="key-outline" label="Nuevo código de activación" onPress={newCode} /> : null}
         {e.status === 'confirmada' && e.userId ? <Button variant="ghost" label="Ver ficha del cliente" onPress={() => router.push(`/admin/cliente/${e.userId}`)} /> : null}
         {e.status !== 'confirmada' && e.status !== 'rechazada' ? (
           <Button variant="danger" label="Rechazar" onPress={async () => { if (await confirm('Rechazar inscripción', '¿Seguro?', 'Rechazar', true)) attempt(() => api.setEnrollmentStatus(me, e.id, 'rechazada')); }} />

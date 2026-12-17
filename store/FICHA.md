@@ -88,7 +88,7 @@ Revisa cada respuesta: tú eres responsable de lo que declaras.
 
 - ¿Tu app recopila o comparte datos de usuario? → **No**.
 
-**Cuando exista el backend en línea** (ver `docs/ARQUITECTURA.md`), habrá que actualizar el formulario:
+**Con el servidor en línea** (ver `docs/BACKEND.md`), los datos salen del teléfono y el formulario debe declararlos:
 
 | Tipo de dato | Recopilado | Compartido | Obligatorio | Finalidad |
 |---|---|---|---|---|
@@ -101,6 +101,7 @@ Revisa cada respuesta: tú eres responsable de lo que declaras.
 
 - Datos cifrados en tránsito: Sí (HTTPS).
 - El usuario puede pedir que se eliminen: Sí (en la app y por WhatsApp).
+- Compartido con terceros: No. Supabase es un proveedor de servicios que procesa los datos en tu nombre; según Google, eso no cuenta como "compartir".
 
 ## Eliminación de cuenta
 

@@ -25,16 +25,23 @@
 - Se bloquea el permiso de micrófono (`RECORD_AUDIO`), porque la app no lo necesita.
 - La copia de seguridad (Ajustes → Exportar) contiene datos personales: compártela solo con destinos privados.
 
-## Modo multi-dispositivo
+## Modo en línea
 
-Con varios teléfonos, la seguridad **debe** aplicarse en el servidor: el teléfono de un cliente no es de
-confianza. `docs/supabase/schema.sql` replica en el servidor las reglas de `src/data/api.ts` con políticas
-de acceso por fila (RLS) y *triggers*: único admin, máximo 6 plazas por grupo (con bloqueo de fila para las
-reservas simultáneas), inscripción pagada solo con pagos confirmados y cada cliente limitado a sus propios
-datos. Es una propuesta que aún no se ha probado contra un proyecto Supabase real. Además:
+Con varios teléfonos, la seguridad se aplica **en el servidor**: el teléfono de un cliente no es de
+confianza. La migración de `supabase/migrations/` aplica las mismas reglas que `src/data/local.ts` con
+políticas de acceso por fila (RLS), *triggers* y funciones que verifican el rol de quien llama: único admin,
+máximo 6 plazas por grupo (con bloqueo de fila para las reservas simultáneas), inscripción pagada solo con
+pagos confirmados y cada cliente limitado a sus propios datos. `tests/backend/backend.e2e.ts` lo comprueba
+contra un Supabase real (local).
 
-- Guardar la sesión con `expo-secure-store` (cifrado por el sistema).
-- Hacer la confirmación de pagos y la activación de cuentas en Edge Functions.
+- **Sin registro libre.** El servidor rechaza cualquier alta sin código de instalación (admin, un solo uso)
+  o de activación (cliente, 14 días, ligado a su correo). Los códigos se guardan solo como hash SHA-256.
+- **Contraseñas** gestionadas por Supabase Auth (bcrypt). Mínimo 10 caracteres con letras y números.
+- **Sesión**: el token se guarda en el almacenamiento privado de la app (no accesible para otras apps);
+  al suspender una cuenta, el servidor deja de servirle datos y la app cierra la sesión.
+- **Claves**: la app solo lleva la clave *anon*, pública por diseño. La clave `service_role` nunca debe
+  estar en la app ni en el repositorio.
+- **Tráfico** cifrado con HTTPS.
 
 ## Privacidad (Ley N.º 8968 de Costa Rica)
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { MODE } from '../data/api';
 import { FeedbackCard } from '../components/Feedback';
 import { Hero, Logo, Tagline, Wordmark } from '../components/brand';
 import { Button, Card, GoldRule, Screen } from '../components/ui';
@@ -33,6 +34,9 @@ export default function Welcome() {
       <Button label="Comenzar mi inscripción" icon="arrow-forward" onPress={() => router.push('/inscripcion')} />
       <Text style={[type.small, { textAlign: 'center', marginTop: 8 }]}>Inscripción {formatCRC(ENROLLMENT_FEE_CRC)} CRC</Text>
       <Button label="Ya soy cliente · Ingresar" variant="outline" style={{ marginTop: spacing.md }} onPress={() => router.push('/login')} />
+      {MODE === 'remote' ? (
+        <Button label="Tengo un código · Activar mi cuenta" variant="ghost" style={{ marginTop: spacing.sm }} onPress={() => router.push('/activar')} />
+      ) : null}
 
       <GoldRule />
       {PILLARS.map((p) => (

@@ -19,7 +19,9 @@ function EliminarCuenta() {
   const run = async () => {
     const ok = await confirm(
       'Eliminar cuenta',
-      isAdmin ? 'Se borrarán TODOS los datos de la app en este dispositivo: clientes, pagos, rutinas y reservas. No se puede deshacer.'
+      isAdmin ? (api.MODE === 'remote'
+        ? 'Se borrarán TODOS los datos del negocio en el servidor y las cuentas de todos los clientes: pagos, rutinas y reservas. No se puede deshacer.'
+        : 'Se borrarán TODOS los datos de la app en este dispositivo: clientes, pagos, rutinas y reservas. No se puede deshacer.')
         : 'Se borrarán tu perfil, tus entrenamientos, medidas, reservas y mensajes. No se puede deshacer.',
       'Eliminar', true);
     if (!ok) return;
@@ -43,7 +45,9 @@ function EliminarCuenta() {
       <Card>
         <Text style={type.body}>
           {isAdmin
-            ? 'Como administrador principal, eliminar tu cuenta borra todos los datos de FARRACH PERFORMANCE guardados en este dispositivo. Exporta una copia de seguridad antes si la necesitas.'
+            ? (api.MODE === 'remote'
+              ? 'Como administrador principal, eliminar tu cuenta borra todos los datos de FARRACH PERFORMANCE en el servidor y las cuentas de todos tus clientes. Exporta una copia de seguridad antes si la necesitas.'
+              : 'Como administrador principal, eliminar tu cuenta borra todos los datos de FARRACH PERFORMANCE guardados en este dispositivo. Exporta una copia de seguridad antes si la necesitas.')
             : 'Se eliminarán tu perfil, objetivo e información de salud, tus entrenamientos, medidas, reservas, mensajes y preferencias.'}
         </Text>
         {!isAdmin ? (

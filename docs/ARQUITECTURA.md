@@ -27,22 +27,26 @@ scripts/               Generadores de audio e íconos
    filtra lecturas (`scoped.*`) para que cada cliente vea solo sus datos.
 3. **Funciones asíncronas** en `api.ts` para poder cambiar el almacenamiento local por un backend remoto.
 
-## Modo local (actual) vs. multi-dispositivo
+## Modo local vs. en línea
 
-| | Local (actual) | Multi-dispositivo (siguiente paso) |
+| | Local | En línea (Supabase) |
 |---|---|---|
-| Datos | AsyncStorage en el teléfono | Base de datos en la nube |
+| Se activa | Sin variables `EXPO_PUBLIC_SUPABASE_*` | Con `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` al compilar |
+| Datos | AsyncStorage en el teléfono | Postgres en Supabase; el teléfono guarda solo la sesión |
 | Uso | El entrenador gestiona todo en su dispositivo | Cada cliente en su propio teléfono |
-| Autorización | `api.ts` en el dispositivo | **Políticas RLS en el servidor** (obligatorio: el cliente nunca es de confianza) |
+| Autorización | `src/data/local.ts` en el dispositivo | **RLS, triggers y funciones en el servidor** |
+| Sincronización | — | Tiempo real (`postgres_changes`), al volver a la app y cada 60 s |
 
-Para el modo multi-dispositivo se propone **Supabase** (Postgres + Auth + RLS). `docs/supabase/schema.sql`
-contiene las tablas y políticas equivalentes a las reglas de `api.ts`. Pasos:
+Las pantallas no saben en qué modo están: todas llaman a `src/data/api.ts`, que elige la implementación
+(`local.ts` o `remote.ts`) y expone las mismas funciones. En modo en línea, `remote.ts` llena el mismo
+almacén en memoria que leen las pantallas (`useDb()`) con lo que el servidor permite ver a cada usuario,
+sin guardarlo en disco.
 
-1. Crear el proyecto Supabase y ejecutar `schema.sql`.
-2. Crear el usuario administrador y marcarlo con `role = 'admin'` en `profiles` (una sola vez, desde el panel SQL).
-3. Implementar `src/data/remote.ts` con las mismas funciones de `api.ts` usando `@supabase/supabase-js`
-   (sesión guardada con `expo-secure-store`).
-4. Mover la confirmación de pagos y la activación de cuentas a **Edge Functions** (se ejecutan con
-   privilegios de servidor y verifican que quien llama es el admin).
+- `src/data/common.ts`: tipos y utilidades compartidas por los dos modos.
+- `src/data/backend.ts`: cliente Supabase (sesión en el almacenamiento privado de la app).
+- `supabase/migrations/`: tablas, políticas y funciones del servidor.
+- Las operaciones sensibles (confirmar pagos, confirmar inscripciones, códigos de activación y de
+  restablecimiento, reservas con límite de plazas, eliminar cuentas) son funciones `security definer` que
+  comprueban el rol de quien llama. No hacen falta Edge Functions.
 
-Mientras no exista el backend, no se debe distribuir la app a clientes como si tuviera sincronización.
+Configuración paso a paso: [BACKEND.md](BACKEND.md).

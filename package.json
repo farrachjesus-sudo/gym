@@ -40,6 +40,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "tsx --test tests/*.test.ts",
+    "test:backend": "tsx --test tests/backend/*.e2e.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
     "audio": "node scripts/generate-audio.mjs",
     "icons": "node scripts/generate-icons.mjs",

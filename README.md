@@ -64,8 +64,8 @@ npx eas-cli@latest build --platform android --profile production
 
 ## Documentación
 
-- [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) — estructura, datos, modo local vs. multi-dispositivo.
-- [docs/supabase/schema.sql](docs/supabase/schema.sql) — esquema del backend con políticas RLS (propuesta sin probar).
+- [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) — estructura, datos, modo local vs. en línea.
+- [docs/BACKEND.md](docs/BACKEND.md) — servidor en línea (Supabase): crear el proyecto, conectar la app y flujo de clientes.
 - [docs/MUSICA.md](docs/MUSICA.md) — identidad musical, brief de producción e integración de pistas propias.
 - [docs/PAGOS.md](docs/PAGOS.md) — flujo de pagos y futuras pasarelas en Costa Rica.
 - [docs/SEGURIDAD.md](docs/SEGURIDAD.md) — modelo de seguridad y privacidad (Ley 8968).
@@ -74,9 +74,12 @@ npx eas-cli@latest build --platform android --profile production
 - [docs/PRIVACIDAD.md](docs/PRIVACIDAD.md) — política de privacidad y eliminación de datos.
 - [assets/images/README.md](assets/images/README.md) — fotografías con licencia.
 
-## Importante: modo actual de datos
+## Modos de datos
 
-Esta versión guarda los datos **en el dispositivo** (funciona sin conexión). Es ideal para que el entrenador
-gestione todo desde su teléfono o una tableta del gimnasio. **Para que cada cliente use la app en su propio
-teléfono se necesita el backend** descrito en `docs/ARQUITECTURA.md` (esquema y políticas en
-`docs/supabase/schema.sql`); las pantallas no cambian porque toda la app pasa por `src/data/api.ts`.
+- **Local** (sin configurar nada): los datos se guardan **en el dispositivo** y la app funciona sin
+  conexión. Ideal para que el entrenador gestione todo desde su teléfono o una tableta del gimnasio.
+- **En línea**: con un proyecto Supabase gratuito, **cada cliente usa la app en su propio teléfono** y todo
+  se sincroniza con tu panel. Las reglas (único admin, ₡2.000 confirmados, 6 plazas, cada cliente solo sus
+  datos) las aplica el servidor. Pasos en [docs/BACKEND.md](docs/BACKEND.md).
+
+El APK publicado en `apk/` está compilado en **modo local**.
