@@ -4,12 +4,17 @@
 
 > "Un coach que te entiende, te cuida y te ayuda a alcanzar tu máximo potencial".
 
-## 📲 Descargar la app (Android)
+## 📲 Descargar las apps (Android)
 
-[![Descargar APK](https://img.shields.io/badge/DESCARGAR%20APP-Android%20APK%20·%2039%20MB-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-performance-1.0.1.apk)
+Son **dos apps**, desde el mismo código:
 
-1. Abre este enlace **desde tu teléfono Android** y toca el botón **DESCARGAR APP**.
-2. Abre el archivo descargado (`farrach-performance-1.0.1.apk`).
+| App | Para quién | Descarga |
+|---|---|---|
+| **FARRACH COACH** | El entrenador: panel, clientes, rutinas, pagos, sesiones y mensajes | [![Descargar FARRACH COACH](https://img.shields.io/badge/DESCARGAR-FARRACH%20COACH-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-coach-1.1.0.apk) |
+| **FARRACH PERFORMANCE** | Los clientes: inscripción, entrenamiento, reservas, progreso y mensajes | Disponible cuando el servidor en línea esté conectado ([docs/BACKEND.md](docs/BACKEND.md)) |
+
+1. Abre este enlace **desde tu teléfono Android** y toca el botón de descarga.
+2. Abre el archivo descargado.
 3. Si el teléfono lo pide, permite **instalar apps de origen desconocido**.
 
 Requisitos: Android 7.0 o superior, teléfono de 64 bits. Comentarios y sugerencias: **7008-1490**.
@@ -59,7 +64,7 @@ Ver [docs/PLAY_STORE.md](docs/PLAY_STORE.md). Resumen:
 
 
 ```bash
-npx eas-cli@latest build --platform android --profile production
+npx eas-cli@latest build --platform android --profile cliente-play
 ```
 
 ## Documentación
@@ -82,4 +87,5 @@ npx eas-cli@latest build --platform android --profile production
   se sincroniza con tu panel. Las reglas (único admin, ₡2.000 confirmados, 6 plazas, cada cliente solo sus
   datos) las aplica el servidor. Pasos en [docs/BACKEND.md](docs/BACKEND.md).
 
-El APK publicado en `apk/` está compilado en **modo local**.
+El APK de FARRACH COACH publicado en `apk/` está compilado en **modo local**. La app de clientes solo se
+publica conectada al servidor: sin él, nada de lo que hiciera un cliente llegaría al entrenador.

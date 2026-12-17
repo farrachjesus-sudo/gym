@@ -7,6 +7,7 @@ import { notify } from '../components/feedback';
 import { useAuth } from '../context/AuthContext';
 import { MODE, errorMessage } from '../data/api';
 import { BRAND, spacing, type } from '../theme';
+import { VARIANT } from '../data/variant';
 
 export default function Login() {
   const { signIn } = useAuth();
@@ -30,23 +31,25 @@ export default function Login() {
 
   return (
     <Screen>
-      <Header title="" />
+      <Header title="" back={VARIANT !== 'entrenador'} />
       <View style={{ alignItems: 'center', gap: spacing.md, marginBottom: spacing.xxl }}>
         <Logo size={72} />
         <Wordmark compact />
       </View>
-      <Text style={[type.title, { marginBottom: spacing.lg }]}>Ingresar</Text>
+      <Text style={[type.title, { marginBottom: spacing.lg }]}>{VARIANT === 'entrenador' ? 'Panel del entrenador' : 'Ingresar'}</Text>
       <Field label="Correo electrónico" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
       <Field label="Contraseña" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" onSubmitEditing={submit} />
       <Button label="Ingresar" loading={busy} onPress={submit} />
-      {MODE === 'remote' ? (
+      {MODE === 'remote' && VARIANT !== 'entrenador' ? (
         <View style={{ marginTop: spacing.md, gap: spacing.xs }}>
           <Button variant="ghost" label="Activar mi cuenta (primera vez)" onPress={() => router.push('/activar')} />
           <Button variant="ghost" label="Tengo un código para restablecer" onPress={() => router.push('/restablecer')} />
         </View>
       ) : null}
       <Text style={[type.small, { textAlign: 'center', marginTop: spacing.lg }]}>
-        {MODE === 'remote'
+        {VARIANT === 'entrenador'
+          ? 'Solo para el administrador de FARRACH PERFORMANCE.'
+          : MODE === 'remote'
           ? '¿Olvidaste tu contraseña? Pide a tu entrenador un código para restablecerla.'
           : '¿Olvidaste tu contraseña? Tu entrenador puede generarte una nueva contraseña temporal.'}{'\n'}Comentarios: {BRAND.feedbackPhone}
       </Text>

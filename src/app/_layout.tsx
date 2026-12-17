@@ -6,9 +6,22 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui';
 import { colors, spacing, type } from '../theme';
+import { MODE } from '../data/api';
+import { VARIANT } from '../data/variant';
 
 function Gate() {
   const { ready, startError, retry } = useAuth();
+  // La app de clientes solo tiene sentido conectada: sin servidor, nada llegaría al entrenador.
+  if (VARIANT === 'cliente' && MODE === 'local') {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.black, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.lg }}>
+        <Text style={[type.title, { textAlign: 'center' }]}>App sin servidor</Text>
+        <Text style={[type.body, { textAlign: 'center' }]}>
+          Esta versión se compiló sin la conexión al servidor de FARRACH PERFORMANCE. Pide a tu entrenador la versión actualizada.
+        </Text>
+      </View>
+    );
+  }
   if (startError) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.black, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.lg }}>

@@ -27,6 +27,21 @@ scripts/               Generadores de audio e íconos
    filtra lecturas (`scoped.*`) para que cada cliente vea solo sus datos.
 3. **Funciones asíncronas** en `api.ts` para poder cambiar el almacenamiento local por un backend remoto.
 
+## Dos apps: clientes y entrenador
+
+`app.config.ts` y `src/data/variant.ts` generan dos apps desde el mismo código, según
+`EXPO_PUBLIC_APP_VARIANT` (fijada en cada perfil de `eas.json`):
+
+| | FARRACH PERFORMANCE (`cliente`) | FARRACH COACH (`entrenador`) |
+|---|---|---|
+| Paquete Android | `com.farrachperformance.cliente` | `com.farrachperformance.app` (el original: conserva los datos al actualizar) |
+| Pantallas | Bienvenida, inscripción, activación y área del cliente | Configuración inicial, ingreso y panel |
+| Quién puede ingresar | Solo clientes | Solo el administrador |
+| Sin servidor | Muestra un aviso: no funciona en modo local | Funciona en modo local |
+
+El rol se comprueba al ingresar y al reanudar la sesión (`AuthContext`); el servidor sigue aplicando sus
+propias reglas igual en las dos apps. Sin variable se compila la app completa de antes.
+
 ## Modo local vs. en línea
 
 | | Local | En línea (Supabase) |

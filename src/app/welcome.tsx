@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
+import { VARIANT } from '../data/variant';
 import { MODE } from '../data/api';
 import { FeedbackCard } from '../components/Feedback';
 import { Hero, Logo, Tagline, Wordmark } from '../components/brand';
@@ -16,6 +17,7 @@ const PILLARS = [
 ];
 
 export default function Welcome() {
+  if (VARIANT === 'entrenador') return <Redirect href="/login" />;
   return (
     <Screen>
       <View style={{ alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.xl, gap: spacing.md }}>

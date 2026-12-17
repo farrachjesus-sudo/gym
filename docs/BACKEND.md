@@ -72,35 +72,40 @@ Para probar en tu computadora, copia `.env.example` como `.env` y rellena los do
 cp .env.example .env
 ```
 
-Para compilar con EAS, añade las dos variables al perfil en `eas.json`:
+Para compilar con EAS, añade las dos variables a **cada** perfil de `eas.json` (`cliente-apk`,
+`entrenador-apk` y `cliente-play`), junto a la variante que ya tienen. Por ejemplo:
 
 ```json
-"production": {
+"cliente-play": {
   "android": { "buildType": "app-bundle" },
   "env": {
+    "EXPO_PUBLIC_APP_VARIANT": "cliente",
     "EXPO_PUBLIC_SUPABASE_URL": "https://TU-PROYECTO.supabase.co",
     "EXPO_PUBLIC_SUPABASE_ANON_KEY": "TU-CLAVE-ANON"
   }
 }
 ```
 
-Haz lo mismo en el perfil `preview` si quieres un APK de prueba conectado. Después compila:
+Las dos apps deben apuntar al **mismo** proyecto. Después compila:
 
 ```bash
-npx eas-cli@latest build --platform android --profile production
+npx eas-cli@latest build --platform android --profile cliente-play
 ```
 
 Puedes comprobar el modo en **Ajustes** del panel: dice *Modo en línea* y el servidor al que se conecta.
 
 ## 5. Primer uso
 
-1. Abre la app: muestra la pantalla de instalación. Escribe tus datos, una contraseña y el **código de
+Hay dos apps: **FARRACH COACH** para ti y **FARRACH PERFORMANCE** para tus clientes. La app de clientes no
+tiene panel ni deja ingresar al administrador; la del entrenador no deja ingresar a clientes.
+
+1. Abre **FARRACH COACH**: muestra la pantalla de instalación. Escribe tus datos, una contraseña y el **código de
    instalación**. Esa cuenta queda como único administrador.
 2. Crea tus sesiones, rutinas y precios desde el panel.
 
 ## Flujo de un cliente
 
-1. El cliente instala la app y pulsa **Solicitar inscripción**. La solicitud aparece en tu panel.
+1. El cliente instala **FARRACH PERFORMANCE** y pulsa **Solicitar inscripción**. La solicitud aparece en tu panel.
 2. Cobras los ₡2.000 (SINPE Móvil, efectivo o transferencia). En la inscripción: **Registrar pago** y,
    cuando verificas que lo recibiste, **Confirmar pago**.
 3. **Confirmar y activar cuenta**: la app muestra un **código de activación**. Entrégaselo en persona o por

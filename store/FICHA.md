@@ -7,7 +7,7 @@ Textos y recursos listos para copiar en Play Console (**Presencia en Google Play
 | Campo | Valor |
 |---|---|
 | Nombre de la app (máx. 30) | `FARRACH PERFORMANCE` |
-| Paquete | `com.farrachperformance.app` (no se puede cambiar después de la primera subida) |
+| Paquete | `com.farrachperformance.cliente` (app de clientes; no se puede cambiar después de la primera subida) |
 | Categoría | Salud y bienestar |
 | Idioma predeterminado | Español (Latinoamérica) – es-419 |
 | País | Costa Rica |

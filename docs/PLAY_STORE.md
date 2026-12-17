@@ -2,11 +2,15 @@
 
 ## Configuración ya incluida
 
-- `app.json`: nombre **FARRACH PERFORMANCE**, paquete `com.farrachperformance.app`, `version` 1.0.1, `versionCode` 2,
+- **Dos apps** desde el mismo código (`app.config.ts`): a Google Play va la **app de clientes**
+  (*FARRACH PERFORMANCE*, paquete `com.farrachperformance.cliente`). La **app del entrenador**
+  (*FARRACH COACH*, paquete `com.farrachperformance.app`) es solo para ti: se instala con su APK y no hace
+  falta publicarla.
+- `app.json`: `version` 1.1.0, `versionCode` 3,
   tema oscuro, íconos adaptativos (`npm run icons`), splash negro, sin permiso de micrófono y sin copias
   de seguridad automáticas. Se bloquean los permisos que la app no usa (almacenamiento, superposición,
   servicio en primer plano, micrófono) y la música se detiene al salir de la app.
-- `eas.json`: perfiles `development`, `preview` (APK para probar) y `production` (AAB para Play).
+- `eas.json`: perfiles `cliente-apk` y `entrenador-apk` (APK para instalar directamente) y `cliente-play` (AAB para Play).
 
 > Revisa el nombre del paquete antes de la primera subida: **no se puede cambiar después**.
 
@@ -20,22 +24,26 @@ npm install
 npx eas-cli@latest login
 ```
 
-APK de prueba, para instalar directamente en un teléfono:
+APK para instalar directamente en un teléfono (clientes o entrenador):
 
 ```bash
-npx eas-cli@latest build --platform android --profile preview
+npx eas-cli@latest build --platform android --profile cliente-apk
+```
+
+```bash
+npx eas-cli@latest build --platform android --profile entrenador-apk
 ```
 
 Paquete para Google Play (`.aab`, firmado por EAS):
 
 ```bash
-npx eas-cli@latest build --platform android --profile production
+npx eas-cli@latest build --platform android --profile cliente-play
 ```
 
 Subida a Play Console (después de crear la app allí y configurar la cuenta de servicio):
 
 ```bash
-npx eas-cli@latest submit --platform android --profile production
+npx eas-cli@latest submit --platform android --profile cliente-play
 ```
 
 ## Paso a paso en Play Console
@@ -51,7 +59,7 @@ npx eas-cli@latest submit --platform android --profile production
 5. **Compilar el AAB firmado** en tu computadora (con Node 20 o superior):
 
    ```bash
-   npx eas-cli@latest build --platform android --profile production
+   npx eas-cli@latest build --platform android --profile cliente-play
    ```
 
    La primera vez, EAS crea y guarda la clave de subida. Deja activada la **Firma de apps de Play** cuando Play Console lo pregunte.

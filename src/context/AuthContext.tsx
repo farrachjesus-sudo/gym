@@ -3,6 +3,7 @@ import { DEFAULT_PREFERENCES, type Preferences, type User } from '../domain/mode
 import * as api from '../data/api';
 import { useDb } from '../data/store';
 import { AudioEngine } from '../services/audio/AudioEngine';
+import { roleAllowed, wrongAppMessage } from '../data/variant';
 
 interface AuthValue {
   ready: boolean;
@@ -31,7 +32,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       try {
         await api.init();
-        const u = await api.restoreSession();
+        let u = await api.restoreSession();
+        // Una sesión de otro rol (p. ej. el admin en la app de clientes) no se reanuda en esta app.
+        if (u && !roleAllowed(u.role)) { await api.logout(); u = null; }
         if (!alive) return;
         setUserId(u?.id ?? null);
         setStartError(null);
@@ -51,9 +54,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Un cliente suspendido pierde la sesión inmediatamente: deja de contar como usuario autenticado.
   const user = useMemo(() => {
     const u = db.users.find((x) => x.id === userId) ?? null;
+    if (u && !roleAllowed(u.role)) return null;
     return u && u.role === 'client' && u.status !== 'active' ? null : u;
   }, [db.users, userId]);
-  const revoked = userId != null && user == null && db.users.some((x) => x.id === userId);
+  const revoked = userId != null && user == null && db.users.some((x) => x.id === userId && roleAllowed(x.role));
   useEffect(() => { if (revoked) api.logout(); }, [revoked]);
 
   const prefs = useMemo(() => ({ ...DEFAULT_PREFERENCES, ...(user ? db.preferences[user.id] : undefined) }), [db.preferences, user]);
@@ -64,6 +68,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     const u = await api.login(email, password);
+    if (!roleAllowed(u.role)) {
+      await api.logout();
+      throw new api.AppError(wrongAppMessage(u.role));
+    }
     setUserId(u.id);
     return u;
   }, []);

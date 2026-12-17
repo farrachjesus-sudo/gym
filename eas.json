@@ -8,17 +8,38 @@
       "developmentClient": true,
       "distribution": "internal"
     },
-    "preview": {
+    "cliente-apk": {
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_APP_VARIANT": "cliente"
+      }
     },
-    "production": {
-      "android": { "buildType": "app-bundle" }
+    "entrenador-apk": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_APP_VARIANT": "entrenador"
+      }
+    },
+    "cliente-play": {
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_APP_VARIANT": "cliente"
+      }
     }
   },
   "submit": {
-    "production": {
-      "android": { "track": "internal" }
+    "cliente-play": {
+      "android": {
+        "track": "internal"
+      }
     }
   }
 }

@@ -6,6 +6,7 @@ import { Button, Card, Field, Screen } from '../components/ui';
 import { attempt } from '../components/feedback';
 import { useAuth } from '../context/AuthContext';
 import * as api from '../data/api';
+import { VARIANT } from '../data/variant';
 import { spacing, type } from '../theme';
 
 /** Configuración inicial: crea el ÚNICO administrador principal. Deja de estar disponible después. */
@@ -13,7 +14,7 @@ export default function Setup() {
   const { setUser } = useAuth();
   const [f, setF] = useState({ name: '', email: '', phone: '', password: '', confirm: '', setupCode: '' });
   const [busy, setBusy] = useState(false);
-  if (api.hasAdmin()) return <Redirect href="/" />;
+  if (api.hasAdmin() || VARIANT === 'cliente') return <Redirect href="/" />;
 
   const submit = async () => {
     if (f.password !== f.confirm) return attempt(async () => { throw new api.AppError('Las contraseñas no coinciden.'); });
