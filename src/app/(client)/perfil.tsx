@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { FeedbackCard } from '../../components/Feedback';
 import { Logo } from '../../components/brand';
 import { Badge, Button, Card, ListRow, SectionTitle, Screen } from '../../components/ui';
 import { MusicPlayer } from '../../components/MusicPlayer';
@@ -40,6 +41,7 @@ export default function Perfil() {
       <ListRow icon="chatbubbles-outline" title="Mi entrenador" subtitle="Mensajes y comunicación" onPress={() => router.push('/entrenador')} />
       <ListRow icon="lock-closed-outline" title="Cambiar contraseña" onPress={() => router.push('/cambiar-clave')} />
       <ListRow icon="shield-checkmark-outline" title="Privacidad" subtitle="Tus datos solo los ve tu entrenador. Puedes pedir su corrección o eliminación." />
+      <View style={{ marginTop: spacing.lg }}><FeedbackCard /></View>
       <Button variant="danger" label="Cerrar sesión" style={{ marginTop: spacing.xl }}
         onPress={async () => { if (await confirm('Cerrar sesión', '¿Deseas salir de tu cuenta?', 'Salir')) { await signOut(); router.replace('/welcome'); } }} />
       <Text style={[type.small, { textAlign: 'center', marginTop: spacing.xl }]}>{BRAND.slogan}</Text>

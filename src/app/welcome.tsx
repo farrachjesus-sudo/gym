@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { FeedbackCard } from '../components/Feedback';
 import { Hero, Logo, Tagline, Wordmark } from '../components/brand';
 import { Button, Card, GoldRule, Screen } from '../components/ui';
 import { BRAND, colors, spacing, type } from '../theme';
@@ -44,6 +45,7 @@ export default function Welcome() {
         <Text style={type.overline}>MODALIDADES</Text>
         <Text style={[type.body, { marginTop: 6 }]}>Entrenamiento personal 1:1 · Grupos reducidos (máximo 6 personas)</Text>
       </Card>
+      <FeedbackCard />
       <Text style={[type.small, { textAlign: 'center', marginTop: spacing.lg, color: colors.textDim }]}>{BRAND.philosophy}</Text>
     </Screen>
   );

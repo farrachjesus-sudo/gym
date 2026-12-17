@@ -38,4 +38,7 @@ export const BRAND = {
   slogan: 'STRENGTH · CONTROL · PERFORMANCE',
   philosophy: 'TÉCNICA · FORTALEZA · SEGURIDAD',
   motto: 'Un coach que te entiende, te cuida y te ayuda a alcanzar tu máximo potencial.',
+  /** Teléfono para comentarios y sugerencias (Costa Rica, +506). */
+  feedbackPhone: '7008-1490',
+  feedbackPhoneE164: '+50670081490',
 } as const;

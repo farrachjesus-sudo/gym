@@ -6,7 +6,7 @@ import { Button, Field, Header, Screen } from '../components/ui';
 import { notify } from '../components/feedback';
 import { useAuth } from '../context/AuthContext';
 import { errorMessage } from '../data/api';
-import { spacing, type } from '../theme';
+import { BRAND, spacing, type } from '../theme';
 
 export default function Login() {
   const { signIn } = useAuth();
@@ -40,7 +40,7 @@ export default function Login() {
       <Field label="Contraseña" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" onSubmitEditing={submit} />
       <Button label="Ingresar" loading={busy} onPress={submit} />
       <Text style={[type.small, { textAlign: 'center', marginTop: spacing.lg }]}>
-        ¿Olvidaste tu contraseña? Tu entrenador puede generarte una nueva contraseña temporal.
+        ¿Olvidaste tu contraseña? Tu entrenador puede generarte una nueva contraseña temporal.{'\n'}Comentarios: {BRAND.feedbackPhone}
       </Text>
       <View style={{ marginTop: spacing.xxxl }}><Tagline /></View>
     </Screen>
