@@ -11,6 +11,7 @@ import { useDb } from '../../../data/store';
 import { AREA_LABEL, MODALITY_LABEL } from '../../../domain/models';
 import { colors, spacing, type } from '../../../theme';
 import { fmtDate, fmtDateTime } from '../../../utils/dates';
+import { useNow } from '../../../hooks/useNow';
 
 type Tab = 'perfil' | 'rutinas' | 'progreso' | 'reservas' | 'pagos';
 
@@ -18,6 +19,7 @@ export default function ClienteDetalle() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useMe();
   const db = useDb();
+  const now = useNow();
   const c = db.users.find((u) => u.id === id && u.role === 'client');
   const [tab, setTab] = useState<Tab>('perfil');
   const [msg, setMsg] = useState('');
@@ -32,7 +34,7 @@ export default function ClienteDetalle() {
   const enrollment = db.enrollments.find((e) => e.userId === c.id);
   const payments = db.payments.filter((p) => p.clientId === c.id || (enrollment && p.enrollmentId === enrollment.id));
   const attended = bookings.filter((x) => x.b.status === 'asistio').length;
-  const past = bookings.filter((x) => new Date(x.s!.startsAt).getTime() < Date.now() && x.b.status !== 'cancelada').length;
+  const past = bookings.filter((x) => new Date(x.s!.startsAt).getTime() < now && x.b.status !== 'cancelada').length;
 
   const toggleStatus = async () => {
     const suspend = c.status === 'active';

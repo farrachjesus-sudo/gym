@@ -10,6 +10,7 @@ import { useDb } from '../../data/store';
 import { AREA_LABEL } from '../../domain/models';
 import { colors, radius, spacing, type } from '../../theme';
 import { fmtDateTime, greeting } from '../../utils/dates';
+import { useNow } from '../../hooks/useNow';
 
 const SHORTCUTS: { label: string; icon: IconName; href: string }[] = [
   { label: 'Mis rutinas', icon: 'list-outline', href: '/rutinas' },
@@ -23,15 +24,16 @@ const SHORTCUTS: { label: string; icon: IconName; href: string }[] = [
 export default function Inicio() {
   const me = useMe();
   const db = useDb();
+  const now = useNow();
   const nextBooking = scoped.bookings(db, me)
     .filter((b) => b.status === 'reservada')
     .map((b) => ({ b, s: db.sessions.find((s) => s.id === b.sessionId)! }))
-    .filter((x) => x.s && !x.s.cancelled && new Date(x.s.startsAt).getTime() > Date.now())
+    .filter((x) => x.s && !x.s.cancelled && new Date(x.s.startsAt).getTime() > now)
     .sort((a, b) => a.s.startsAt.localeCompare(b.s.startsAt))[0];
   const routines = scoped.routines(db, me);
   const logs = scoped.logs(db, me);
   const unread = scoped.messages(db, me).filter((m) => !m.readBy.includes(me.id)).length;
-  const weekAgo = Date.now() - 7 * 86400000;
+  const weekAgo = now - 7 * 86400000;
   const thisWeek = logs.filter((l) => l.completed && new Date(l.date).getTime() > weekAgo).length;
   const posts = scoped.posts(db, me).slice(0, 2);
 

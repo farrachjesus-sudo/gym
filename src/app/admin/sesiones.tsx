@@ -7,11 +7,12 @@ import { MODALITY_LABEL } from '../../domain/models';
 import { activeBookings, clampCapacity } from '../../domain/rules';
 import { spacing } from '../../theme';
 import { fmtDateTime } from '../../utils/dates';
+import { useNow } from '../../hooks/useNow';
 
 export default function Sesiones() {
   const db = useDb();
   const [when, setWhen] = useState<'proximas' | 'pasadas'>('proximas');
-  const now = Date.now();
+  const now = useNow();
   const list = db.sessions
     .filter((s) => (when === 'proximas' ? new Date(s.startsAt).getTime() >= now - 3600000 : new Date(s.startsAt).getTime() < now))
     .sort((a, b) => (when === 'proximas' ? a.startsAt.localeCompare(b.startsAt) : b.startsAt.localeCompare(a.startsAt)));

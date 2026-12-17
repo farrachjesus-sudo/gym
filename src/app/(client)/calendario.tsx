@@ -9,17 +9,19 @@ import { AREA_LABEL, MODALITY_LABEL } from '../../domain/models';
 import { canBook, seatsLeft, clampCapacity } from '../../domain/rules';
 import { colors, radius, spacing, type } from '../../theme';
 import { dayShort, fmtDateTime, fmtTime, sameDay } from '../../utils/dates';
+import { useNow } from '../../hooks/useNow';
 
 export default function Calendario() {
   const me = useMe();
   const db = useDb();
-  const [day, setDay] = useState(new Date());
-  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); return d; });
+  const now = useNow();
+  const [day, setDay] = useState(() => new Date());
+  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); return d; });
   const sessions = api.scoped.sessions(db, me).filter((s) => sameDay(new Date(s.startsAt), day)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const myBookings = api.scoped.bookings(db, me);
   const upcoming = myBookings.filter((b) => b.status === 'reservada')
     .map((b) => ({ b, s: db.sessions.find((s) => s.id === b.sessionId) }))
-    .filter((x): x is { b: typeof x.b; s: NonNullable<typeof x.s> } => !!x.s && new Date(x.s.startsAt).getTime() > Date.now())
+    .filter((x): x is { b: typeof x.b; s: NonNullable<typeof x.s> } => !!x.s && new Date(x.s.startsAt).getTime() > now)
     .sort((a, b) => a.s.startsAt.localeCompare(b.s.startsAt));
 
   return (
@@ -44,7 +46,7 @@ export default function Calendario() {
       {sessions.length ? sessions.map((s) => {
         const mine = myBookings.find((b) => b.sessionId === s.id && b.status !== 'cancelada');
         const left = seatsLeft(s, db.bookings);
-        const check = canBook(s, me, db.bookings, Date.now());
+        const check = canBook(s, me, db.bookings, now);
         return (
           <Card key={s.id} highlight={!!mine}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>

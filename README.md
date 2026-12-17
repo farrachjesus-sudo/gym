@@ -44,6 +44,8 @@ npm run icons       # regenera los íconos a partir del monograma
 
 ### Compilar para Android / Google Play
 
+Ver [docs/PLAY_STORE.md](docs/PLAY_STORE.md). Resumen:
+
 
 ```bash
 npx eas-cli@latest build --platform android --profile production
@@ -52,10 +54,16 @@ npx eas-cli@latest build --platform android --profile production
 ## Documentación
 
 - [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) — estructura, datos, modo local vs. multi-dispositivo.
-- Pendiente: brief musical, pagos en Costa Rica, seguridad, publicación en Play Store y esquema del backend.
+- [docs/supabase/schema.sql](docs/supabase/schema.sql) — esquema del backend con políticas RLS (propuesta sin probar).
+- [docs/MUSICA.md](docs/MUSICA.md) — identidad musical, brief de producción e integración de pistas propias.
+- [docs/PAGOS.md](docs/PAGOS.md) — flujo de pagos y futuras pasarelas en Costa Rica.
+- [docs/SEGURIDAD.md](docs/SEGURIDAD.md) — modelo de seguridad y privacidad (Ley 8968).
+- [docs/PLAY_STORE.md](docs/PLAY_STORE.md) — compilación con EAS y lista de comprobación para publicar.
+- [assets/images/README.md](assets/images/README.md) — fotografías con licencia.
 
 ## Importante: modo actual de datos
 
 Esta versión guarda los datos **en el dispositivo** (funciona sin conexión). Es ideal para que el entrenador
 gestione todo desde su teléfono o una tableta del gimnasio. **Para que cada cliente use la app en su propio
-teléfono se necesita el backend** descrito en `docs/ARQUITECTURA.md`; las pantallas no cambian porque toda la app pasa por `src/data/api.ts`.
+teléfono se necesita el backend** descrito en `docs/ARQUITECTURA.md` (esquema y políticas en
+`docs/supabase/schema.sql`); las pantallas no cambian porque toda la app pasa por `src/data/api.ts`.

@@ -23,18 +23,21 @@ interface Options {
  * El estado se guarda en disco para recuperar el entrenamiento si el sistema cierra la app.
  */
 export function useIntervalTimer(rawConfig: T.TimerConfig, opts: Options) {
-  const config = useMemo(() => T.sanitizeConfig(rawConfig), [JSON.stringify(rawConfig)]);
+  const rawKey = JSON.stringify(rawConfig);
+  const config = useMemo(() => T.sanitizeConfig(JSON.parse(rawKey) as T.TimerConfig), [rawKey]);
+  const configKey = useMemo(() => JSON.stringify(config), [config]);
   const phases = useMemo(() => T.buildPhases(config), [config]);
   const [run, setRun] = useState<T.RunState>(T.IDLE);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const snap = T.snapshot(phases, run, now, config.cycles);
+  // El final se DERIVA del tiempo; no hace falta escribirlo en el estado.
+  const status: T.RunStatus = snap.status === 'finished' && run.status !== 'idle' ? 'finished' : run.status;
 
   const optsRef = useRef(opts);
-  optsRef.current = opts;
+  useEffect(() => { optsRef.current = opts; });
   const lastPhase = useRef<number>(-1);
   const lastBeepSecond = useRef<number>(-1);
   const finishedFired = useRef(false);
-  const configKey = JSON.stringify(config);
 
   // Recuperación tras cierre por el sistema.
   useEffect(() => {
@@ -51,35 +54,35 @@ export function useIntervalTimer(rawConfig: T.TimerConfig, opts: Options) {
   }, [configKey]);
 
   useEffect(() => {
-    if (run.status === 'idle' || run.status === 'finished') AsyncStorage.removeItem(PERSIST_KEY);
+    if (status === 'idle' || status === 'finished') AsyncStorage.removeItem(PERSIST_KEY);
     else AsyncStorage.setItem(PERSIST_KEY, JSON.stringify({ configKey, run }));
-  }, [run, configKey]);
+  }, [run, status, configKey]);
 
   // Refresco de pantalla.
   useEffect(() => {
-    if (run.status !== 'running') return;
+    if (status !== 'running') return;
     const id = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(id);
-  }, [run.status]);
+  }, [status]);
 
   // Vuelta a primer plano (llamadas, multitarea, pantalla apagada).
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') {
         setNow(Date.now());
-        if (run.status === 'running') AudioEngine.resumeIfWanted();
+        if (status === 'running') AudioEngine.resumeIfWanted();
       }
     });
     return () => sub.remove();
-  }, [run.status]);
+  }, [status]);
 
   // Pantalla siempre encendida durante el entrenamiento.
   useEffect(() => {
-    if (run.status === 'running' && opts.prefs.keepAwake) {
+    if (status === 'running' && opts.prefs.keepAwake) {
       activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => {});
       return () => { deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => {}); };
     }
-  }, [run.status, opts.prefs.keepAwake]);
+  }, [status, opts.prefs.keepAwake]);
 
   const musicOn = () => optsRef.current.music && optsRef.current.prefs.musicEnabled;
   const fxOn = () => optsRef.current.sounds && optsRef.current.prefs.fxEnabled;
@@ -89,25 +92,30 @@ export function useIntervalTimer(rawConfig: T.TimerConfig, opts: Options) {
     else Haptics.impactAsync(kind === 'heavy' ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   };
 
+  const phaseIndex = snap.phaseIndex;
+  const phaseKind = snap.phase?.kind;
+  const remainingSec = Math.ceil(snap.remainingMs / 1000);
+  const totalMs = snap.totalMs;
+  const finishedElapsedMs = run.status === 'finished' ? run.accumulatedMs : totalMs;
+
   // Avisos y música según la fase.
   useEffect(() => {
-    if (run.status === 'idle') { lastPhase.current = -1; finishedFired.current = false; return; }
-    if (snap.status === 'finished') {
+    if (status === 'idle') { lastPhase.current = -1; finishedFired.current = false; return; }
+    if (status === 'finished') {
       if (!finishedFired.current) {
         finishedFired.current = true;
         if (fxOn()) AudioEngine.playFx('finish');
         haptic('success');
         if (musicOn()) AudioEngine.playMusic('finalizacion');
-        if (run.status !== 'finished') setRun((r) => T.finish(r, Date.now(), snap.totalMs));
-        optsRef.current.onFinish?.(run.status === 'finished' ? run.accumulatedMs : snap.totalMs);
+        optsRef.current.onFinish?.(finishedElapsedMs);
       }
       return;
     }
-    if (run.status !== 'running') return;
-    if (snap.phaseIndex !== lastPhase.current) {
-      const kind = snap.phase?.kind;
+    if (status !== 'running') return;
+    if (phaseIndex !== lastPhase.current) {
+      const kind = phaseKind;
       const first = lastPhase.current === -1;
-      lastPhase.current = snap.phaseIndex;
+      lastPhase.current = phaseIndex;
       lastBeepSecond.current = -1;
       if (kind === 'work') { if (fxOn()) AudioEngine.playFx('roundStart'); haptic('heavy'); }
       if (kind === 'rest' && !first) { if (fxOn()) AudioEngine.playFx('rest'); haptic('light'); }
@@ -117,12 +125,11 @@ export function useIntervalTimer(rawConfig: T.TimerConfig, opts: Options) {
       }
     }
     // Cuenta regresiva en los últimos 3 segundos de cada fase.
-    const sec = Math.ceil(snap.remainingMs / 1000);
-    if (sec <= 3 && sec >= 1 && sec !== lastBeepSecond.current) {
-      lastBeepSecond.current = sec;
+    if (remainingSec <= 3 && remainingSec >= 1 && remainingSec !== lastBeepSecond.current) {
+      lastBeepSecond.current = remainingSec;
       if (fxOn()) AudioEngine.playFx('countdown');
     }
-  }, [snap.phaseIndex, snap.status, Math.ceil(snap.remainingMs / 1000), run.status]);
+  }, [phaseIndex, phaseKind, remainingSec, status, finishedElapsedMs]);
 
   const startT = useCallback(() => { finishedFired.current = false; lastPhase.current = -1; const t = Date.now(); setNow(t); setRun(T.start(t)); }, []);
   const pauseT = useCallback(() => { const t = Date.now(); setNow(t); setRun((r) => T.pause(r, t)); AudioEngine.pauseMusic(); }, []);
@@ -136,5 +143,5 @@ export function useIntervalTimer(rawConfig: T.TimerConfig, opts: Options) {
   // Al salir de la pantalla se detiene la música.
   useEffect(() => () => AudioEngine.pauseMusic(), []);
 
-  return { snap, run, config, phases, start: startT, pause: pauseT, resume: resumeT, reset: resetT, finish: finishT };
+  return { snap, run: { ...run, status }, config, phases, start: startT, pause: pauseT, resume: resumeT, reset: resetT, finish: finishT };
 }

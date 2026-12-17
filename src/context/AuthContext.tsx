@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { Preferences, User } from '../domain/models';
+import { DEFAULT_PREFERENCES, type Preferences, type User } from '../domain/models';
 import * as api from '../data/api';
 import { initStore, useDb } from '../data/store';
 import { AudioEngine } from '../services/audio/AudioEngine';
@@ -31,13 +31,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Siempre la versión más reciente del usuario (p. ej. si el admin lo suspende).
-  const user = useMemo(() => db.users.find((u) => u.id === userId) ?? null, [db.users, userId]);
-  // Un cliente suspendido pierde la sesión inmediatamente.
-  useEffect(() => {
-    if (user && user.role === 'client' && user.status !== 'active') { api.logout(); setUserId(null); }
-  }, [user]);
+  // Un cliente suspendido pierde la sesión inmediatamente: deja de contar como usuario autenticado.
+  const user = useMemo(() => {
+    const u = db.users.find((x) => x.id === userId) ?? null;
+    return u && u.role === 'client' && u.status !== 'active' ? null : u;
+  }, [db.users, userId]);
+  const revoked = userId != null && user == null && db.users.some((x) => x.id === userId);
+  useEffect(() => { if (revoked) api.logout(); }, [revoked]);
 
-  const prefs = useMemo(() => api.getPreferences(user?.id), [db.preferences, user?.id]);
+  const prefs = useMemo(() => ({ ...DEFAULT_PREFERENCES, ...(user ? db.preferences[user.id] : undefined) }), [db.preferences, user]);
   useEffect(() => {
     AudioEngine.setMusicVolume(prefs.musicVolume);
     AudioEngine.setFxVolume(prefs.fxVolume);

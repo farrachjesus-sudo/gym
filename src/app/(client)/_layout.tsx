@@ -4,8 +4,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { RequireRole } from '../../components/guards';
 import { colors } from '../../theme';
 
-const icon = (name: React.ComponentProps<typeof Ionicons>['name']) =>
-  ({ color, size }: { color: unknown; size: number }) => <Ionicons name={name} color={color as string} size={size} />;
+function icon(name: React.ComponentProps<typeof Ionicons>['name']) {
+  return function TabIcon({ color, size }: { color: unknown; size: number }) {
+    return <Ionicons name={name} color={color as string} size={size} />;
+  };
+}
 
 export default function ClientTabs() {
   return (

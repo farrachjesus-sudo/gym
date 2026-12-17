@@ -18,7 +18,8 @@ function MiEntrenador() {
   const msgs = api.scoped.messages(db, me).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const [text, setText] = useState('');
   const unreadIds = msgs.filter((m) => !m.readBy.includes(me.id)).map((m) => m.id);
-  useEffect(() => { if (unreadIds.length) api.markRead(me, unreadIds); }, [unreadIds.join()]);
+  const unreadKey = unreadIds.join(',');
+  useEffect(() => { if (unreadKey) api.markRead(me, unreadKey.split(',')); }, [unreadKey, me]);
 
   const send = async () => {
     if (!coach) return;

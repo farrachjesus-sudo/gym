@@ -19,7 +19,8 @@ export default function Mensajes() {
     .filter((m) => (to === 'all' ? m.toId === 'all' : (m.fromId === to && m.toId === me.id) || (m.fromId === me.id && m.toId === to)))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const unreadIds = thread.filter((m) => !m.readBy.includes(me.id)).map((m) => m.id);
-  useEffect(() => { if (unreadIds.length) api.markRead(me, unreadIds); }, [unreadIds.join()]);
+  const unreadKey = unreadIds.join(',');
+  useEffect(() => { if (unreadKey) api.markRead(me, unreadKey.split(',')); }, [unreadKey, me]);
 
   return (
     <Screen>

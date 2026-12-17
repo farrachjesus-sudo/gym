@@ -18,7 +18,7 @@ function RutinaRun() {
   const me = useMe();
   const db = useDb();
   const routine = api.scoped.routines(db, me).find((r) => r.id === id);
-  const [startedAt] = useState(Date.now());
+  const [startedAt] = useState(() => Date.now());
   const [sets, setSets] = useState<Record<string, SetLog[]>>(() =>
     Object.fromEntries((routine?.items ?? []).map((it) => [it.exerciseId, Array.from({ length: it.sets }, () => ({ reps: 0, loadKg: it.loadKg ?? 0 }))])));
   const [done, setDone] = useState<Record<string, boolean[]>>({});
