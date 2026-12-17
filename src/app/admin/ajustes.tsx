@@ -1,11 +1,11 @@
 import React from 'react';
-import { Share, Text } from 'react-native';
+import { Linking, Share, Text } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Card, Header, ListRow, Screen, SectionTitle } from '../../components/ui';
 import { confirm } from '../../components/feedback';
 import { useAuth, useMe } from '../../context/AuthContext';
 import { exportJson } from '../../data/store';
-import { BRAND, spacing, type } from '../../theme';
+import { BRAND, PRIVACY_URL, spacing, type } from '../../theme';
 
 export default function Ajustes() {
   const me = useMe();
@@ -22,6 +22,8 @@ export default function Ajustes() {
       <ListRow icon="timer-outline" title="Probar cronómetro" onPress={() => router.push('/cronometro')} />
       <ListRow icon="download-outline" title="Exportar copia de seguridad" subtitle="Comparte un archivo JSON con todos los datos. Guárdalo en un lugar privado."
         onPress={async () => { if (await confirm('Copia de seguridad', 'Contiene datos personales de clientes. Compártela solo con un destino privado.', 'Continuar')) Share.share({ message: exportJson() }); }} />
+      <ListRow icon="shield-checkmark-outline" title="Política de privacidad" onPress={() => Linking.openURL(PRIVACY_URL)} />
+      <ListRow icon="trash-outline" title="Eliminar cuenta y todos los datos" onPress={() => router.push('/eliminar-cuenta')} />
       <SectionTitle title="Datos y seguridad" />
       <Card>
         <Text style={type.small}>

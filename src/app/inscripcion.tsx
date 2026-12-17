@@ -79,7 +79,7 @@ export default function Inscripcion() {
           style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', marginVertical: spacing.md }}>
           <Ionicons name={f.consentGiven ? 'checkbox' : 'square-outline'} size={22} color={colors.gold} />
           <Text style={[type.small, { flex: 1, color: '#DADADA' }]}>
-            Doy mi consentimiento para que FARRACH PERFORMANCE almacene y use esta información exclusivamente para personalizar mi entrenamiento y mi seguridad. Puedo solicitar su modificación o eliminación en cualquier momento (Ley N.º 8968 de Costa Rica).
+            Doy mi consentimiento para que FARRACH PERFORMANCE almacene y use esta información exclusivamente para personalizar mi entrenamiento y mi seguridad. Puedo solicitar su modificación o eliminación en cualquier momento (Ley N.º 8968 de Costa Rica). Política de privacidad: farrachjesus-sudo/gym · docs/PRIVACIDAD.md.
           </Text>
         </Pressable>
         <Button label="Enviar solicitud" icon="send" loading={busy} onPress={submit} />

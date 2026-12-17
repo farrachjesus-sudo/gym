@@ -6,10 +6,10 @@
 
 ## 📲 Descargar la app (Android)
 
-[![Descargar APK](https://img.shields.io/badge/DESCARGAR%20APP-Android%20APK%20·%2039%20MB-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-performance-1.0.0.apk)
+[![Descargar APK](https://img.shields.io/badge/DESCARGAR%20APP-Android%20APK%20·%2039%20MB-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-performance-1.0.1.apk)
 
 1. Abre este enlace **desde tu teléfono Android** y toca el botón **DESCARGAR APP**.
-2. Abre el archivo descargado (`farrach-performance-1.0.0.apk`).
+2. Abre el archivo descargado (`farrach-performance-1.0.1.apk`).
 3. Si el teléfono lo pide, permite **instalar apps de origen desconocido**.
 
 Requisitos: Android 7.0 o superior, teléfono de 64 bits. Comentarios y sugerencias: **7008-1490**.
@@ -69,7 +69,9 @@ npx eas-cli@latest build --platform android --profile production
 - [docs/MUSICA.md](docs/MUSICA.md) — identidad musical, brief de producción e integración de pistas propias.
 - [docs/PAGOS.md](docs/PAGOS.md) — flujo de pagos y futuras pasarelas en Costa Rica.
 - [docs/SEGURIDAD.md](docs/SEGURIDAD.md) — modelo de seguridad y privacidad (Ley 8968).
-- [docs/PLAY_STORE.md](docs/PLAY_STORE.md) — compilación con EAS y lista de comprobación para publicar.
+- [docs/PLAY_STORE.md](docs/PLAY_STORE.md) — compilación con EAS, paso a paso en Play Console y lista de comprobación.
+- [store/FICHA.md](store/FICHA.md) — textos, ícono, gráfico y capturas para la ficha de Google Play.
+- [docs/PRIVACIDAD.md](docs/PRIVACIDAD.md) — política de privacidad y eliminación de datos.
 - [assets/images/README.md](assets/images/README.md) — fotografías con licencia.
 
 ## Importante: modo actual de datos

@@ -1,6 +1,6 @@
 # APK de FARRACH PERFORMANCE
 
-`farrach-performance-1.0.0.apk`: versión 1.0.0 para instalar directamente en teléfonos Android.
+`farrach-performance-1.0.1.apk`: versión 1.0.1 para instalar directamente en teléfonos Android.
 
 - **Requisitos:** Android 7.0 o superior, procesador de 64 bits (arm64, la gran mayoría de los teléfonos actuales).
 - **Instalación:** descarga el archivo en el teléfono, ábrelo y permite "instalar apps de origen desconocido" si el sistema lo pide.

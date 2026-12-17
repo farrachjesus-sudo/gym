@@ -32,7 +32,7 @@ class AudioEngineImpl {
     if (this.configured) return;
     this.configured = true;
     try {
-      await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers', shouldPlayInBackground: true });
+      await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers', shouldPlayInBackground: false });
     } catch (e) {
       console.warn('Audio mode', e);
     }

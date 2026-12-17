@@ -2,9 +2,10 @@
 
 ## Configuración ya incluida
 
-- `app.json`: nombre **FARRACH PERFORMANCE**, paquete `com.farrachperformance.app`, `versionCode` 1,
+- `app.json`: nombre **FARRACH PERFORMANCE**, paquete `com.farrachperformance.app`, `version` 1.0.1, `versionCode` 2,
   tema oscuro, íconos adaptativos (`npm run icons`), splash negro, sin permiso de micrófono y sin copias
-  de seguridad automáticas.
+  de seguridad automáticas. Se bloquean los permisos que la app no usa (almacenamiento, superposición,
+  servicio en primer plano, micrófono) y la música se detiene al salir de la app.
 - `eas.json`: perfiles `development`, `preview` (APK para probar) y `production` (AAB para Play).
 
 > Revisa el nombre del paquete antes de la primera subida: **no se puede cambiar después**.
@@ -37,17 +38,37 @@ Subida a Play Console (después de crear la app allí y configurar la cuenta de 
 npx eas-cli@latest submit --platform android --profile production
 ```
 
+## Paso a paso en Play Console
+
+1. **Cuenta de desarrollador**: crea la cuenta en https://play.google.com/console (pago único de USD 25 y verificación de identidad). Tiene que ser tuya: nadie puede hacerlo por ti.
+2. **Crear app**: nombre `FARRACH PERFORMANCE`, idioma español (Latinoamérica), App, Gratis.
+3. **Ficha de Play Store**: copia los textos y sube los recursos de [`store/FICHA.md`](../store/FICHA.md) (ícono, gráfico 1024×500 y capturas en `store/`).
+4. **Contenido de la app** (panel de la izquierda):
+   - Política de privacidad: `https://github.com/farrachjesus-sudo/gym/blob/main/docs/PRIVACIDAD.md`
+   - Eliminación de cuenta: la misma URL (sección de eliminación) y la opción dentro de la app.
+   - Anuncios: no. Acceso a la app: indica que se requiere cuenta y entrega a Google un usuario de prueba (cliente activo) con su contraseña.
+   - Seguridad de los datos, clasificación de contenido y público objetivo: respuestas sugeridas en `store/FICHA.md`.
+5. **Compilar el AAB firmado** en tu computadora (con Node 20 o superior):
+
+   ```bash
+   npx eas-cli@latest build --platform android --profile production
+   ```
+
+   La primera vez, EAS crea y guarda la clave de subida. Deja activada la **Firma de apps de Play** cuando Play Console lo pregunte.
+6. **Prueba interna**: en *Pruebas → Prueba interna*, crea una versión y sube el `.aab`. Agrega tu correo como tester e instala desde el enlace.
+7. **Prueba cerrada**: las cuentas personales creadas desde noviembre de 2023 deben hacer una prueba cerrada (actualmente, al menos 12 testers durante 14 días seguidos) antes de pedir acceso a producción. Revisa el requisito vigente en Play Console.
+8. **Producción**: pide acceso a producción, elige Costa Rica como país y envía a revisión. La revisión de Google suele tardar de unos días a una semana.
+
 ## Antes de publicar: lista de comprobación
 
-- [ ] **Backend multi-dispositivo** si los clientes van a instalar la app en sus teléfonos (ver `ARQUITECTURA.md`).
-- [ ] **Eliminar cuenta** dentro de la app y mediante un enlace web (requisito de Google Play para las apps que crean cuentas). Aún no está implementado.
-- [ ] **Política de privacidad** publicada en una URL e indicada en Play Console.
-- [ ] Formulario **Seguridad de los datos**: declarar nombre, correo, teléfono, información de salud opcional y datos de actividad física, con su finalidad.
+- [ ] **Backend multi-dispositivo** si los clientes van a instalar la app en sus teléfonos (ver `ARQUITECTURA.md` y `supabase/schema.sql`). Sin él, cada teléfono guarda sus propios datos: una inscripción hecha en el teléfono de un cliente **no llega al tuyo**.
+- [x] **Eliminar cuenta** dentro de la app (cliente: Perfil; administrador: Ajustes; el administrador también puede eliminar a un cliente).
+- [x] **Política de privacidad** en `docs/PRIVACIDAD.md`, visible en la app. Revisa sus compromisos (plazo de 5 días hábiles, menores de edad) antes de publicar.
+- [ ] Formulario **Seguridad de los datos** (ver `store/FICHA.md`).
 - [ ] **Fotografías** propias o con licencia comercial (ver `assets/images/README.md`).
 - [ ] **Música** final con contrato de licencia (ver `MUSICA.md`).
-- [ ] Prueba cerrada en Play Console. Las cuentas personales nuevas deben cumplir el requisito de prueba con testers que Google indique en ese momento.
 - [ ] Probar en un teléfono real: llamadas durante el cronómetro, pantalla apagada, cambio de app, volumen.
-- [ ] Ficha: capturas (mínimo 2), ícono de 512 px (`assets/icon.png` redimensionado), gráfico de 1024×500, descripción corta y completa.
+- [x] Ficha: capturas, ícono de 512 px, gráfico de 1024×500, descripción corta y completa (`store/`).
 - [ ] Clasificación de contenido y país de distribución (Costa Rica).
 
 ## Versiones siguientes

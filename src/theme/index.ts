@@ -33,6 +33,9 @@ export const type = {
   overline: { fontSize: 11, fontWeight: '700' as const, letterSpacing: 3, color: colors.gold },
 };
 
+/** Política de privacidad pública (requerida por Google Play). */
+export const PRIVACY_URL = 'https://github.com/farrachjesus-sudo/gym/blob/main/docs/PRIVACIDAD.md';
+
 export const BRAND = {
   name: 'FARRACH PERFORMANCE',
   slogan: 'STRENGTH · CONTROL · PERFORMANCE',

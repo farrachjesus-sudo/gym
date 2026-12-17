@@ -90,6 +90,10 @@ export default function ClienteDetalle() {
           <View style={{ gap: spacing.sm }}>
             <Button variant={c.status === 'active' ? 'danger' : 'gold'} label={c.status === 'active' ? 'Suspender cuenta' : 'Activar cuenta'} onPress={toggleStatus} />
             <Button variant="outline" label="Generar contraseña temporal" onPress={resetPw} />
+            <Button variant="ghost" label="Eliminar cliente y sus datos" onPress={async () => {
+              if (await confirm('Eliminar cliente', `Se borrarán el perfil, entrenamientos, medidas, reservas y mensajes de ${c.name}. Los pagos se conservan anonimizados.`, 'Eliminar', true)
+                && await attempt(() => api.adminDeleteClient(me, c.id))) router.replace('/admin/clientes');
+            }} />
           </View>
         </>
       ) : null}

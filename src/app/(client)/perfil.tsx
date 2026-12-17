@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { FeedbackCard } from '../../components/Feedback';
 import { Logo } from '../../components/brand';
@@ -9,7 +9,7 @@ import { confirm } from '../../components/feedback';
 import { useAuth, useMe } from '../../context/AuthContext';
 import { useDb } from '../../data/store';
 import { MODALITY_LABEL } from '../../domain/models';
-import { BRAND, spacing, type } from '../../theme';
+import { BRAND, PRIVACY_URL, spacing, type } from '../../theme';
 import { fmtDate } from '../../utils/dates';
 
 export default function Perfil() {
@@ -40,7 +40,8 @@ export default function Perfil() {
       <SectionTitle title="Cuenta" />
       <ListRow icon="chatbubbles-outline" title="Mi entrenador" subtitle="Mensajes y comunicación" onPress={() => router.push('/entrenador')} />
       <ListRow icon="lock-closed-outline" title="Cambiar contraseña" onPress={() => router.push('/cambiar-clave')} />
-      <ListRow icon="shield-checkmark-outline" title="Privacidad" subtitle="Tus datos solo los ve tu entrenador. Puedes pedir su corrección o eliminación." />
+      <ListRow icon="shield-checkmark-outline" title="Política de privacidad" subtitle="Tus datos solo los ve tu entrenador." onPress={() => Linking.openURL(PRIVACY_URL)} />
+      <ListRow icon="trash-outline" title="Eliminar mi cuenta" subtitle="Borra tu perfil y tus datos" onPress={() => router.push('/eliminar-cuenta')} />
       <View style={{ marginTop: spacing.lg }}><FeedbackCard /></View>
       <Button variant="danger" label="Cerrar sesión" style={{ marginTop: spacing.xl }}
         onPress={async () => { if (await confirm('Cerrar sesión', '¿Deseas salir de tu cuenta?', 'Salir')) { await signOut(); router.replace('/welcome'); } }} />

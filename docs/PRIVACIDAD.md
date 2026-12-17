@@ -1,0 +1,70 @@
+# Política de privacidad · FARRACH PERFORMANCE
+
+**Vigente desde:** 17 de diciembre de 2026
+
+FARRACH PERFORMANCE ("nosotros") ofrece la aplicación móvil FARRACH PERFORMANCE para gestionar el
+entrenamiento personal: inscripciones, rutinas, reservas, progreso y comunicación con el entrenador.
+Esta política explica qué datos trata la aplicación, para qué y cómo puedes ejercer tus derechos, conforme
+a la Ley N.º 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales de Costa Rica.
+
+**Contacto del responsable:** FARRACH PERFORMANCE · teléfono y WhatsApp **+506 7008-1490**.
+
+## 1. Datos que tratamos
+
+| Dato | Para qué se usa |
+|---|---|
+| Nombre, correo electrónico y teléfono | Identificarte, gestionar tu inscripción y contactarte |
+| Objetivo deportivo, experiencia y modalidad | Personalizar tu entrenamiento |
+| Información relevante de salud, lesiones o preferencias (**opcional, solo con tu consentimiento**) | Adaptar los ejercicios y cuidar tu seguridad |
+| Rutinas, cargas, repeticiones, esfuerzo percibido y medidas corporales que registras | Mostrar tu progreso y ajustar tu plan |
+| Reservas y asistencia | Organizar las sesiones (grupos de máximo 6 personas) |
+| Pagos (importe en colones, fecha, método y referencia) | Llevar el control de la inscripción y los pagos |
+| Mensajes con el entrenador | Comunicación sobre tu entrenamiento |
+| Preferencias de música, sonido y vibración | Configurar la aplicación |
+
+La contraseña se guarda **cifrada con una función irreversible** (PBKDF2-SHA256); nadie puede leerla.
+
+**No** recopilamos tu ubicación, tus contactos, fotos, micrófono ni identificadores publicitarios.
+**No** usamos publicidad, analítica de terceros ni seguimiento. La aplicación no realiza cobros.
+
+## 2. Dónde se guardan
+
+En esta versión todos los datos se guardan **en el almacenamiento privado de la aplicación, en el
+dispositivo** donde se usa. No se envían a servidores nuestros ni de terceros. No se incluyen en las
+copias de seguridad automáticas de Google.
+
+## 3. Con quién se comparten
+
+Solo con el entrenador responsable de FARRACH PERFORMANCE, que es el administrador de la aplicación.
+**No vendemos ni cedemos tus datos a terceros.** Solo se comunicarían a una autoridad cuando una ley lo exija.
+
+## 4. Conservación
+
+Conservamos tus datos mientras tengas una cuenta activa. Al eliminar tu cuenta se borran tus datos
+personales. Por obligaciones contables y tributarias, el importe y la fecha de los pagos se conservan
+**sin tu nombre ni tus datos de contacto**.
+
+## 5. Tus derechos y cómo eliminar tu cuenta
+
+Puedes acceder a tus datos, corregirlos, retirar tu consentimiento o pedir su eliminación:
+
+- **Desde la aplicación:** *Perfil → Eliminar mi cuenta* (se pide tu contraseña). La eliminación es inmediata.
+- **Sin la aplicación:** escribe por WhatsApp o llama al **+506 7008-1490** indicando tu nombre y el correo
+  de tu cuenta. Atendemos la solicitud en un plazo máximo de 5 días hábiles.
+
+También puedes acudir a la Agencia de Protección de Datos de los Habitantes (PRODHAB) de Costa Rica.
+
+## 6. Menores de edad
+
+La inscripción de personas menores de 18 años requiere la autorización de su madre, padre o representante legal.
+
+## 7. Seguridad
+
+Aplicamos medidas razonables: contraseñas cifradas, bloqueo tras intentos fallidos, acceso de cada cliente
+limitado a sus propios datos y panel administrativo exclusivo del entrenador. Ningún sistema es infalible:
+protege tu teléfono con bloqueo de pantalla.
+
+## 8. Cambios
+
+Si cambiamos esta política, publicaremos la nueva versión en esta página con su fecha de vigencia y lo
+avisaremos dentro de la aplicación.

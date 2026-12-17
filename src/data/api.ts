@@ -18,7 +18,7 @@ import { DEFAULT_PREFERENCES } from '../domain/models';
 import { hashPassword, toHex, verifyPassword } from '../domain/crypto';
 import { ENROLLMENT_FEE_CRC, formatCRC } from '../domain/money';
 import * as Rules from '../domain/rules';
-import { getDb, mutate } from './store';
+import { getDb, mutate, wipeStore } from './store';
 
 export class AppError extends Error {}
 const fail = (msg: string): never => { throw new AppError(msg); };
@@ -225,6 +225,56 @@ export async function setClientStatus(actor: User, userId: string, status: Accou
   const u = getDb().users.find((x) => x.id === userId);
   if (!u || u.role !== 'client') fail('Cliente no encontrado.');
   mutate((d) => { d.users = d.users.map((x) => (x.id === userId ? { ...x, status } : x)); });
+}
+
+// ======================= ELIMINACIÓN DE CUENTAS =======================
+const DELETED = 'Cliente eliminado';
+
+/**
+ * Elimina un cliente y sus datos personales: perfil, entrenamientos, medidas, reservas, mensajes y
+ * preferencias. Los pagos y la inscripción se conservan ANONIMIZADOS (importe y fecha) para la contabilidad.
+ */
+function purgeClient(d: Database, clientId: string) {
+  d.users = d.users.filter((u) => u.id !== clientId);
+  d.workoutLogs = d.workoutLogs.filter((l) => l.clientId !== clientId);
+  d.measurements = d.measurements.filter((m) => m.clientId !== clientId);
+  d.bookings = d.bookings.filter((b) => b.clientId !== clientId);
+  d.messages = d.messages.filter((m) => m.fromId !== clientId && m.toId !== clientId)
+    .map((m) => (m.readBy.includes(clientId) ? { ...m, readBy: m.readBy.filter((x) => x !== clientId) } : m));
+  d.routines = d.routines.map((r) => (r.clientIds.includes(clientId) ? { ...r, clientIds: r.clientIds.filter((x) => x !== clientId) } : r));
+  d.sessions = d.sessions.map((s) => (s.clientId === clientId ? { ...s, clientId: undefined } : s));
+  const enrollmentIds = new Set(d.enrollments.filter((e) => e.userId === clientId).map((e) => e.id));
+  d.enrollments = d.enrollments.map((e) => enrollmentIds.has(e.id) ? {
+    ...e, fullName: DELETED, email: '', phone: '', goal: '', experience: '', relevantInfo: '', consentGiven: false, userId: undefined, updatedAt: now(),
+  } : e);
+  d.payments = d.payments.map((p) => (p.clientId === clientId || (p.enrollmentId && enrollmentIds.has(p.enrollmentId))
+    ? { ...p, clientId: undefined, payerName: DELETED, reference: '', notes: '' } : p));
+  const { [clientId]: _removed, ...prefs } = d.preferences;
+  d.preferences = prefs;
+}
+
+/** El administrador elimina a un cliente. */
+export async function adminDeleteClient(actor: User, clientId: string): Promise<void> {
+  requireAdmin(actor);
+  const c = getDb().users.find((u) => u.id === clientId);
+  if (!c || c.role !== 'client') fail('Cliente no encontrado.');
+  mutate((d) => purgeClient(d, clientId));
+}
+
+/**
+ * Eliminación de la propia cuenta (requisito de Google Play). Exige la contraseña.
+ * - Cliente: se borran sus datos personales.
+ * - Administrador: se borran TODOS los datos de la app en este dispositivo.
+ */
+export async function deleteMyAccount(actor: User, password: string): Promise<void> {
+  const u = getDb().users.find((x) => x.id === actor.id) ?? fail('Sesión no válida.');
+  if (!verifyPassword(password, u!.salt, u!.passwordHash)) fail('La contraseña no es correcta.');
+  if (u!.role === 'admin') {
+    await wipeStore();
+  } else {
+    mutate((d) => purgeClient(d, u!.id));
+    await logout();
+  }
 }
 
 export async function resetClientPassword(actor: User, userId: string): Promise<string> {

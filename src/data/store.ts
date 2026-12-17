@@ -71,5 +71,13 @@ export function useDb(): Database {
 
 export const isStoreReady = () => ready;
 
+/** Borra TODOS los datos de la app en este dispositivo (eliminación de la cuenta del administrador). */
+export async function wipeStore(): Promise<void> {
+  db = emptyDatabase();
+  emit();
+  await saving;
+  await AsyncStorage.clear();
+}
+
 /** Exporta la base completa (copia de seguridad del administrador). */
 export const exportJson = () => JSON.stringify(db, null, 2);
