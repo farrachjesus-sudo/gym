@@ -28,7 +28,7 @@ export default function Pagos() {
       <Card style={{ marginTop: spacing.lg }}>
         <Text style={type.overline}>PASARELAS DE PAGO</Text>
         <Text style={[type.small, { marginTop: 6 }]}>
-          Hoy los pagos se registran manualmente (SINPE Móvil, efectivo, transferencia) y solo cuentan cuando los confirmas. La arquitectura admite integrar más adelante un proveedor compatible con Costa Rica tras verificar sus requisitos (ver docs/PAGOS.md).
+          El cliente paga con tarjeta en la página segura de tu proveedor (el enlace se configura en Precios · Pagos). Cada pago se registra aquí y solo cuenta cuando lo confirmas. Más adelante se puede automatizar la confirmación con el aviso (webhook) del proveedor (ver docs/PAGOS.md).
         </Text>
       </Card>
     </Screen>

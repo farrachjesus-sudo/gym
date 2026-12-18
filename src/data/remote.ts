@@ -477,20 +477,19 @@ export async function deletePrice(actor: User, id: string) {
   await refresh(['prices']);
 }
 
-// ======================= SINPE MÓVIL =======================
+// ======================= PAGO CON TARJETA =======================
 function checkedPaymentInfo(p: PaymentInfo): PaymentInfo {
   try { return Rules.normalizePaymentInfo(p); } catch (e) { return fail((e as Error).message); }
 }
 // Se lee bajo demanda: la app de clientes la necesita incluso sin sesión (tras enviar la inscripción).
 export async function getPaymentInfo(): Promise<PaymentInfo> {
-  const rows = await q<Row[]>(db().from('payment_info').select('sinpe_phone, sinpe_name').limit(1));
-  const r = rows?.[0];
-  return { sinpePhone: r?.sinpe_phone ?? '', sinpeName: r?.sinpe_name ?? '' };
+  const rows = await q<Row[]>(db().from('payment_info').select('card_payment_url').limit(1));
+  return { cardPaymentUrl: rows?.[0]?.card_payment_url ?? '' };
 }
 export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void> {
   requireAdmin(actor);
   const info = checkedPaymentInfo(p);
-  await q(db().from('payment_info').update({ sinpe_phone: info.sinpePhone, sinpe_name: info.sinpeName, updated_at: now() }).eq('id', true));
+  await q(db().from('payment_info').update({ card_payment_url: info.cardPaymentUrl, updated_at: now() }).eq('id', true));
 }
 
 // ======================= CONTENIDO DE ENTRENAMIENTO =======================

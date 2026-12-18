@@ -127,13 +127,14 @@ test('validaciones de formulario', () => {
   assert.equal(R.passwordProblems('Entrenamiento2026'), null);
 });
 
-test('SINPE Móvil: referencia y datos de pago', () => {
+test('pago con tarjeta: referencia y enlace de pago', () => {
   assert.equal(R.enrollmentReference('6f2e9d7b-4d7b-4873-bbc2-dcf130bbde39'), 'FP-6F2E9D');
-  assert.equal(R.formatPhoneCR('70081490'), '7008-1490');
-  assert.deepEqual(R.normalizePaymentInfo({ sinpePhone: '+506 7008-1490', sinpeName: '  Jesús   Farrach ' }), { sinpePhone: '70081490', sinpeName: 'Jesús Farrach' });
-  assert.deepEqual(R.normalizePaymentInfo({ sinpePhone: '', sinpeName: 'x' }), { sinpePhone: '', sinpeName: '' });
-  assert.throws(() => R.normalizePaymentInfo({ sinpePhone: '7008-149', sinpeName: 'A' }), /8 dígitos/);
-  assert.throws(() => R.normalizePaymentInfo({ sinpePhone: '70081490', sinpeName: ' ' }), /titular/);
+  assert.deepEqual(R.normalizePaymentInfo({ cardPaymentUrl: '  https://pagos.ejemplo.com/l/abc?x=1 ' }), { cardPaymentUrl: 'https://pagos.ejemplo.com/l/abc?x=1' });
+  assert.deepEqual(R.normalizePaymentInfo({ cardPaymentUrl: '  ' }), { cardPaymentUrl: '' });
+  assert.throws(() => R.normalizePaymentInfo({ cardPaymentUrl: 'http://pagos.ejemplo.com/l' }), /https/);
+  assert.throws(() => R.normalizePaymentInfo({ cardPaymentUrl: 'javascript:alert(1)' }), /https/);
+  assert.throws(() => R.normalizePaymentInfo({ cardPaymentUrl: 'https://pagos.ejemplo.com/a b' }), /espacios/);
+  assert.throws(() => R.normalizePaymentInfo({ cardPaymentUrl: 'https://x.com/' + 'a'.repeat(500) }), /largo/);
 });
 
 test('videos: enlaces de YouTube, archivos y otros', async () => {

@@ -7,23 +7,44 @@
   no trae ninguno predefinido.
 - Los importes se guardan como **enteros en colones** y se muestran como `₡2.000`.
 
-## Cobro por SINPE Móvil
+## Cobro con tarjeta (enlace de pago)
 
-1. En **Panel → Precios · SINPE** escribes tu **número SINPE Móvil** (8 dígitos) y el **titular**, tal como
-   lo muestra SINPE al pagar.
-2. Cuando un cliente envía su solicitud, la app le muestra: el monto (₡2.000), tu número, el titular y una
-   **referencia** (`FP-XXXXXX`) para escribir en la descripción del pago. Un botón abre WhatsApp
-   (7008-1490) con un mensaje listo para enviar el comprobante.
-3. En la solicitud, en tu panel, ves la misma **Referencia SINPE**: así sabes de quién es cada depósito.
-4. Cuando verificas el depósito en tu banco, **registras y confirmas** el pago (método SINPE Móvil, número
-   de comprobante). Solo entonces la inscripción pasa a *pagada*.
+El cliente paga con tarjeta en la **página segura de tu proveedor de pagos**. La app nunca ve, recibe ni
+guarda números de tarjeta: solo abre el enlace.
 
-El cliente **no** puede marcar nada como pagado: pagar por SINPE y enviar el comprobante no cambia el estado.
-En modo en línea, el número lo puede leer cualquiera (el cliente aún no tiene cuenta al pagar), pero solo el
-administrador puede cambiarlo; un cliente no puede desviar los pagos a otra cuenta
-(`supabase/migrations/20261218000000_sinpe_movil.sql`, con prueba en `tests/backend`).
+1. En tu proveedor de pagos creas un **enlace de pago** por ₡2.000 (concepto: inscripción FARRACH PERFORMANCE).
+2. En **Panel → Precios · Pagos** pegas ese enlace (debe empezar con `https://`) y pulsas **Guardar enlace de
+   pago**. Con **Probar el enlace** compruebas que abre la página correcta.
+3. Cuando un cliente envía su solicitud, la app le muestra el monto (₡2.000), su **referencia**
+   (`FP-XXXXXX`, para escribir en la nota o descripción del pago), el botón **Pagar con tarjeta** y el nombre
+   del sitio donde va a pagar. Otro botón abre WhatsApp (7008-1490) con un mensaje listo para enviar el
+   comprobante.
+4. En la solicitud, en tu panel, ves la misma **Referencia de pago**: así sabes de quién es cada cobro.
+5. Cuando ves el cobro en tu proveedor, **registras y confirmas** el pago (método Tarjeta, número de
+   transacción o autorización). Solo entonces la inscripción pasa a *pagada*.
 
-Si no configuras el número, el cliente ve «Tu entrenador te indicará cómo pagar» y su referencia.
+El cliente **no** puede marcar nada como pagado: pagar con tarjeta y enviar el comprobante no cambia el estado.
+En modo en línea, el enlace lo puede leer cualquiera (el cliente aún no tiene cuenta al pagar), pero solo el
+administrador puede cambiarlo, y la base de datos solo acepta enlaces `https://`; un cliente no puede
+desviar los pagos a otra página (`supabase/migrations/20261218000000_pago_con_tarjeta.sql`, con prueba en
+`tests/backend`).
+
+Si no configuras el enlace, el cliente ve «Tu entrenador te enviará el enlace para pagar con tarjeta», su
+referencia y un botón para pedírtelo por WhatsApp.
+
+### Qué necesitas para cobrar con tarjeta
+
+Una **cuenta de comercio a tu nombre** con un proveedor que opere en Costa Rica y ofrezca **enlaces de pago**
+(por ejemplo, algunos bancos, como el Banco de Costa Rica, anuncian enlaces de pago y cobros con QR para
+comercios). Antes de elegir, verifica directamente con cada proveedor:
+
+- que liquide en colones a tu cuenta bancaria y sus **comisiones** por transacción;
+- los requisitos de afiliación (persona física o jurídica, cédula, cuenta bancaria, inscripción y
+  **facturación electrónica** ante Hacienda);
+- que el enlace sirva desde el teléfono y cuánto tiempo sigue activo.
+
+La app no ha elegido ni verificado ningún proveedor. Stripe, por ejemplo, no admite cuentas de Costa Rica
+según la información consultada.
 
 ## Flujo de la inscripción
 
@@ -35,7 +56,7 @@ Admin confirma pago ─────► pago "Confirmado"  ──► si cubre ₡
 Admin activa cuenta ─────► CONFIRMADA (código de activación en línea · contraseña temporal en modo local)
 ```
 
-- Cada pago guarda: importe, fecha, método (SINPE Móvil, efectivo, transferencia, tarjeta), referencia o
+- Cada pago guarda: importe, fecha, método (tarjeta, efectivo, transferencia, SINPE Móvil), referencia o
   comprobante, notas, quién lo registró y quién lo confirmó.
 - **Nada del lado del cliente puede marcar una inscripción como pagada.** Lo comprueba
   `checkEnrollmentTransition` en `src/domain/rules.ts` (con pruebas en `tests/domain.test.ts`).
@@ -45,7 +66,8 @@ Admin activa cuenta ─────► CONFIRMADA (código de activación en lí
 
 ## Futuras pasarelas de pago
 
-El modelo `Payment` tiene un campo `provider` (`'manual'` hoy). Para integrar un proveedor:
+El modelo `Payment` tiene un campo `provider` (`'manual'` hoy). Hoy el cobro con tarjeta se confirma a mano.
+Para que se confirme solo con el proveedor elegido:
 
 1. **Verificar los requisitos antes de elegir**: que opere en Costa Rica y liquide en colones, sus
    comisiones, los requisitos de afiliación (persona física o jurídica, cuenta bancaria, facturación

@@ -327,12 +327,13 @@ export async function deletePrice(actor: User, id: string) {
   mutate((d) => { d.prices = d.prices.filter((x) => x.id !== id); });
 }
 
-// ======================= SINPE MÓVIL =======================
+// ======================= PAGO CON TARJETA =======================
 function checkedPaymentInfo(p: PaymentInfo): PaymentInfo {
   try { return Rules.normalizePaymentInfo(p); } catch (e) { return fail((e as Error).message); }
 }
 export async function getPaymentInfo(): Promise<PaymentInfo> {
-  return getDb().paymentInfo ?? { sinpePhone: '', sinpeName: '' };
+  const p = getDb().paymentInfo as Partial<PaymentInfo> | undefined;
+  return { cardPaymentUrl: p?.cardPaymentUrl ?? '' };
 }
 export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void> {
   requireAdmin(actor);

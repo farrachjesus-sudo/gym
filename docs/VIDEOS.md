@@ -14,7 +14,7 @@ La app tiene dos tipos de video:
 
 - Se reproducen **dentro de la app**, sin internet, con el paso a paso en texto debajo.
 - Están hechos con **capturas reales de la app** y datos de ejemplo: la clienta «Ana Rodríguez» es ficticia y
-  el número SINPE `8888-8888` es de ejemplo.
+  el enlace de pago `https://pagos.ejemplo.com/…` es de ejemplo.
 - La música de fondo es la propia de la app (original, ver `MUSICA.md`).
 - Formato vertical 720×1280, H.264 + AAC, ~2–3 MB cada uno. También sirven para compartir por WhatsApp,
   Instagram o TikTok.

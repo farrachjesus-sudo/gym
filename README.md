@@ -10,7 +10,7 @@ Son **dos apps**, desde el mismo código:
 
 | App | Para quién | Descarga |
 |---|---|---|
-| **FARRACH COACH** | El entrenador: panel, clientes, rutinas, pagos, sesiones y mensajes | [![Descargar FARRACH COACH](https://img.shields.io/badge/DESCARGAR-FARRACH%20COACH-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-coach-1.2.0.apk) |
+| **FARRACH COACH** | El entrenador: panel, clientes, rutinas, pagos, sesiones y mensajes | [![Descargar FARRACH COACH](https://img.shields.io/badge/DESCARGAR-FARRACH%20COACH-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-coach-1.2.1.apk) |
 | **FARRACH PERFORMANCE** | Los clientes: inscripción, entrenamiento, reservas, progreso y mensajes | Disponible cuando el servidor en línea esté conectado ([docs/BACKEND.md](docs/BACKEND.md)) |
 
 1. Abre este enlace **desde tu teléfono Android** y toca el botón de descarga.
@@ -30,7 +30,7 @@ entrenamiento funcional.
 |---|---|
 | **Inscripción** | Pantalla premium "COMIENZA TU ENTRENAMIENTO" · **₡2.000 CRC** · formulario con consentimiento (Ley 8968) |
 | **Panel admin (solo el propietario)** | Registrar clientes · activar/suspender · rutinas · ejercicios · cronómetros · sesiones y reservas · asistencia · inscripciones · pagos · mensajes · contenidos · precios |
-| **Pagos** | **SINPE Móvil**: el cliente ve tu número, el monto y su referencia al inscribirse · registro manual (SINPE Móvil, efectivo, transferencia, tarjeta) · confirmación · historial · confirmación de inscripción compartible. **Una inscripción nunca pasa a "pagada" por un botón del cliente**: exige un pago confirmado por el admin que cubra ₡2.000 |
+| **Pagos** | **Tarjeta**: el cliente paga en la página segura de tu proveedor desde el botón «Pagar con tarjeta», con su referencia (la app nunca ve datos de tarjetas) · registro manual (tarjeta, efectivo, transferencia, SINPE Móvil) · confirmación · historial · confirmación de inscripción compartible. **Una inscripción nunca pasa a "pagada" por un botón del cliente**: exige un pago confirmado por el admin que cubra ₡2.000 |
 | **Cliente** | Inicio · Mi entrenamiento · Mis rutinas · Calendario/reservas · Mi progreso (cargas, repeticiones, medidas, marcas) · Boxeo · Fuerza · Preparación · Funcional · Mi entrenador (mensajes) · Mi perfil |
 | **Grupos reducidos** | Máximo **6** plazas por sesión, aplicado en la regla de negocio (no solo en la interfaz) |
 | **Cronómetro** | Circular premium: PREPARADO · 1:00 · CICLO 1 DE 3 · EJERCICIO / SIGUIENTE · INICIAR/PAUSAR/CONTINUAR/REINICIAR/FINALIZAR. Basado en tiempo real: resiste segundo plano, llamadas y cierres de Android |
@@ -73,7 +73,7 @@ npx eas-cli@latest build --platform android --profile cliente-play
 - [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) — estructura, datos, modo local vs. en línea.
 - [docs/BACKEND.md](docs/BACKEND.md) — servidor en línea (Supabase): crear el proyecto, conectar la app y flujo de clientes.
 - [docs/MUSICA.md](docs/MUSICA.md) — identidad musical, brief de producción e integración de pistas propias.
-- [docs/PAGOS.md](docs/PAGOS.md) — cobro por SINPE Móvil, flujo de pagos y futuras pasarelas en Costa Rica.
+- [docs/PAGOS.md](docs/PAGOS.md) — cobro con tarjeta (enlace de pago), flujo de pagos y futuras pasarelas en Costa Rica.
 - [docs/VIDEOS.md](docs/VIDEOS.md) — videos tutoriales incluidos y guía para grabar los videos de ejercicios.
 - [docs/SEGURIDAD.md](docs/SEGURIDAD.md) — modelo de seguridad y privacidad (Ley 8968).
 - [docs/PLAY_STORE.md](docs/PLAY_STORE.md) — compilación con EAS, paso a paso en Play Console y lista de comprobación.

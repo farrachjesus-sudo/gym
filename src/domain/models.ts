@@ -230,12 +230,13 @@ export const DEFAULT_PREFERENCES: Preferences = {
   keepAwake: true,
 };
 
-/** Datos para que el cliente pague por SINPE Móvil. Los define el administrador. */
+/** Datos para que el cliente pague con tarjeta. Los define el administrador. */
 export interface PaymentInfo {
-  /** 8 dígitos, sin guion. Vacío = aún no configurado. */
-  sinpePhone: string;
-  /** Nombre del titular de la cuenta, tal como lo muestra SINPE al pagar. */
-  sinpeName: string;
+  /**
+   * Enlace de pago (https) que genera el proveedor de pagos del entrenador. El cliente paga en la página
+   * segura del proveedor: la app nunca ve ni guarda datos de tarjetas. Vacío = aún no configurado.
+   */
+  cardPaymentUrl: string;
 }
 
 export interface Database {

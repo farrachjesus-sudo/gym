@@ -184,22 +184,25 @@ test('cada cliente solo accede a sus propios datos', async () => {
   await admin.from('profiles').update({ status: 'active' }).eq('id', b.id);
 });
 
-test('SINPE Móvil: todos leen el número, solo el administrador lo cambia', async () => {
-  const read = async (c: SupabaseClient) => (await c.from('payment_info').select('sinpe_phone, sinpe_name').single()).data;
-  assert.deepEqual(await read(anon), { sinpe_phone: '', sinpe_name: '' });
+test('pago con tarjeta: todos leen el enlace, solo el administrador lo cambia', async () => {
+  const read = async (c: SupabaseClient) => (await c.from('payment_info').select('card_payment_url').single()).data;
+  const good = 'https://pagos.ejemplo.com/l/farrach-inscripcion';
+  assert.deepEqual(await read(anon), { card_payment_url: '' });
 
-  assert.equal((await admin.from('payment_info').update({ sinpe_phone: '70081490', sinpe_name: 'Jesús Farrach' }).eq('id', true)).error, null);
-  assert.deepEqual(await read(anon), { sinpe_phone: '70081490', sinpe_name: 'Jesús Farrach' });
+  assert.equal((await admin.from('payment_info').update({ card_payment_url: good }).eq('id', true)).error, null);
+  assert.deepEqual(await read(anon), { card_payment_url: good });
 
-  // Un visitante o un cliente no pueden cambiarlo (sería desviar los pagos a otra cuenta).
-  await anon.from('payment_info').update({ sinpe_phone: '88888888' }).eq('id', true);
-  const c = await newClient(admin, 'sinpe');
-  await c.c.from('payment_info').update({ sinpe_phone: '88888888' }).eq('id', true);
-  await expectError(c.c.from('payment_info').insert({ id: false, sinpe_phone: '88888888' }));
-  assert.equal((await read(anon))!.sinpe_phone, '70081490');
+  // Un visitante o un cliente no pueden cambiarlo (sería desviar los pagos a otra página).
+  const evil = 'https://estafa.ejemplo.com/pagar';
+  await anon.from('payment_info').update({ card_payment_url: evil }).eq('id', true);
+  const c = await newClient(admin, 'tarjeta');
+  await c.c.from('payment_info').update({ card_payment_url: evil }).eq('id', true);
+  await expectError(c.c.from('payment_info').insert({ id: false, card_payment_url: evil }));
+  assert.equal((await read(anon))!.card_payment_url, good);
 
-  // Formato: 8 dígitos.
-  await expectError(admin.from('payment_info').update({ sinpe_phone: '7008-1490' }).eq('id', true));
+  // Formato: solo https, sin espacios.
+  await expectError(admin.from('payment_info').update({ card_payment_url: 'http://pagos.ejemplo.com/l' }).eq('id', true));
+  await expectError(admin.from('payment_info').update({ card_payment_url: 'javascript:alert(1)' }).eq('id', true));
 });
 
 test('grupos reducidos: nunca más de 6 plazas, incluso con reservas simultáneas', async () => {

@@ -23,7 +23,7 @@ saltárselas aunque modifique la app:
 - **Restablecer contraseña** con un código que generas tú (24 h, 5 intentos), sin depender del correo.
 - **Eliminar cuenta**: borra al cliente y sus datos; los pagos se conservan sin nombre ni contacto.
 
-Todo está en dos migraciones, en `supabase/migrations/`: la principal y la de SINPE Móvil.
+Todo está en dos migraciones, en `supabase/migrations/`: la principal y la del enlace de pago con tarjeta.
 
 ## 1. Crear el proyecto (gratis)
 
@@ -36,7 +36,7 @@ Todo está en dos migraciones, en `supabase/migrations/`: la principal y la de S
 
 1. En el proyecto, abre **SQL Editor → New query**.
 2. Copia **todo** el contenido de `supabase/migrations/20261217000000_farrach_performance.sql`, pégalo y pulsa **Run**.
-3. Haz lo mismo con `supabase/migrations/20261218000000_sinpe_movil.sql` (datos de pago SINPE Móvil).
+3. Haz lo mismo con `supabase/migrations/20261218000000_pago_con_tarjeta.sql` (enlace de pago con tarjeta).
 Al final de la primera aparece una fila con `setup_code` (por ejemplo `QB95K-B6Y4V`). **Ese es tu código de
    instalación**: lo necesitas una sola vez para crear tu cuenta de administrador. No lo compartas.
 
@@ -107,7 +107,7 @@ tiene panel ni deja ingresar al administrador; la del entrenador no deja ingresa
 ## Flujo de un cliente
 
 1. El cliente instala **FARRACH PERFORMANCE** y pulsa **Solicitar inscripción**. La solicitud aparece en tu panel.
-2. El cliente ve tu número SINPE Móvil y su referencia, paga y te envía el comprobante. En la inscripción: **Registrar pago** y,
+2. El cliente toca **Pagar con tarjeta**, paga en la página de tu proveedor y te envía el comprobante. En la inscripción: **Registrar pago** y,
    cuando verificas que lo recibiste, **Confirmar pago**.
 3. **Confirmar y activar cuenta**: la app muestra un **código de activación**. Entrégaselo en persona o por
    un canal privado (por ejemplo, WhatsApp al 7008-1490 del cliente). No se vuelve a mostrar; si se pierde

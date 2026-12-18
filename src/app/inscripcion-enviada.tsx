@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SinpeCard } from '../components/SinpeCard';
+import { CardPaymentCard } from '../components/CardPayment';
 import { enrollmentReference } from '../domain/rules';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Screen } from '../components/ui';
@@ -20,10 +20,10 @@ export default function Enviada() {
           Gracias por dar el primer paso. Paga la inscripción y tu entrenador confirmará tu acceso.
         </Text>
       </View>
-      <View style={{ marginTop: spacing.xl }}>{reference ? <SinpeCard reference={reference} name={name ? String(name) : undefined} /> : null}</View>
+      <View style={{ marginTop: spacing.xl }}>{reference ? <CardPaymentCard reference={reference} name={name ? String(name) : undefined} /> : null}</View>
       <Card>
         <Text style={type.overline}>PRÓXIMOS PASOS</Text>
-        {['Pago de la inscripción (₡2.000) por SINPE Móvil', 'Tu entrenador verifica el pago y confirma tu inscripción', 'Recibes tu código de acceso privado'].map((t, i) => (
+        {['Pago de la inscripción (₡2.000) con tarjeta', 'Tu entrenador verifica el pago y confirma tu inscripción', 'Recibes tu código de acceso privado'].map((t, i) => (
           <Text key={t} style={[type.body, { marginTop: 8 }]}>{i + 1}. {t}</Text>
         ))}
       </Card>
