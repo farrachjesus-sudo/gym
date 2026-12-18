@@ -54,20 +54,49 @@ enlace. En YouTube: *Crear → Subir video → Visibilidad: No listado* y copia 
 - **Personas:** si aparece un cliente, pide su autorización por escrito (Ley 8968). Los menores, solo con
   permiso de su madre, padre o tutor.
 
-### Lista de ejercicios para grabar (29)
+### Lista de ejercicios para grabar (84)
 
 Prioridad sugerida: primero **boxeo**, que es lo que distingue a la marca.
 
-**Boxeo técnico (10):** Guardia · Jab · Cross · Jab-Cross (1-2) · Gancho · Uppercut · Defensa: bloqueos,
-rodadas y esquivas · Desplazamientos · Trabajo con manoplas · Trabajo con saco.
+**Boxeo técnico (15)**
 
-**Fuerza e hipertrofia (9):** Sentadilla con barra · Sentadillas (goblet) · Peso muerto rumano · Press de
-banca · Remo con mancuerna · Press militar · Dominadas · Zancadas · Hip thrust.
+- *Fundamentos:* Guardia · Boxeo de sombra
+- *Golpes rectos:* Jab · Cross
+- *Combinaciones:* Jab-Cross (1-2) · Jab-Cross-Gancho (1-2-3) · Golpes al cuerpo
+- *Golpes curvos:* Gancho
+- *Golpes ascendentes:* Uppercut
+- *Defensa:* Defensa: bloqueos, rodadas y esquivas
+- *Juego de pies:* Desplazamientos
+- *Manoplas:* Trabajo con manoplas
+- *Saco:* Trabajo con saco · Pera de velocidad
+- *Resistencia:* Golpes con banda de resistencia
 
-**Preparación física (5):** Salto a la comba · Sprints cortos · Escalera de agilidad · Plancha · Press
-Pallof.
+**Fuerza e hipertrofia (36)**
 
-**Entrenamiento funcional (5):** Burpees · Swing con kettlebell · Mountain climbers · Movilidad de cadera y
-torácica · Circuito funcional.
+- *Tren inferior:* Sentadilla con barra · Sentadillas (goblet) · Peso muerto rumano · Zancadas · Hip thrust
+- *Tren superior:* Press de banca · Remo con mancuerna · Press militar · Dominadas
+- *Piernas:* Sentadilla búlgara con mancuernas · Sentadilla sumo con mancuerna · Subidas al cajón con mancuernas · Zancada lateral · Peso muerto con kettlebell · Puente de glúteo a una pierna · Elevación de talones con mancuernas · Sentadilla con salto · Buenos días con barra · Sentadilla isométrica en pared · Curl femoral con banda · Zancada hacia atrás con mancuernas
+- *Brazos:* Curl de bíceps con mancuernas · Curl martillo · Curl con barra · Curl concentrado · Fondos en banco · Extensión de tríceps sobre la cabeza · Press francés · Patada de tríceps · Elevaciones laterales · Press Arnold · Flexiones de brazos · Flexiones diamante
+- *Bandas elásticas:* Face pull con banda · Aperturas con banda · Caminata lateral con mini banda
+
+**Preparación física (11)**
+
+- *Resistencia cardiovascular:* Salto a la comba · Skipping (rodillas altas)
+- *Velocidad:* Sprints cortos · Saltos al cajón
+- *Agilidad y coordinación:* Escalera de agilidad · Carrera de ida y vuelta
+- *Estabilidad y control corporal:* Plancha · Bird dog · Dead bug
+- *Estabilidad:* Press Pallof · Plancha lateral
+
+**Entrenamiento funcional (22)**
+
+- *HIIT:* Burpees
+- *Acondicionamiento:* Swing con kettlebell
+- *Intervalos:* Mountain climbers
+- *Movilidad:* Movilidad de cadera y torácica
+- *Circuitos:* Circuito funcional
+- *Saco de arena:* Cargada al hombro con saco de arena · Sentadilla Zercher con saco de arena · Acarreo con saco de arena · Remo con saco de arena · Zancada con saco de arena al hombro · Arrastre de saco en plancha
+- *Balón medicinal:* Lanzamiento al suelo (slam ball) · Lanzamiento a la pared (wall ball) · Lanzamiento rotacional a la pared · Pase de pecho explosivo · Giro ruso con balón
+- *Kettlebell:* Cargada con kettlebell · Press con kettlebell a un brazo · Levantamiento turco · Paseo del granjero
+- *Cuerdas de batalla:* Ondas alternas con cuerdas de batalla · Golpes dobles con cuerdas
 
 Los ejercicios que crees tú desde el panel también aceptan su propio video.

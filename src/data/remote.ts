@@ -18,7 +18,7 @@ import type {
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
 import { supabase } from './backend';
-import { AppError, checkAudioPick, fail, type AudioPick, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
+import { AppError, checkAudioPick, fail, type AudioPick, type MyRank, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
 import { EXERCISES, ROUTINE_TEMPLATES, TIMER_PRESETS } from './seed';
 import { getDb, initMemoryStore, mutate, replaceDb, resetCache } from './store';
 
@@ -507,6 +507,15 @@ export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void>
   await q(db().from('payment_info').update({ card_payment_url: info.cardPaymentUrl, updated_at: now() }).eq('id', true));
 }
 
+// ======================= RANKING =======================
+/** El cliente solo recibe SU lugar y sus puntos; el servidor calcula el resto sin mostrarlo. */
+export async function myMonthlyRank(actor: User, month: string): Promise<MyRank | null> {
+  if (actor.role === 'admin') return null;
+  const rows = await rpc<Row[]>('my_monthly_rank', { p_month: month });
+  const r = rows?.[0];
+  return r ? { place: r.place, points: r.points, participants: r.participants, attendances: r.attendances, workoutDays: r.workout_days, sets: r.sets, measurementDays: r.measurement_days } : null;
+}
+
 // ======================= MÚSICA =======================
 export async function getMusicSettings(): Promise<MusicSettings> {
   return getDb().music ?? DEFAULT_MUSIC;
@@ -545,6 +554,16 @@ export async function upsertExercise(actor: User, e: Exercise) {
   if (!sanitize(e.name)) fail('Nombre requerido.');
   await q(db().from('exercises').upsert(fromExercise(e)));
   await refresh(['exercises']);
+}
+/** Añade los ejercicios del catálogo de la app que faltan en la biblioteca (no cambia los existentes). */
+export async function addCatalogExercises(actor: User): Promise<number> {
+  requireAdmin(actor);
+  const have = new Set(getDb().exercises.map((e) => e.id));
+  const missing = EXERCISES.filter((e) => !have.has(e.id));
+  if (!missing.length) return 0;
+  await q(db().from('exercises').upsert(missing.map(fromExercise), { onConflict: 'id', ignoreDuplicates: true }));
+  await refresh(['exercises']);
+  return missing.length;
 }
 export async function deleteExercise(actor: User, id: string) {
   requireAdmin(actor);

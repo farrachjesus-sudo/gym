@@ -274,6 +274,8 @@ export interface Database {
   preferences: Record<string, Preferences>;
   paymentInfo?: PaymentInfo;
   music?: MusicSettings;
+  /** Versión del catálogo de ejercicios ya incorporada (ver seed.ts). */
+  catalogVersion?: number;
 }
 
 export const AREA_LABEL: Record<Area, string> = {

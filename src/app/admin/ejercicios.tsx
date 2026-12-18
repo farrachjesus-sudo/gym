@@ -5,6 +5,7 @@ import { attempt, confirm } from '../../components/feedback';
 import { useMe } from '../../context/AuthContext';
 import * as api from '../../data/api';
 import { useDb } from '../../data/store';
+import { EXERCISES } from '../../data/seed';
 import { AREA_LABEL, type Area, type Exercise } from '../../domain/models';
 import { spacing } from '../../theme';
 
@@ -17,6 +18,8 @@ export default function Ejercicios() {
   const db = useDb();
   const [area, setArea] = useState<Area>('boxeo');
   const [edit, setEdit] = useState<Exercise | null>(null);
+  const [cat, setCat] = useState<string | null>(null);
+  const missing = EXERCISES.filter((e) => !db.exercises.some((x) => x.id === e.id)).length;
   const isNew = edit && !db.exercises.some((e) => e.id === edit.id);
 
   if (edit) {
@@ -48,11 +51,17 @@ export default function Ejercicios() {
     <Screen>
       <Header overline="ACTUALIZAR CONTENIDOS" title="Ejercicios" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.md }}>
-        {AREAS.map((a) => <Chip key={a} label={AREA_LABEL[a]} active={a === area} onPress={() => setArea(a)} />)}
+        {AREAS.map((a) => <Chip key={a} label={`${AREA_LABEL[a]} (${db.exercises.filter((e) => e.area === a).length})`} active={a === area} onPress={() => { setArea(a); setCat(null); }} />)}
       </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.md }}>
+        <Chip label="Todas" active={!cat} onPress={() => setCat(null)} />
+        {[...new Set(db.exercises.filter((e) => e.area === area).map((e) => e.category))].map((c) => <Chip key={c} label={c} active={c === cat} onPress={() => setCat(c)} />)}
+      </ScrollView>
+      {missing ? <Button icon="download-outline" label={`Añadir ${missing} ejercicios nuevos del catálogo`} style={{ marginBottom: spacing.sm }}
+        onPress={() => attempt(() => api.addCatalogExercises(me), `${missing} ejercicios añadidos`)} /> : null}
       <Button variant="outline" icon="add" label="Nuevo ejercicio" onPress={() => setEdit(blank(area))} style={{ marginBottom: spacing.md }} />
       <Card style={{ padding: 0, paddingHorizontal: spacing.sm }}>
-        {db.exercises.filter((e) => e.area === area).map((e) => (
+        {db.exercises.filter((e) => e.area === area && (!cat || e.category === cat)).map((e) => (
           <ListRow key={e.id} title={e.name} subtitle={`${e.category} · ${e.level}${e.demoUrl ? ' · con demostración' : ''}`} onPress={() => setEdit(e)} />
         ))}
       </Card>

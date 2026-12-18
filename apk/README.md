@@ -1,6 +1,6 @@
 # APK de FARRACH PERFORMANCE
 
-## `farrach-coach-1.3.0.apk` — app del entrenador
+## `farrach-coach-1.4.0.apk` — app del entrenador
 
 **FARRACH COACH** es el panel del administrador: clientes, inscripciones, pagos, rutinas, ejercicios,
 cronómetros, sesiones, asistencia, mensajes, contenidos y precios. No deja ingresar a clientes.

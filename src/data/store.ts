@@ -6,7 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import type { Database } from '../domain/models';
-import { emptyDatabase, EXERCISES } from './seed';
+import { CATALOG_V2_IDS, CATALOG_VERSION, emptyDatabase, EXERCISES } from './seed';
 
 const KEY = 'farrach.db.v1';
 let db: Database = emptyDatabase();
@@ -42,6 +42,12 @@ export async function initStore(): Promise<void> {
       const parsed = JSON.parse(raw) as Database;
       db = { ...emptyDatabase(), ...parsed };
       if (!parsed.exercises?.length) db.exercises = EXERCISES;
+      else if ((parsed.catalogVersion ?? 1) < 2) {
+        // Instalación anterior: añade una sola vez los ejercicios nuevos del catálogo, sin tocar los existentes.
+        const have = new Set(db.exercises.map((e) => e.id));
+        db.exercises = [...db.exercises, ...EXERCISES.filter((e) => CATALOG_V2_IDS.includes(e.id) && !have.has(e.id))];
+      }
+      db.catalogVersion = CATALOG_VERSION;
     }
   } catch (e) {
     console.warn('No se pudo leer la base local; se inicia vacía.', e);

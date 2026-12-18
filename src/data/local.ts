@@ -19,7 +19,9 @@ import type {
 import { hashPassword, toHex, verifyPassword } from '../domain/crypto';
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
-import { canSeeMessage, checkAudioPick, fail, type AudioPick, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
+import { monthlyRanking } from '../domain/ranking';
+import { canSeeMessage, checkAudioPick, fail, type AudioPick, type MyRank, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
+import { EXERCISES } from './seed';
 import { getDb, initStore, mutate, wipeStore } from './store';
 
 
@@ -343,6 +345,15 @@ export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void>
   mutate((d) => { d.paymentInfo = info; });
 }
 
+// ======================= RANKING =======================
+export async function myMonthlyRank(actor: User, month: string): Promise<MyRank | null> {
+  const u = requireUser(actor);
+  const d = getDb();
+  const rows = monthlyRanking({ month, clients: d.users.filter((x) => x.role === 'client' && x.status === 'active'), sessions: d.sessions, bookings: d.bookings, logs: d.workoutLogs, measurements: d.measurements });
+  const r = rows.find((x) => x.clientId === u.id);
+  return r ? { place: r.place, points: r.points, participants: rows.length, attendances: r.attendances, workoutDays: r.workoutDays, sets: r.sets, measurementDays: r.measurementDays } : null;
+}
+
 // ======================= MÚSICA =======================
 export async function getMusicSettings(): Promise<MusicSettings> {
   return getDb().music ?? DEFAULT_MUSIC;
@@ -374,6 +385,18 @@ export async function upsertExercise(actor: User, e: Exercise) {
   requireAdmin(actor);
   if (!sanitize(e.name)) fail('Nombre requerido.');
   mutate((d) => { d.exercises = d.exercises.some((x) => x.id === e.id) ? d.exercises.map((x) => (x.id === e.id ? e : x)) : [...d.exercises, e]; });
+}
+/** Añade los ejercicios del catálogo de la app que faltan en la biblioteca (no cambia los existentes). */
+export async function addCatalogExercises(actor: User): Promise<number> {
+  requireAdmin(actor);
+  const have = new Set(getDb().exercises.map((e) => e.id));
+  const missing = EXERCISES.filter((e) => !have.has(e.id));
+  if (!missing.length) return 0;
+  mutate((d) => {
+    const have = new Set(d.exercises.map((e) => e.id));
+    d.exercises = [...d.exercises, ...missing.filter((e) => !have.has(e.id))];
+  });
+  return missing.length;
 }
 export async function deleteExercise(actor: User, id: string) {
   requireAdmin(actor);

@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../src/domain/timerEngine';
 import * as R from '../src/domain/rules';
+import { monthKey, monthlyRanking, shiftMonth, shortName } from '../src/domain/ranking';
+import { EXERCISES } from '../src/data/seed';
 import { formatCRC, parseCRC, ENROLLMENT_FEE_CRC } from '../src/domain/money';
 import type { Booking, Enrollment, Payment, TrainingSession, User } from '../src/domain/models';
 
@@ -160,4 +162,51 @@ test('música del entrenador: fuentes válidas y no válidas', () => {
   // Sin fuente = pista original, sin título.
   assert.deepEqual(R.normalizeMusicSettings(m('', 'x'), { allowFile: false }).tracks.preparacion, { title: '', source: '' });
   assert.equal(R.normalizeMusicSettings({ ...m(''), enabled: false }, { allowFile: false }).enabled, false);
+});
+
+test('catálogo: ejercicios sin repetir y completos', () => {
+  const ids = EXERCISES.map((e) => e.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(EXERCISES.length >= 80);
+  for (const e of EXERCISES) assert.ok(e.name && e.category && e.instructions.length && e.safety.length, e.id);
+  for (const c of ['Piernas', 'Brazos', 'Saco de arena', 'Balón medicinal', 'Kettlebell', 'Bandas elásticas', 'Cuerdas de batalla']) {
+    assert.ok(EXERCISES.some((e) => e.category === c), c);
+  }
+});
+
+test('ranking mensual: puntos, topes, desempate y mes de Costa Rica', () => {
+  const u = (id: string, name: string) => ({ id, name, role: 'client' }) as User;
+  const set = (n: number) => Array.from({ length: n }, () => ({ reps: 10, loadKg: 20 }));
+  const log = (clientId: string, date: string, sets: number, completed = true) => ({ id: clientId + date + sets, clientId, title: 'x', date, entries: [{ exerciseId: 'e', sets: set(sets) }], completed, notes: '' });
+  const sessions = [{ id: 's1', startsAt: '2026-12-05T15:00:00Z' }, { id: 's2', startsAt: '2027-01-01T05:00:00Z' }] as TrainingSession[];
+  const r = monthlyRanking({
+    month: '2026-12',
+    clients: [u('a', 'Ana Rodríguez'), u('b', 'Beto Solís'), u('c', 'Caro Mora'), { id: 'x', name: 'Admin', role: 'admin' } as User],
+    sessions,
+    bookings: [
+      { id: '1', sessionId: 's1', clientId: 'a', status: 'asistio', createdAt: '' },
+      { id: '2', sessionId: 's1', clientId: 'b', status: 'reservada', createdAt: '' },
+      // 31 dic 23:00 en Costa Rica = 1 ene 05:00 UTC → cuenta en diciembre
+      { id: '3', sessionId: 's2', clientId: 'b', status: 'asistio', createdAt: '' },
+    ] as Booking[],
+    logs: [
+      log('a', '2026-12-10T14:00:00Z', 30), log('a', '2026-12-10T20:00:00Z', 5), // mismo día: 1 día, series topadas a 20
+      log('b', '2026-12-11T14:00:00Z', 10),
+      log('c', '2026-12-12T14:00:00Z', 50, false), // no completado: no cuenta
+      log('c', '2026-11-30T14:00:00Z', 10), // otro mes
+    ],
+    measurements: [1, 2, 3].map((d) => ({ id: 'm' + d, clientId: 'c', date: `2026-12-0${d}T15:00:00Z`, notes: '' })),
+  });
+  assert.equal(r.length, 3);
+  const by = Object.fromEntries(r.map((x) => [x.clientId, x]));
+  assert.deepEqual([by.a.points, by.a.attendances, by.a.workoutDays, by.a.sets], [15 + 10 + 20, 1, 1, 20]);
+  assert.deepEqual([by.b.points, by.b.attendances, by.b.workoutDays, by.b.sets], [15 + 10 + 10, 1, 1, 10]);
+  assert.deepEqual([by.c.points, by.c.measurementDays], [10, 2]);
+  assert.deepEqual(r.map((x) => [x.clientId, x.place]), [['a', 1], ['b', 2], ['c', 3]]);
+  // Empate real: comparten lugar.
+  const t = monthlyRanking({ month: '2026-12', clients: [u('a', 'A'), u('b', 'B')], sessions: [], bookings: [], logs: [log('a', '2026-12-10T14:00:00Z', 1), log('b', '2026-12-10T14:00:00Z', 1)], measurements: [] });
+  assert.deepEqual(t.map((x) => x.place), [1, 1]);
+  assert.equal(monthKey('2027-01-01T05:59:00Z'), '2026-12');
+  assert.equal(shiftMonth('2026-01', -1), '2025-12');
+  assert.equal(shortName('Ana Rodríguez Mora'), 'Ana R.');
 });

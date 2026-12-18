@@ -44,6 +44,9 @@ export function checkAudioPick(p: AudioPick): string {
   return ext;
 }
 
+/** Lugar del cliente en el ranking del mes (solo sus propios datos). */
+export interface MyRank { place: number; points: number; participants: number; attendances: number; workoutDays: number; sets: number; measurementDays: number }
+
 export type SecretKind = 'temp_password' | 'activation_code' | 'reset_code';
 export interface IssuedSecret { secret: string; secretKind: SecretKind }
 

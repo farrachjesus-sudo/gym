@@ -14,6 +14,7 @@ import { fmtTime, greeting, sameDay } from '../../utils/dates';
 const MENU: { label: string; icon: IconName; href: string }[] = [
   { label: 'Inscripciones', icon: 'document-text-outline', href: '/admin/inscripciones' },
   { label: 'Clientes', icon: 'people-outline', href: '/admin/clientes' },
+  { label: 'Ranking del mes', icon: 'trophy-outline', href: '/admin/ranking' },
   { label: 'Pagos', icon: 'cash-outline', href: '/admin/pagos' },
   { label: 'Sesiones y reservas', icon: 'calendar-outline', href: '/admin/sesiones' },
   { label: 'Rutinas', icon: 'list-outline', href: '/admin/rutinas' },

@@ -237,6 +237,37 @@ test('música: solo el administrador sube audio y cualquiera lo escucha', { skip
   assert.ok((await admin.storage.from('music').upload(`x-${Date.now()}.html`, new TextEncoder().encode('<b>x</b>'), { contentType: 'text/html' })).error);
 });
 
+test('ranking: cada cliente ve solo su lugar y la regla coincide con la app', async () => {
+  // La sesión empieza en 2 h (no se puede reservar una pasada); el entrenador marca la asistencia.
+  const start = new Date(Date.now() + 2 * 3600e3);
+  const month = new Date(start.getTime() - 6 * 3600e3).toISOString().slice(0, 7);
+  const a = await newClient(admin, 'rank-a');
+  const b = await newClient(admin, 'rank-b');
+  const ses = await admin.from('sessions').insert({ title: 'Grupo', modality: 'grupo', area: 'boxeo', starts_at: start.toISOString(), duration_min: 60, capacity: 6 }).select('id').single();
+  assert.equal(ses.error, null);
+  assert.equal((await admin.from('bookings').insert([
+    { session_id: ses.data!.id, client_id: a.id }, { session_id: ses.data!.id, client_id: b.id },
+  ])).error, null);
+  assert.equal((await admin.from('bookings').update({ status: 'asistio' }).eq('session_id', ses.data!.id)).error, null);
+  const sets = (n: number) => [{ exerciseId: 'fz-sentadilla', sets: Array.from({ length: n }, () => ({ reps: 8, loadKg: 40 })) }];
+  // a: 2 registros el mismo día (25 + 5 series → tope 20). b: 5 series.
+  assert.equal((await a.c.from('workout_logs').insert([
+    { client_id: a.id, title: 'x', entries: sets(25) }, { client_id: a.id, title: 'y', entries: sets(5) },
+  ])).error, null);
+  assert.equal((await b.c.from('workout_logs').insert({ client_id: b.id, title: 'x', entries: sets(5) })).error, null);
+
+  const ra = (await a.c.rpc('my_monthly_rank', { p_month: month })).data?.[0];
+  const rb = (await b.c.rpc('my_monthly_rank', { p_month: month })).data?.[0];
+  assert.deepEqual([ra.points, ra.attendances, ra.workout_days, ra.sets], [15 + 10 + 20, 1, 1, 20]);
+  assert.deepEqual([rb.points, rb.sets], [15 + 10 + 5, 5]);
+  assert.ok(ra.place < rb.place);
+  assert.equal(ra.participants, rb.participants);
+  // Solo su propia fila; sin sesión no se puede consultar; el mes debe ser válido.
+  assert.equal((await a.c.rpc('my_monthly_rank', { p_month: month })).data.length, 1);
+  assert.ok((await anon.rpc('my_monthly_rank', { p_month: month })).error);
+  assert.ok((await a.c.rpc('my_monthly_rank', { p_month: '2026-13' })).error);
+});
+
 test('grupos reducidos: nunca más de 6 plazas, incluso con reservas simultáneas', async () => {
   await expectError(admin.from('sessions').insert({ title: 'X', modality: 'grupo', area: 'boxeo', starts_at: new Date(Date.now() + 864e5).toISOString(), duration_min: 60, capacity: 7 }));
   const sid = `ses-${run}`;

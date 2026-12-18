@@ -3,13 +3,14 @@
  * NO contiene clientes ni precios: los precios de sesiones/paquetes los define el administrador.
  */
 import type { Database, Exercise, Routine, TimerPreset } from '../domain/models';
+import { EXTRA_EXERCISES } from './seed-extra';
 
 const ex = (
   id: string, name: string, area: Exercise['area'], category: string, level: Exercise['level'],
   equipment: string, muscles: string, instructions: string[], safety: string[],
 ): Exercise => ({ id, name, area, category, level, equipment, muscles, instructions, safety });
 
-export const EXERCISES: Exercise[] = [
+const BASE_EXERCISES: Exercise[] = [
   // ---------- BOXEO TÉCNICO ----------
   ex('bx-guardia', 'Guardia', 'boxeo', 'Fundamentos', 'inicial', 'Ninguno', 'Hombros, core',
     ['Pies a la anchura de hombros, pie adelantado apuntando al frente y el trasero a 45°.', 'Rodillas ligeramente flexionadas; peso repartido 50/50.', 'Manos a la altura de los pómulos, codos pegados a las costillas.', 'Mentón abajo, mirada al frente por encima de los guantes.'],
@@ -103,6 +104,12 @@ export const EXERCISES: Exercise[] = [
     ['Ajustar cargas al nivel del cliente.']),
 ];
 
+/** Biblioteca completa que trae la app. */
+export const EXERCISES: Exercise[] = [...BASE_EXERCISES, ...EXTRA_EXERCISES];
+/** Sube cuando el catálogo crece: las instalaciones anteriores reciben los ejercicios nuevos una sola vez. */
+export const CATALOG_VERSION = 2;
+export const CATALOG_V2_IDS = EXTRA_EXERCISES.map((e) => e.id);
+
 export const TIMER_PRESETS: TimerPreset[] = [
   { id: 'tp-boxeo', name: 'Rounds de boxeo 3×3 min', prepSec: 10, workSec: 180, restSec: 60, cycles: 3, exercises: ['JAB-CROSS'], sounds: true, music: true },
   { id: 'tp-mixto', name: 'Boxeo + fuerza', prepSec: 10, workSec: 60, restSec: 20, cycles: 3, exercises: ['JAB-CROSS', 'SENTADILLAS'], sounds: true, music: true },
@@ -149,5 +156,6 @@ export function emptyDatabase(): Database {
     exercises: EXERCISES, routines: ROUTINE_TEMPLATES, timerPresets: TIMER_PRESETS,
     sessions: [], bookings: [], workoutLogs: [], measurements: [], messages: [], posts: [],
     preferences: {},
+    catalogVersion: CATALOG_VERSION,
   };
 }
