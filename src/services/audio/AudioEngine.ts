@@ -6,9 +6,12 @@
  * Gestiona el foco de audio de Android: otras apps bajan su volumen y, si una llamada interrumpe,
  * el sistema pausa la reproducción; el cronómetro sigue siendo correcto porque se basa en tiempo real.
  */
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
-import type { Ambience } from '../../domain/models';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioSource } from 'expo-audio';
+import { AMBIENCES, type Ambience, type MusicSettings } from '../../domain/models';
 import { FX, TRACKS, type Fx } from './tracks';
+
+/** Lo que suena en cada ambiente: la pista original o la que eligió el entrenador. */
+export interface TrackInfo { title: string; subtitle: string; custom: boolean }
 
 const DUCK_RATIO = 0.25;
 const DUCK_MS = 900;
@@ -23,6 +26,44 @@ class AudioEngineImpl {
   private configured = false;
   private wantsMusic = false;
   private listeners = new Set<() => void>();
+  private sources: Record<Ambience, AudioSource> = { preparacion: TRACKS.preparacion.source, entrenamiento: TRACKS.entrenamiento.source, finalizacion: TRACKS.finalizacion.source };
+  private keys: Record<Ambience, string> = { preparacion: '', entrenamiento: '', finalizacion: '' };
+  private titles: Record<Ambience, string> = { preparacion: '', entrenamiento: '', finalizacion: '' };
+  private loadedKey = '';
+  private enabled = true;
+
+  /**
+   * Aplica la música que eligió el entrenador. `resolve` convierte la fuente guardada en una dirección
+   * reproducible (o null si no es válida, y entonces suena la pista original).
+   */
+  applySettings(m: MusicSettings, resolve: (source: string) => string | null) {
+    for (const a of AMBIENCES) {
+      const t = m.tracks[a];
+      const uri = t.source ? resolve(t.source) : null;
+      this.sources[a] = uri ? { uri } : TRACKS[a].source;
+      this.keys[a] = uri ?? '';
+      this.titles[a] = uri ? t.title : '';
+    }
+    this.enabled = m.enabled;
+    if (!this.enabled) { this.pauseMusic(); return; }
+    // Si cambió la pista del ambiente que suena, se cambia al momento.
+    if (this.music && this.ambience && this.loadedKey !== this.keys[this.ambience]) {
+      this.loadedKey = this.keys[this.ambience];
+      this.music.replace(this.sources[this.ambience]);
+      this.music.loop = true;
+      if (this.wantsMusic) this.music.play();
+    }
+    this.emit();
+  }
+
+  /** false si el entrenador desactivó la música para todos. */
+  get musicAllowed() { return this.enabled; }
+
+  trackInfo(a: Ambience): TrackInfo {
+    const t = TRACKS[a];
+    if (this.keys[a]) return { title: t.title, subtitle: this.titles[a] || 'Música elegida por tu entrenador', custom: true };
+    return { title: t.title, subtitle: `${t.subtitle} · ${t.bpm} BPM`, custom: false };
+  }
 
   /** Notifica cambios (reproduciendo / ambiente) a la interfaz. */
   subscribe(l: () => void) { this.listeners.add(l); return () => { this.listeners.delete(l); }; }
@@ -43,11 +84,13 @@ class AudioEngineImpl {
 
   private ensureMusic(ambience: Ambience) {
     if (!this.music) {
-      this.music = createAudioPlayer(TRACKS[ambience].source);
+      this.music = createAudioPlayer(this.sources[ambience]);
       this.music.loop = true;
-    } else if (this.ambience !== ambience) {
-      this.music.replace(TRACKS[ambience].source);
+      this.loadedKey = this.keys[ambience];
+    } else if (this.ambience !== ambience || this.loadedKey !== this.keys[ambience]) {
+      this.music.replace(this.sources[ambience]);
       this.music.loop = true;
+      this.loadedKey = this.keys[ambience];
     }
     this.ambience = ambience;
     this.music.volume = this.musicVolume;
@@ -56,6 +99,7 @@ class AudioEngineImpl {
 
   async playMusic(ambience: Ambience) {
     await this.configure();
+    if (!this.enabled) return;
     this.wantsMusic = true;
     this.ensureMusic(ambience);
     this.music!.play();
@@ -109,7 +153,7 @@ class AudioEngineImpl {
 
   /** Llamar cuando la app vuelve a primer plano (p. ej. tras una llamada). */
   resumeIfWanted() {
-    if (this.wantsMusic && this.music && !this.music.playing) this.music.play();
+    if (this.enabled && this.wantsMusic && this.music && !this.music.playing) this.music.play();
   }
 
   stopAll() {

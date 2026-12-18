@@ -10,7 +10,7 @@ Son **dos apps**, desde el mismo código:
 
 | App | Para quién | Descarga |
 |---|---|---|
-| **FARRACH COACH** | El entrenador: panel, clientes, rutinas, pagos, sesiones y mensajes | [![Descargar FARRACH COACH](https://img.shields.io/badge/DESCARGAR-FARRACH%20COACH-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-coach-1.2.1.apk) |
+| **FARRACH COACH** | El entrenador: panel, clientes, rutinas, pagos, sesiones y mensajes | [![Descargar FARRACH COACH](https://img.shields.io/badge/DESCARGAR-FARRACH%20COACH-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-coach-1.3.0.apk) |
 | **FARRACH PERFORMANCE** | Los clientes: inscripción, entrenamiento, reservas, progreso y mensajes | Disponible cuando el servidor en línea esté conectado ([docs/BACKEND.md](docs/BACKEND.md)) |
 
 1. Abre este enlace **desde tu teléfono Android** y toca el botón de descarga.
@@ -29,13 +29,13 @@ entrenamiento funcional.
 | Área | Funcionalidad |
 |---|---|
 | **Inscripción** | Pantalla premium "COMIENZA TU ENTRENAMIENTO" · **₡2.000 CRC** · formulario con consentimiento (Ley 8968) |
-| **Panel admin (solo el propietario)** | Registrar clientes · activar/suspender · rutinas · ejercicios · cronómetros · sesiones y reservas · asistencia · inscripciones · pagos · mensajes · contenidos · precios |
+| **Panel admin (solo el propietario)** | Registrar clientes · activar/suspender · rutinas · ejercicios · cronómetros · **música de la app (subir tus pistas o enlaces, activar/desactivar)** · sesiones y reservas · asistencia · inscripciones · pagos · mensajes · contenidos · precios |
 | **Pagos** | **Tarjeta**: el cliente paga en la página segura de tu proveedor desde el botón «Pagar con tarjeta», con su referencia (la app nunca ve datos de tarjetas) · registro manual (tarjeta, efectivo, transferencia, SINPE Móvil) · confirmación · historial · confirmación de inscripción compartible. **Una inscripción nunca pasa a "pagada" por un botón del cliente**: exige un pago confirmado por el admin que cubra ₡2.000 |
 | **Cliente** | Inicio · Mi entrenamiento · Mis rutinas · Calendario/reservas · Mi progreso (cargas, repeticiones, medidas, marcas) · Boxeo · Fuerza · Preparación · Funcional · Mi entrenador (mensajes) · Mi perfil |
 | **Grupos reducidos** | Máximo **6** plazas por sesión, aplicado en la regla de negocio (no solo en la interfaz) |
 | **Cronómetro** | Circular premium: PREPARADO · 1:00 · CICLO 1 DE 3 · EJERCICIO / SIGUIENTE · INICIAR/PAUSAR/CONTINUAR/REINICIAR/FINALIZAR. Basado en tiempo real: resiste segundo plano, llamadas y cierres de Android |
 | **Videos** | Tutorial en video dentro de cada app · video de demostración por ejercicio (YouTube o .mp4) |
-| **Música** | 3 ambientes originales (Preparación · Entrenamiento · Finalización) generados desde cero · volumen independiente de música y avisos · los avisos bajan la música ("ducking") para oírse claramente |
+| **Música** | El entrenador elige desde su panel la pista de cada ambiente (archivo propio o enlace) o la desactiva · 3 ambientes originales (Preparación · Entrenamiento · Finalización) generados desde cero · volumen independiente de música y avisos · los avisos bajan la música ("ducking") para oírse claramente |
 
 ## Puesta en marcha
 

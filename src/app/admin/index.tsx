@@ -22,7 +22,7 @@ const MENU: { label: string; icon: IconName; href: string }[] = [
   { label: 'Mensajes', icon: 'chatbubbles-outline', href: '/admin/mensajes' },
   { label: 'Contenidos', icon: 'newspaper-outline', href: '/admin/contenidos' },
   { label: 'Precios · Pagos', icon: 'pricetags-outline', href: '/admin/precios' },
-  { label: 'Música', icon: 'musical-notes-outline', href: '/musica' },
+  { label: 'Música', icon: 'musical-notes-outline', href: '/admin/musica' },
   { label: 'Ajustes', icon: 'settings-outline', href: '/admin/ajustes' },
 ];
 

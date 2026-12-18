@@ -9,15 +9,17 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
+import { Platform } from 'react-native';
+import { DEFAULT_MUSIC } from '../domain/models';
 import type {
-  AccountStatus, Booking, BookingStatus, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
-  Measurement, Message, Payment, PaymentInfo, Preferences, PriceItem, Routine,
+  AccountStatus, Ambience, Booking, BookingStatus, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
+  Measurement, Message, MusicSettings, Payment, PaymentInfo, Preferences, PriceItem, Routine,
   TimerPreset, TrainingSession, User, WorkoutLog,
 } from '../domain/models';
 import { hashPassword, toHex, verifyPassword } from '../domain/crypto';
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
-import { canSeeMessage, fail, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
+import { canSeeMessage, checkAudioPick, fail, type AudioPick, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
 import { getDb, initStore, mutate, wipeStore } from './store';
 
 
@@ -339,6 +341,32 @@ export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void>
   requireAdmin(actor);
   const info = checkedPaymentInfo(p);
   mutate((d) => { d.paymentInfo = info; });
+}
+
+// ======================= MÚSICA =======================
+export async function getMusicSettings(): Promise<MusicSettings> {
+  return getDb().music ?? DEFAULT_MUSIC;
+}
+export async function setMusicSettings(actor: User, m: MusicSettings): Promise<void> {
+  requireAdmin(actor);
+  let clean: MusicSettings;
+  try { clean = Rules.normalizeMusicSettings(m, { allowFile: true }); } catch (e) { return fail((e as Error).message); }
+  mutate((d) => { d.music = clean; });
+}
+/** Copia el audio elegido a la memoria de la app (sobrevive a la limpieza de la caché). Devuelve la fuente. */
+export async function uploadMusicFile(actor: User, ambience: Ambience, pick: AudioPick): Promise<string> {
+  requireAdmin(actor);
+  const ext = checkAudioPick(pick);
+  if (Platform.OS === 'web') fail('En la versión web sin servidor no se pueden guardar archivos: usa un enlace https://.');
+  const { Directory, File, Paths } = await import('expo-file-system');
+  const dir = new Directory(Paths.document, 'musica');
+  if (!dir.exists) dir.create();
+  const dest = new File(dir, `${ambience}-${Date.now()}.${ext}`);
+  await new File(pick.uri).copy(dest);
+  return dest.uri;
+}
+export function resolveMusicSource(source: string): string | null {
+  return /^(https|file):\/\//.test(source) ? source : null;
 }
 
 // ======================= CONTENIDO DE ENTRENAMIENTO =======================

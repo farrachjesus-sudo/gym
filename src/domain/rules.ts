@@ -1,7 +1,7 @@
 /**
  * Reglas de negocio puras (sin dependencias de React Native), probadas en tests/.
  */
-import type { Booking, Enrollment, EnrollmentStatus, Payment, TrainingSession, User } from './models';
+import { AMBIENCES, type Booking, type Enrollment, type EnrollmentStatus, type MusicSettings, type Payment, type TrainingSession, type User } from './models';
 import { ENROLLMENT_FEE_CRC } from './money';
 
 export const GROUP_MAX_CAPACITY = 6;
@@ -133,4 +133,26 @@ export function normalizePaymentInfo(p: { cardPaymentUrl: string }): { cardPayme
   if (url.length > 500) throw new Error('El enlace de pago es demasiado largo.');
   if (!/^https:\/\/[^\s/?#]+\.[^\s]+$/.test(url)) throw new Error('El enlace de pago debe empezar con https:// y no puede tener espacios.');
   return { cardPaymentUrl: url };
+}
+
+/**
+ * Valida la música elegida por el administrador. Fuentes válidas: vacío (pista original), `https://…`,
+ * `storage:music/…` (archivo subido al servidor) y, solo en modo local, `file://…`.
+ * Lanza un mensaje claro si algo no es válido. La base de datos aplica la misma regla.
+ */
+export function normalizeMusicSettings(m: MusicSettings, opts: { allowFile: boolean }): MusicSettings {
+  const tracks = {} as MusicSettings['tracks'];
+  for (const a of AMBIENCES) {
+    const t = m.tracks?.[a] ?? { title: '', source: '' };
+    const source = (t.source ?? '').trim();
+    const title = (t.title ?? '').trim().replace(/\s+/g, ' ').slice(0, 80);
+    if (source) {
+      if (source.length > 500) throw new Error('El enlace de la música es demasiado largo.');
+      const ok = /^https:\/\/[^\s/?#]+\.[^\s]+$/.test(source) || /^storage:music\/[A-Za-z0-9._\-/]+$/.test(source)
+        || (opts.allowFile && /^file:\/\/\S+$/.test(source));
+      if (!ok) throw new Error('El enlace de la música debe empezar con https:// y no puede tener espacios.');
+    }
+    tracks[a] = { title: source ? title : '', source };
+  }
+  return { enabled: m.enabled !== false, tracks };
 }

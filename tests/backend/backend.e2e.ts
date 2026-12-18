@@ -205,6 +205,38 @@ test('pago con tarjeta: todos leen el enlace, solo el administrador lo cambia', 
   await expectError(admin.from('payment_info').update({ card_payment_url: 'javascript:alert(1)' }).eq('id', true));
 });
 
+test('música: los clientes la leen y solo el administrador la cambia', async () => {
+  const c = await newClient(admin, 'musica');
+  const read = async (x: SupabaseClient) => (await x.from('music_settings').select('enabled, prep_source').single()).data;
+  assert.deepEqual(await read(c.c), { enabled: true, prep_source: '' });
+
+  const source = 'storage:music/preparacion-1.mp3';
+  assert.equal((await admin.from('music_settings').update({ prep_source: source, prep_title: 'Mi pista', enabled: false }).eq('id', true)).error, null);
+  assert.deepEqual(await read(c.c), { enabled: false, prep_source: source });
+
+  // Un cliente no puede cambiarla; un visitante sin sesión no la lee.
+  await c.c.from('music_settings').update({ enabled: true, prep_source: 'https://otro.ejemplo.com/a.mp3' }).eq('id', true);
+  assert.deepEqual(await read(admin), { enabled: false, prep_source: source });
+  assert.equal(await read(anon), null);
+  // Solo enlaces https o archivos de la carpeta de música.
+  await expectError(admin.from('music_settings').update({ train_source: 'http://audio.ejemplo.com/a.mp3' }).eq('id', true));
+  await expectError(admin.from('music_settings').update({ train_source: 'storage:otra/a.mp3' }).eq('id', true));
+  await expectError(admin.from('music_settings').update({ train_source: 'javascript:alert(1)' }).eq('id', true));
+  await admin.from('music_settings').update({ prep_source: '', prep_title: '', enabled: true }).eq('id', true);
+});
+
+// Necesita el servicio de almacenamiento de Supabase (siempre activo en un proyecto real).
+test('música: solo el administrador sube audio y cualquiera lo escucha', { skip: process.env.TEST_STORAGE !== '1' && 'TEST_STORAGE=1 para probar el almacenamiento' }, async () => {
+  const c = await newClient(admin, 'musica-archivo');
+  const wav = new Uint8Array([82, 73, 70, 70, 36, 0, 0, 0, 87, 65, 86, 69]);
+  const up = await admin.storage.from('music').upload(`prueba-${Date.now()}.wav`, wav, { contentType: 'audio/wav' });
+  assert.equal(up.error, null);
+  const pub = admin.storage.from('music').getPublicUrl(up.data!.path).data.publicUrl;
+  assert.equal((await fetch(pub)).status, 200);
+  assert.ok((await c.c.storage.from('music').upload(`intruso-${Date.now()}.wav`, wav, { contentType: 'audio/wav' })).error);
+  assert.ok((await admin.storage.from('music').upload(`x-${Date.now()}.html`, new TextEncoder().encode('<b>x</b>'), { contentType: 'text/html' })).error);
+});
+
 test('grupos reducidos: nunca más de 6 plazas, incluso con reservas simultáneas', async () => {
   await expectError(admin.from('sessions').insert({ title: 'X', modality: 'grupo', area: 'boxeo', starts_at: new Date(Date.now() + 864e5).toISOString(), duration_min: 60, capacity: 7 }));
   const sid = `ses-${run}`;

@@ -15,10 +15,10 @@ const impl: Impl = BACKEND_ENABLED ? remote : local;
 export const MODE: 'local' | 'remote' = BACKEND_ENABLED ? 'remote' : 'local';
 
 export const {
-  activateAccount, addMeasurement, adminBook, adminDeleteClient, adminRegisterClient, bookSession, cancelBooking, cancelSession, changePassword, confirmEnrollment, confirmPayment, deleteExercise, deleteMyAccount, deletePost, deletePrice, deleteRoutine, deleteTimerPreset, getPaymentInfo, hasAdmin, init, login, logout, markRead, newActivationCode, onSessionEnded, recordPayment, redeemResetCode, refresh, resetClientPassword, restoreSession, saveWorkoutLog, sendMessage, setAttendance, setClientStatus, setEnrollmentStatus, setPaymentInfo, setPreferences, setupAdmin, submitEnrollment, updateClient, upsertExercise, upsertPost, upsertPrice, upsertRoutine, upsertSession, upsertTimerPreset, voidPayment,
+  activateAccount, addMeasurement, adminBook, adminDeleteClient, adminRegisterClient, bookSession, cancelBooking, cancelSession, changePassword, confirmEnrollment, confirmPayment, deleteExercise, deleteMyAccount, deletePost, deletePrice, deleteRoutine, deleteTimerPreset, getMusicSettings, getPaymentInfo, hasAdmin, init, login, logout, markRead, newActivationCode, onSessionEnded, recordPayment, redeemResetCode, refresh, resetClientPassword, resolveMusicSource, restoreSession, saveWorkoutLog, sendMessage, setAttendance, setClientStatus, setEnrollmentStatus, setMusicSettings, setPaymentInfo, setPreferences, setupAdmin, submitEnrollment, updateClient, uploadMusicFile, upsertExercise, upsertPost, upsertPrice, upsertRoutine, upsertSession, upsertTimerPreset, voidPayment,
 } = impl;
 
 export {
   AppError, canSeeMessage, enrollmentConfirmationText, errorMessage, getPreferences, newId, scoped,
-  type EnrollmentForm, type IssuedSecret, type PaymentInput, type SecretKind, type SetupInput,
+  type AudioPick, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SecretKind, type SetupInput,
 } from './common';

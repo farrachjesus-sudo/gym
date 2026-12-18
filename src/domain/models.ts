@@ -230,6 +230,23 @@ export const DEFAULT_PREFERENCES: Preferences = {
   keepAwake: true,
 };
 
+/**
+ * Música que el administrador elige para cada ambiente. `source` vacío = la pista original de la app.
+ * Formas de `source`: `https://…` (enlace), `storage:<ruta>` (archivo subido al servidor) o
+ * `file://…` (archivo copiado al teléfono, solo en modo local).
+ */
+export interface MusicTrackSetting { title: string; source: string }
+export interface MusicSettings {
+  /** Si es false, la música no suena en la app de los clientes (los avisos del cronómetro sí). */
+  enabled: boolean;
+  tracks: Record<Ambience, MusicTrackSetting>;
+}
+export const AMBIENCES: Ambience[] = ['preparacion', 'entrenamiento', 'finalizacion'];
+export const DEFAULT_MUSIC: MusicSettings = {
+  enabled: true,
+  tracks: { preparacion: { title: '', source: '' }, entrenamiento: { title: '', source: '' }, finalizacion: { title: '', source: '' } },
+};
+
 /** Datos para que el cliente pague con tarjeta. Los define el administrador. */
 export interface PaymentInfo {
   /**
@@ -256,6 +273,7 @@ export interface Database {
   posts: ContentPost[];
   preferences: Record<string, Preferences>;
   paymentInfo?: PaymentInfo;
+  music?: MusicSettings;
 }
 
 export const AREA_LABEL: Record<Area, string> = {

@@ -23,7 +23,7 @@ saltárselas aunque modifique la app:
 - **Restablecer contraseña** con un código que generas tú (24 h, 5 intentos), sin depender del correo.
 - **Eliminar cuenta**: borra al cliente y sus datos; los pagos se conservan sin nombre ni contacto.
 
-Todo está en dos migraciones, en `supabase/migrations/`: la principal y la del enlace de pago con tarjeta.
+Todo está en tres migraciones, en `supabase/migrations/`: la principal, la del enlace de pago con tarjeta y la de la música.
 
 ## 1. Crear el proyecto (gratis)
 
@@ -36,7 +36,8 @@ Todo está en dos migraciones, en `supabase/migrations/`: la principal y la del 
 
 1. En el proyecto, abre **SQL Editor → New query**.
 2. Copia **todo** el contenido de `supabase/migrations/20261217000000_farrach_performance.sql`, pégalo y pulsa **Run**.
-3. Haz lo mismo con `supabase/migrations/20261218000000_pago_con_tarjeta.sql` (enlace de pago con tarjeta).
+3. Haz lo mismo con `supabase/migrations/20261218000000_pago_con_tarjeta.sql` (enlace de pago con tarjeta)
+   y con `supabase/migrations/20261219000000_musica.sql` (música que eliges desde tu panel y carpeta `music` para tus audios).
 Al final de la primera aparece una fila con `setup_code` (por ejemplo `QB95K-B6Y4V`). **Ese es tu código de
    instalación**: lo necesitas una sola vez para crear tu cuenta de administrador. No lo compartas.
 
@@ -143,3 +144,5 @@ cuentas:
 ```bash
 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon local> SETUP_CODE=<código> npm run test:backend
 ```
+
+Añade `TEST_STORAGE=1` si tu servidor local tiene activado el almacenamiento (Storage), para probar también la subida de audio.

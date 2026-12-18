@@ -10,14 +10,15 @@
  */
 import { AppState } from 'react-native';
 import type { RealtimeChannel, User as AuthUser } from '@supabase/supabase-js';
+import { DEFAULT_MUSIC } from '../domain/models';
 import type {
-  AccountStatus, Booking, BookingStatus, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
-  Measurement, Message, Payment, PaymentInfo, Preferences, PriceItem, Routine, TimerPreset, TrainingSession, User, WorkoutLog,
+  AccountStatus, Ambience, Booking, BookingStatus, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
+  Measurement, Message, MusicSettings, Payment, PaymentInfo, Preferences, PriceItem, Routine, TimerPreset, TrainingSession, User, WorkoutLog,
 } from '../domain/models';
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
 import { supabase } from './backend';
-import { AppError, fail, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
+import { AppError, checkAudioPick, fail, type AudioPick, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
 import { EXERCISES, ROUTINE_TEMPLATES, TIMER_PRESETS } from './seed';
 import { getDb, initMemoryStore, mutate, replaceDb, resetCache } from './store';
 
@@ -117,11 +118,21 @@ const toMeasurement = (r: Row): Measurement => ({
   waistCm: num(r.waist_cm), chestCm: num(r.chest_cm), armCm: num(r.arm_cm), thighCm: num(r.thigh_cm), notes: r.notes,
 });
 
+const MUSIC_COL: Record<Ambience, string> = { preparacion: 'prep', entrenamiento: 'train', finalizacion: 'finish' };
+const toMusic = (r: Row): MusicSettings => ({
+  enabled: r.enabled !== false,
+  tracks: {
+    preparacion: { title: r.prep_title ?? '', source: r.prep_source ?? '' },
+    entrenamiento: { title: r.train_title ?? '', source: r.train_source ?? '' },
+    finalizacion: { title: r.finish_title ?? '', source: r.finish_source ?? '' },
+  },
+});
+
 // ======================= SINCRONIZACIÓN =======================
 type Table = 'profiles' | 'enrollments' | 'payments' | 'prices' | 'exercises' | 'timer_presets' | 'routines' | 'posts'
-  | 'sessions' | 'bookings' | 'workout_logs' | 'measurements' | 'messages' | 'preferences';
+  | 'sessions' | 'bookings' | 'workout_logs' | 'measurements' | 'messages' | 'preferences' | 'music';
 const ALL: Table[] = ['profiles', 'enrollments', 'payments', 'prices', 'exercises', 'timer_presets', 'routines', 'posts',
-  'sessions', 'bookings', 'workout_logs', 'measurements', 'messages', 'preferences'];
+  'sessions', 'bookings', 'workout_logs', 'measurements', 'messages', 'preferences', 'music'];
 
 let me: User | null = null;
 let adminExists = false;
@@ -183,6 +194,10 @@ async function load(table: Table): Promise<Partial<Database>> {
         })),
       };
     }
+    case 'music': {
+      const rows = await fetchAll('music_settings');
+      return { music: rows[0] ? toMusic(rows[0]) : DEFAULT_MUSIC };
+    }
     case 'preferences': {
       const rows = await fetchAll('preferences');
       return { preferences: Object.fromEntries(rows.map((r) => [r.user_id, r.data as Preferences])) };
@@ -206,7 +221,7 @@ const pending = new Set<Table>();
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 const TABLE_OF: Record<string, Table> = {
   profiles: 'profiles', enrollments: 'enrollments', payments: 'payments', sessions: 'sessions', bookings: 'bookings',
-  messages: 'messages', routines: 'routines', routine_assignments: 'routines', posts: 'posts', prices: 'prices',
+  messages: 'messages', routines: 'routines', routine_assignments: 'routines', posts: 'posts', prices: 'prices', music_settings: 'music',
 };
 
 function schedule(t: Table) {
@@ -490,6 +505,38 @@ export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void>
   requireAdmin(actor);
   const info = checkedPaymentInfo(p);
   await q(db().from('payment_info').update({ card_payment_url: info.cardPaymentUrl, updated_at: now() }).eq('id', true));
+}
+
+// ======================= MÚSICA =======================
+export async function getMusicSettings(): Promise<MusicSettings> {
+  return getDb().music ?? DEFAULT_MUSIC;
+}
+export async function setMusicSettings(actor: User, m: MusicSettings): Promise<void> {
+  requireAdmin(actor);
+  let clean: MusicSettings;
+  try { clean = Rules.normalizeMusicSettings(m, { allowFile: false }); } catch (e) { return fail((e as Error).message); }
+  const row: Row = { enabled: clean.enabled, updated_at: now() };
+  for (const [a, col] of Object.entries(MUSIC_COL) as [Ambience, string][]) {
+    row[`${col}_title`] = clean.tracks[a].title;
+    row[`${col}_source`] = clean.tracks[a].source;
+  }
+  await q(db().from('music_settings').update(row).eq('id', true));
+  await refresh(['music']);
+}
+/** Sube el audio al almacenamiento del servidor (carpeta pública «music», solo el administrador escribe). */
+export async function uploadMusicFile(actor: User, ambience: Ambience, pick: AudioPick): Promise<string> {
+  requireAdmin(actor);
+  const ext = checkAudioPick(pick);
+  const path = `${ambience}-${Date.now()}.${ext}`;
+  const body = pick.file ?? await (await fetch(pick.uri)).arrayBuffer();
+  const type = pick.mimeType || (ext === 'mp3' ? 'audio/mpeg' : ext === 'wav' ? 'audio/wav' : ext === 'ogg' ? 'audio/ogg' : 'audio/mp4');
+  await call(supabase().storage.from('music').upload(path, body, { contentType: type, upsert: false }) as unknown as PromiseLike<{ data: unknown; error: ServerError }>);
+  return `storage:music/${path}`;
+}
+export function resolveMusicSource(source: string): string | null {
+  if (/^https:\/\//.test(source)) return source;
+  const m = /^storage:music\/(.+)$/.exec(source);
+  return m ? supabase().storage.from('music').getPublicUrl(m[1]).data.publicUrl : null;
 }
 
 // ======================= CONTENIDO DE ENTRENAMIENTO =======================

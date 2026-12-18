@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { DEFAULT_PREFERENCES, type Preferences, type User } from '../domain/models';
+import { DEFAULT_MUSIC, DEFAULT_PREFERENCES, type Preferences, type User } from '../domain/models';
 import * as api from '../data/api';
 import { useDb } from '../data/store';
 import { AudioEngine } from '../services/audio/AudioEngine';
@@ -61,6 +61,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (revoked) api.logout(); }, [revoked]);
 
   const prefs = useMemo(() => ({ ...DEFAULT_PREFERENCES, ...(user ? db.preferences[user.id] : undefined) }), [db.preferences, user]);
+  // La música que eligió el entrenador (y si está activada) se aplica en cuanto cambia.
+  useEffect(() => { AudioEngine.applySettings(db.music ?? DEFAULT_MUSIC, api.resolveMusicSource); }, [db.music]);
   useEffect(() => {
     AudioEngine.setMusicVolume(prefs.musicVolume);
     AudioEngine.setFxVolume(prefs.fxVolume);

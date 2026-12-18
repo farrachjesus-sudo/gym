@@ -4,29 +4,38 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import type { Ambience } from '../domain/models';
 import { AudioEngine } from '../services/audio/AudioEngine';
-import { TRACKS } from '../services/audio/tracks';
 import { colors, radius, spacing, type } from '../theme';
 import { Card, ToggleRow, VolumeControl } from './ui';
 
 const ORDER: Ambience[] = ['preparacion', 'entrenamiento', 'finalizacion'];
 const ICON = { preparacion: 'hourglass-outline', entrenamiento: 'flash-outline', finalizacion: 'trophy-outline' } as const;
 
+/** Vuelve a dibujar el componente cuando cambia el estado del motor de audio. */
+export function useAudioEngine() {
+  const [, setTick] = useState(0);
+  useEffect(() => AudioEngine.subscribe(() => setTick((n) => n + 1)), []);
+}
+
 /** Reproductor: activar/desactivar, volumen, ambiente, avisos independientes y preferencias. */
 export function MusicPlayer({ compact = false }: { compact?: boolean }) {
   const { prefs, updatePrefs } = useAuth();
   const [playing, setPlaying] = useState(AudioEngine.isMusicPlaying);
   const [current, setCurrent] = useState<Ambience>(AudioEngine.currentAmbience ?? prefs.ambience);
+  const [, setTick] = useState(0);
+  const allowed = AudioEngine.musicAllowed;
+  const info = AudioEngine.trackInfo(current);
 
   useEffect(() => { AudioEngine.setMusicVolume(prefs.musicVolume); }, [prefs.musicVolume]);
   // Refleja lo que hace el cronómetro (inicio automático, cambio de ambiente, pausa).
   useEffect(() => AudioEngine.subscribe(() => {
     setPlaying(AudioEngine.isMusicPlaying);
     if (AudioEngine.currentAmbience) setCurrent(AudioEngine.currentAmbience);
+    setTick((n) => n + 1);
   }), []);
 
   const toggle = async () => {
     if (playing) { AudioEngine.pauseMusic(); setPlaying(false); }
-    else if (prefs.musicEnabled) { await AudioEngine.playMusic(current); setPlaying(true); }
+    else if (prefs.musicEnabled && allowed) { await AudioEngine.playMusic(current); setPlaying(AudioEngine.isMusicPlaying); }
   };
   const select = async (a: Ambience) => {
     setCurrent(a);
@@ -38,14 +47,14 @@ export function MusicPlayer({ compact = false }: { compact?: boolean }) {
     <Card highlight>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Pausar música' : 'Reproducir música'} onPress={toggle}
-          disabled={!prefs.musicEnabled}
-          style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: prefs.musicEnabled ? colors.gold : colors.border, alignItems: 'center', justifyContent: 'center' }}>
+          disabled={!prefs.musicEnabled || !allowed}
+          style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: prefs.musicEnabled && allowed ? colors.gold : colors.border, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={playing ? 'pause' : 'play'} size={24} color={colors.black} style={{ marginLeft: playing ? 0 : 3 }} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={type.overline}>MÚSICA DE ENTRENAMIENTO</Text>
-          <Text style={type.subtitle}>{TRACKS[current].title}</Text>
-          <Text style={type.small}>{TRACKS[current].subtitle} · {TRACKS[current].bpm} BPM</Text>
+          <Text style={type.subtitle}>{info.title}</Text>
+          <Text style={type.small} numberOfLines={1}>{allowed ? info.subtitle : 'Tu entrenador desactivó la música'}</Text>
         </View>
       </View>
 

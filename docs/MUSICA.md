@@ -53,7 +53,32 @@ contundentes, bajos profundos, elementos orquestales épicos (metales y cuerdas 
   comercial en apps, redes sociales y publicidad. No se aceptan samples sin licencia ni interpolaciones
   de obras existentes.
 
-## Integrar pistas propias
+## Elegir la música desde el panel (sin recompilar)
+
+En **FARRACH COACH → Panel → Música** decides qué suena en la app de los clientes:
+
+- **Música en la app de los clientes**: si la desactivas, no suena música para nadie (los avisos del
+  cronómetro siguen sonando). Los clientes ven «Tu entrenador desactivó la música».
+- Para cada ambiente (Preparación, Entrenamiento, Finalización):
+  - **Escuchar** la pista actual antes de guardar.
+  - **Subir audio** desde tu teléfono (.mp3, .m4a, .aac, .ogg o .wav, hasta 25 MB).
+  - **Usar enlace**: un enlace directo `https://` a un archivo de audio.
+  - **Volver a la original**: la pista original de FARRACH PERFORMANCE.
+  - **Nombre que verán los clientes** (por ejemplo, «Beat FARRACH Round 1»).
+- Pulsa **Guardar música**. Con el servidor en línea, los clientes reciben el cambio al instante.
+
+Cada cliente sigue eligiendo su volumen, si quiere música y si arranca con el cronómetro.
+
+Dónde se guardan los archivos:
+- **En línea:** en la carpeta pública `music` del almacenamiento de Supabase. Cualquiera con el enlace puede
+  escuchar el archivo; solo el administrador puede subir, cambiar o borrar
+  (`supabase/migrations/20261219000000_musica.sql`).
+- **Modo local (sin servidor):** se copian a la memoria de la app en ese teléfono. En la versión web sin
+  servidor solo se pueden usar enlaces.
+
+**Sube solo música propia o con licencia para uso comercial en una app.** No subas canciones comerciales sin licencia.
+
+## Cambiar las pistas originales (recompilando)
 
 1. Copia los archivos a `assets/audio/`.
 2. Si cambias el nombre o el formato, actualiza los `require(...)` en `src/services/audio/tracks.ts`

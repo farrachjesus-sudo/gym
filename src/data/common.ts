@@ -33,6 +33,17 @@ export interface SetupInput { name: string; email: string; phone: string; passwo
  *  - activation_code: código para "Activar mi cuenta" (modo en línea).
  *  - reset_code: código para "Restablecer contraseña" (modo en línea).
  */
+/** Archivo de audio elegido en el teléfono (expo-document-picker). */
+export interface AudioPick { uri: string; name: string; mimeType?: string; size?: number; file?: Blob }
+export const MAX_MUSIC_BYTES = 25 * 1024 * 1024;
+export const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|wav)$/i;
+export function checkAudioPick(p: AudioPick): string {
+  const ext = (p.name.match(AUDIO_EXT)?.[1] ?? '').toLowerCase();
+  if (!ext) fail('Elige un archivo de audio .mp3, .m4a, .aac, .ogg o .wav.');
+  if (p.size != null && p.size > MAX_MUSIC_BYTES) fail('El archivo supera los 25 MB. Usa un .mp3 o .m4a más liviano.');
+  return ext;
+}
+
 export type SecretKind = 'temp_password' | 'activation_code' | 'reset_code';
 export interface IssuedSecret { secret: string; secretKind: SecretKind }
 

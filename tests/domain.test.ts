@@ -148,3 +148,16 @@ test('videos: enlaces de YouTube, archivos y otros', async () => {
   assert.equal(parseVideoLink('https://cdn.ejemplo.cr/jab.MOV?token=1').kind, 'file');
   assert.equal(parseVideoLink('https://drive.google.com/file/d/abc/view').kind, 'other');
 });
+
+test('música del entrenador: fuentes válidas y no válidas', () => {
+  const m = (source: string, title = 'Mi pista') => ({ enabled: true, tracks: { preparacion: { title, source }, entrenamiento: { title: '', source: '' }, finalizacion: { title: '', source: '' } } });
+  assert.deepEqual(R.normalizeMusicSettings(m(' https://audio.ejemplo.com/a.mp3 ', '  Mi   pista '), { allowFile: false }).tracks.preparacion, { title: 'Mi pista', source: 'https://audio.ejemplo.com/a.mp3' });
+  assert.equal(R.normalizeMusicSettings(m('storage:music/preparacion-1.mp3'), { allowFile: false }).tracks.preparacion.source, 'storage:music/preparacion-1.mp3');
+  assert.equal(R.normalizeMusicSettings(m('file:///data/musica/a.mp3'), { allowFile: true }).tracks.preparacion.source, 'file:///data/musica/a.mp3');
+  assert.throws(() => R.normalizeMusicSettings(m('file:///data/a.mp3'), { allowFile: false }), /https/);
+  assert.throws(() => R.normalizeMusicSettings(m('http://audio.ejemplo.com/a.mp3'), { allowFile: false }), /https/);
+  assert.throws(() => R.normalizeMusicSettings(m('javascript:alert(1)'), { allowFile: true }), /https/);
+  // Sin fuente = pista original, sin título.
+  assert.deepEqual(R.normalizeMusicSettings(m('', 'x'), { allowFile: false }).tracks.preparacion, { title: '', source: '' });
+  assert.equal(R.normalizeMusicSettings({ ...m(''), enabled: false }, { allowFile: false }).enabled, false);
+});
