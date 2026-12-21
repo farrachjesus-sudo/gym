@@ -17,8 +17,7 @@ guarda números de tarjeta: solo abre el enlace.
    pago**. Con **Probar el enlace** compruebas que abre la página correcta.
 3. Cuando un cliente envía su solicitud, la app le muestra el monto (₡2.000), su **referencia**
    (`FP-XXXXXX`, para escribir en la nota o descripción del pago), el botón **Pagar con tarjeta** y el nombre
-   del sitio donde va a pagar. Otro botón abre WhatsApp (7008-1490) con un mensaje listo para enviar el
-   comprobante.
+   del sitio donde va a pagar. Cada dato tiene un botón **Copiar**.
 4. En la solicitud, en tu panel, ves la misma **Referencia de pago**: así sabes de quién es cada cobro.
 5. Cuando ves el cobro en tu proveedor, **registras y confirmas** el pago (método Tarjeta, número de
    transacción o autorización). Solo entonces la inscripción pasa a *pagada*.
@@ -29,8 +28,7 @@ administrador puede cambiarlo, y la base de datos solo acepta enlaces `https://`
 desviar los pagos a otra página (`supabase/migrations/20261218000000_pago_con_tarjeta.sql`, con prueba en
 `tests/backend`).
 
-Si no configuras el enlace, el cliente ve «Tu entrenador te enviará el enlace para pagar con tarjeta», su
-referencia y un botón para pedírtelo por WhatsApp.
+Si no configuras el enlace, el cliente ve que el pago con tarjeta se habilitará pronto y guarda su referencia.
 
 ### Qué necesitas para cobrar con tarjeta
 

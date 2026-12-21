@@ -8,7 +8,7 @@ export const CLIENT_TUTORIAL: TutorialStep[] = [
   { title: "Bienvenido a FARRACH PERFORMANCE", text: "Abre la app y toca «Comenzar mi inscripción»." },
   { title: "Comienza tu entrenamiento", text: "La inscripción cuesta ₡2.000. Toca «Solicitar inscripción»." },
   { title: "Tus datos", text: "Completa el formulario: objetivo, experiencia y modalidad (1:1 o grupo reducido)." },
-  { title: "Paga con tarjeta", text: "Toca «Pagar con tarjeta»: pagas ₡2.000 en la página segura del proveedor. Escribe tu referencia en la nota y envía el comprobante por WhatsApp." },
+  { title: "Paga con tarjeta", text: "Toca «Pagar con tarjeta» y paga ₡2.000 en la página segura del proveedor. Escribe tu referencia en la nota del pago." },
   { title: "Activa tu cuenta", text: "Escribe tu correo, el código que te dio tu entrenador y crea tu contraseña." },
   { title: "Tu inicio", text: "Tu resumen: próxima sesión, rutinas y novedades de tu entrenador." },
   { title: "Mi entrenamiento", text: "Aquí están las rutinas que tu entrenador preparó para ti." },
