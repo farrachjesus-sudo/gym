@@ -10,8 +10,8 @@ Son **dos apps**, desde el mismo código:
 
 | App | Para quién | Descarga |
 |---|---|---|
-| **FARRACH COACH** | El entrenador: panel, clientes, rutinas, pagos, sesiones y mensajes | [![Descargar FARRACH COACH](https://img.shields.io/badge/DESCARGAR-FARRACH%20COACH-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-coach-1.5.3.apk) |
-| **FARRACH PERFORMANCE** | Los clientes: inscripción, entrenamiento, reservas, progreso y mensajes | [![Descargar FARRACH PERFORMANCE](https://img.shields.io/badge/DESCARGAR-FARRACH%20PERFORMANCE-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-performance-cliente-1.5.3.apk) |
+| **FARRACH COACH** | El entrenador: panel, clientes, rutinas, pagos, sesiones y mensajes | [![Descargar FARRACH COACH](https://img.shields.io/badge/DESCARGAR-FARRACH%20COACH-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-coach.apk) |
+| **FARRACH PERFORMANCE** | Los clientes: inscripción, entrenamiento, reservas, progreso y mensajes | [![Descargar FARRACH PERFORMANCE](https://img.shields.io/badge/DESCARGAR-FARRACH%20PERFORMANCE-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-performance-cliente.apk) |
 
 1. Abre este enlace **desde tu teléfono Android** y toca el botón de descarga.
 2. Abre el archivo descargado.
