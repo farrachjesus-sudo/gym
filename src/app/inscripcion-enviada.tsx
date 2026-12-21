@@ -23,7 +23,7 @@ export default function Enviada() {
       <View style={{ marginTop: spacing.xl }}>{reference ? <CardPaymentCard reference={reference} name={name ? String(name) : undefined} /> : null}</View>
       <Card>
         <Text style={type.overline}>PRÓXIMOS PASOS</Text>
-        {['Pago de la inscripción (₡2.000) con tarjeta', 'Tu entrenador verifica el pago y confirma tu inscripción', 'Recibes tu código de acceso privado'].map((t, i) => (
+        {['Pago de la inscripción (₡2.000) por SINPE Móvil', 'Tu entrenador verifica el pago y confirma tu inscripción', 'Recibes tu código de acceso privado'].map((t, i) => (
           <Text key={t} style={[type.body, { marginTop: 8 }]}>{i + 1}. {t}</Text>
         ))}
       </Card>

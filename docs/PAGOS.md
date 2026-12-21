@@ -7,7 +7,16 @@
   no trae ninguno predefinido.
 - Los importes se guardan como **enteros en colones** y se muestran como `₡2.000`.
 
-## Cobro con tarjeta (enlace de pago)
+## Cobro por SINPE Móvil
+
+Al enviar su solicitud, el cliente ve el monto (₡2.000), el **SINPE Móvil 7192-2679** (+506 7192 2679,
+`BRAND.sinpePhone` en `src/theme/index.ts`) y su **referencia** (`FP-XXXXXX`) para la descripción del pago,
+cada uno con un botón **Copiar**, y los pasos para pagar desde la app del banco. No se envía nada por WhatsApp:
+en tu panel, la solicitud muestra la misma **Referencia de pago**, así sabes de quién es cada depósito. Cuando
+lo ves en tu banco, **registras y confirmas** el pago (método SINPE Móvil). Solo entonces la inscripción pasa
+a *pagada*. Para cambiar el número hay que cambiar `BRAND.sinpePhone` y volver a compilar las apps.
+
+## Cobro con tarjeta (opcional)
 
 El cliente paga con tarjeta en la **página segura de tu proveedor de pagos**. La app nunca ve, recibe ni
 guarda números de tarjeta: solo abre el enlace.

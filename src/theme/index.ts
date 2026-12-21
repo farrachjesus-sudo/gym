@@ -44,4 +44,6 @@ export const BRAND = {
   /** Teléfono para comentarios y sugerencias (Costa Rica, +506). */
   feedbackPhone: '7008-1490',
   feedbackPhoneE164: '+50670081490',
+  /** SINPE Móvil donde los clientes pagan la inscripción (+506 7192 2679). */
+  sinpePhone: '71922679',
 } as const;

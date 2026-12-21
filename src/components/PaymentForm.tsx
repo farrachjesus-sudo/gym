@@ -23,7 +23,7 @@ export function PaymentForm({ enrollmentId, clientId, payerName, defaultConcept 
   const me = useMe();
   const db = api;
   const [amount, setAmount] = useState(defaultAmount ? String(defaultAmount) : '');
-  const [method, setMethod] = useState<PaymentMethod>('tarjeta');
+  const [method, setMethod] = useState<PaymentMethod>('sinpe_movil');
   const [concept, setConcept] = useState<PaymentConcept>(defaultConcept);
   const [reference, setReference] = useState('');
   const [date, setDate] = useState(ymd(new Date()));
@@ -52,8 +52,8 @@ export function PaymentForm({ enrollmentId, clientId, payerName, defaultConcept 
         <View style={{ flex: 1 }}><Field label="Fecha (AAAA-MM-DD)" value={date} onChangeText={setDate} /></View>
       </View>
       <Segmented<PaymentMethod> label="Método" value={method} onChange={setMethod}
-        options={(['tarjeta', 'efectivo', 'transferencia', 'sinpe_movil'] as PaymentMethod[]).map((m) => ({ value: m, label: METHOD_LABEL[m] }))} />
-      <Field label="Referencia / comprobante" value={reference} onChangeText={setReference} placeholder="N.º de transacción o autorización, recibo…" />
+        options={(['sinpe_movil', 'tarjeta', 'efectivo', 'transferencia'] as PaymentMethod[]).map((m) => ({ value: m, label: METHOD_LABEL[m] }))} />
+      <Field label="Referencia / comprobante" value={reference} onChangeText={setReference} placeholder="N.º de comprobante SINPE, transacción…" />
       <Field label="Notas" value={notes} onChangeText={setNotes} />
       <Button label="Guardar pago" icon="save-outline" onPress={save} />
     </Card>
