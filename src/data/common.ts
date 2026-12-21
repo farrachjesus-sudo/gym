@@ -57,7 +57,7 @@ export function enrollmentConfirmationText(e: Enrollment, payments: Payment[]): 
     'FARRACH PERFORMANCE', 'CONFIRMACIÓN DE INSCRIPCIÓN', '',
     `Cliente: ${e.fullName}`, `Código: ${e.confirmationCode ?? '—'}`,
     `Modalidad: ${e.modality === 'personal' ? 'Entrenamiento personal 1:1' : 'Grupo reducido (máx. 6)'}`,
-    `Inscripción: ${formatCRC(e.feeCRC)} — pagado ${formatCRC(paid)}`,
+    e.free ? 'Inscripción: gratuita (cortesía)' : `Inscripción: ${formatCRC(e.feeCRC)} — pagado ${formatCRC(paid)}`,
     last ? `Fecha de pago: ${new Date(last.paidAt).toLocaleDateString('es-CR')}` : '',
     `Confirmada: ${e.confirmedAt ? new Date(e.confirmedAt).toLocaleDateString('es-CR') : '—'}`, '',
     'STRENGTH · CONTROL · PERFORMANCE',

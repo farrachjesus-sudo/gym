@@ -210,3 +210,13 @@ test('ranking mensual: puntos, topes, desempate y mes de Costa Rica', () => {
   assert.equal(shiftMonth('2026-01', -1), '2025-12');
   assert.equal(shortName('Ana Rodríguez Mora'), 'Ana R.');
 });
+
+test('inscripción gratuita: solo cuenta si el administrador la marca como cortesía', () => {
+  const e = { id: 'e1', feeCRC: 2000, status: 'pendiente_pago' } as Enrollment;
+  const admin = { id: 'a', role: 'admin' } as User;
+  assert.equal(R.isEnrollmentFeeCovered(e, []), false);
+  assert.equal(R.checkEnrollmentTransition(e, 'pagada', [], admin).ok, false);
+  assert.equal(R.isEnrollmentFeeCovered({ ...e, free: true }, []), true);
+  assert.equal(R.checkEnrollmentTransition({ ...e, free: true }, 'pagada', [], admin).ok, true);
+  assert.equal(R.checkEnrollmentTransition({ ...e, free: true }, 'pagada', [], { id: 'c', role: 'client' } as User).ok, false);
+});

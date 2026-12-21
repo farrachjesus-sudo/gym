@@ -35,6 +35,15 @@ export default function InscripcionDetalle() {
       setCredentials({ secret: r.secret, kind: r.secretKind, code: r.code });
     } catch (err) { notify('No se pudo confirmar', api.errorMessage(err)); }
   };
+  // Cortesía: sin cobrar los ₡2.000. Se marca como gratuita y se genera el código de activación.
+  const free = async () => {
+    if (!(await confirm('Inscripción gratuita', `${e.fullName} quedará inscrito SIN pagar los ${formatCRC(e.feeCRC)}, como cortesía. Se generará su código de activación.`, 'Dar gratis'))) return;
+    try {
+      await api.grantFreeEnrollment(me, e.id, 'Cortesía del entrenador');
+      const r = await api.confirmEnrollment(me, e.id);
+      setCredentials({ secret: r.secret, kind: r.secretKind, code: r.code });
+    } catch (err) { notify('No se pudo dar la inscripción gratuita', api.errorMessage(err)); }
+  };
   const newCode = async () => {
     if (!(await confirm('Nuevo código de activación', 'El código anterior dejará de funcionar.', 'Generar'))) return;
     try {
@@ -65,7 +74,7 @@ export default function InscripcionDetalle() {
       <Card highlight>
         <Text style={type.overline}>INSCRIPCIÓN</Text>
         <Text style={{ color: colors.gold, fontSize: 34, fontWeight: '900' }}>{formatCRC(e.feeCRC)}</Text>
-        <Text style={type.body}>Pagado (confirmado): {formatCRC(paid)}</Text>
+        {e.free ? <Text style={[type.body, { color: colors.gold, fontWeight: '800' }]}>Inscripción gratuita (cortesía)</Text> : <Text style={type.body}>Pagado (confirmado): {formatCRC(paid)}</Text>}
         {!covered ? <Text style={type.small}>Pendiente: {formatCRC(Math.max(0, e.feeCRC - paid))}</Text> : null}
       </Card>
 
@@ -86,6 +95,7 @@ export default function InscripcionDetalle() {
       <View style={{ gap: spacing.sm }}>
         {e.status === 'solicitada' ? <Button label="Aceptar · pendiente de pago" onPress={() => attempt(() => api.setEnrollmentStatus(me, e.id, 'pendiente_pago'))} /> : null}
         {(e.status === 'solicitada' || e.status === 'pendiente_pago') ? <Button variant="outline" icon="cash-outline" label={showPay ? 'Ocultar' : 'Registrar pago'} onPress={() => setShowPay(!showPay)} /> : null}
+        {(e.status === 'solicitada' || e.status === 'pendiente_pago') ? <Button variant="outline" icon="gift-outline" label="Inscripción gratuita (cortesía)" onPress={free} /> : null}
         {e.status === 'pagada' ? <Button icon="person-add-outline" label="Confirmar y activar cuenta" onPress={activate} /> : null}
         {e.status === 'confirmada' ? <Button variant="outline" icon="share-outline" label="Emitir confirmación" onPress={share} /> : null}
         {api.MODE === 'remote' && e.status === 'confirmada' && !e.userId && e.email ? <Button variant="ghost" icon="key-outline" label="Nuevo código de activación" onPress={newCode} /> : null}

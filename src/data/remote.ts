@@ -75,6 +75,7 @@ const toEnrollment = (r: Row): Enrollment => ({
   modality: r.modality, relevantInfo: r.relevant_info, consentGiven: !!r.consent_given, feeCRC: r.fee_crc, status: r.status,
   createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), userId: opt(r.user_id),
   confirmationCode: opt(r.confirmation_code), confirmedAt: r.confirmed_at ? iso(r.confirmed_at) : undefined,
+  free: !!r.free, freeReason: r.free_reason ?? '',
 });
 const toPayment = (r: Row): Payment => ({
   id: r.id, enrollmentId: opt(r.enrollment_id), clientId: opt(r.client_id), payerName: r.payer_name, concept: r.concept,
@@ -404,6 +405,13 @@ export async function setEnrollmentStatus(actor: User, id: string, to: Enrollmen
   requireAdmin(actor);
   if (to === 'confirmada') fail('Usa "Confirmar y activar cuenta".');
   await rpc('set_enrollment_status', { p_id: id, p_to: to });
+  await refresh(['enrollments']);
+}
+
+/** Inscripción gratuita (cortesía): sin cobrar los ₡2.000. Solo el administrador; queda registrada. */
+export async function grantFreeEnrollment(actor: User, id: string, reason: string): Promise<void> {
+  requireAdmin(actor);
+  await rpc('grant_free_enrollment', { p_id: id, p_reason: sanitize(reason, 200) });
   await refresh(['enrollments']);
 }
 

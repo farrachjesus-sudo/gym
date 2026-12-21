@@ -53,6 +53,13 @@ comercios). Antes de elegir, verifica directamente con cada proveedor:
 La app no ha elegido ni verificado ningún proveedor. Stripe, por ejemplo, no admite cuentas de Costa Rica
 según la información consultada.
 
+## Inscripción gratuita (cortesía)
+
+En la solicitud de un cliente, el botón **Inscripción gratuita (cortesía)** lo inscribe sin cobrar los ₡2.000
+y genera en ese momento su código de activación. Solo el administrador puede hacerlo (función
+`grant_free_enrollment` en el servidor) y queda registrado como cortesía, con la fecha y quién la dio. La
+confirmación de inscripción dice «Inscripción: gratuita (cortesía)».
+
 ## Flujo de la inscripción
 
 ```

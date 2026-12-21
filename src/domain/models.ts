@@ -56,6 +56,9 @@ export interface Enrollment {
   userId?: string;
   confirmationCode?: string;
   confirmedAt?: string;
+  /** Cortesía del administrador: inscripción sin cobro. */
+  free?: boolean;
+  freeReason?: string;
 }
 
 export type PaymentConcept = 'inscripcion' | 'sesion' | 'paquete' | 'plan' | 'otro';

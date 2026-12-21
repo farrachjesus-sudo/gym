@@ -23,7 +23,7 @@ saltárselas aunque modifique la app:
 - **Restablecer contraseña** con un código que generas tú (24 h, 5 intentos), sin depender del correo.
 - **Eliminar cuenta**: borra al cliente y sus datos; los pagos se conservan sin nombre ni contacto.
 
-Todo está en cuatro migraciones, en `supabase/migrations/`: la principal, la del enlace de pago con tarjeta, la de la música y la del ranking mensual.
+Todo está en cinco migraciones, en `supabase/migrations/`: la principal, la del enlace de pago con tarjeta, la de la música, la del ranking mensual y la de la inscripción gratuita.
 
 ## 1. Crear el proyecto (gratis)
 
@@ -43,7 +43,8 @@ O bien, una por una:
 2. Copia **todo** el contenido de `supabase/migrations/20261217000000_farrach_performance.sql`, pégalo y pulsa **Run**.
 3. Haz lo mismo con `supabase/migrations/20261218000000_pago_con_tarjeta.sql` (enlace de pago con tarjeta)
    con `supabase/migrations/20261219000000_musica.sql` (música que eliges desde tu panel y carpeta `music` para tus audios)
-   y con `supabase/migrations/20261220000000_ranking.sql` (lugar de cada cliente en el ranking del mes).
+   con `supabase/migrations/20261220000000_ranking.sql` (lugar de cada cliente en el ranking del mes)
+   y con `supabase/migrations/20261222000000_inscripcion_gratuita.sql` (inscripción gratuita o de cortesía).
 Al final de la primera aparece una fila con `setup_code` (por ejemplo `QB95K-B6Y4V`). **Ese es tu código de
    instalación**: lo necesitas una sola vez para crear tu cuenta de administrador. No lo compartas.
 

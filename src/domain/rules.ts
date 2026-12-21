@@ -62,6 +62,7 @@ export function confirmedEnrollmentPaid(enrollment: Enrollment, payments: Paymen
 }
 
 export function isEnrollmentFeeCovered(enrollment: Enrollment, payments: Payment[]): boolean {
+  if (enrollment.free) return true; // cortesía del administrador
   return confirmedEnrollmentPaid(enrollment, payments) >= (enrollment.feeCRC || ENROLLMENT_FEE_CRC);
 }
 

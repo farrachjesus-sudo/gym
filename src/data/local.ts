@@ -179,6 +179,14 @@ export async function setEnrollmentStatus(actor: User, id: string, to: Enrollmen
  * Confirma la inscripción: exige estado "pagada" (pago confirmado), crea la cuenta del cliente
  * y devuelve la contraseña temporal para entregarla en persona o por un canal privado.
  */
+/** Inscripción gratuita (cortesía): sin cobrar los ₡2.000. Solo el administrador; queda registrada. */
+export async function grantFreeEnrollment(actor: User, id: string, reason: string): Promise<void> {
+  requireAdmin(actor);
+  const e = getDb().enrollments.find((x) => x.id === id) ?? fail('Inscripción no encontrada.');
+  if (e!.status !== 'solicitada' && e!.status !== 'pendiente_pago') fail('Solo se puede dar como cortesía una inscripción solicitada o pendiente de pago.');
+  mutate((d) => { d.enrollments = d.enrollments.map((x) => (x.id === id ? { ...x, free: true, freeReason: sanitize(reason, 200), status: 'pagada', updatedAt: now() } : x)); });
+}
+
 export async function confirmEnrollment(actor: User, id: string): Promise<IssuedSecret & { code: string }> {
   const admin = requireAdmin(actor);
   const db = getDb();

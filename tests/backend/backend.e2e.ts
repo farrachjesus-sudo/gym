@@ -268,6 +268,27 @@ test('ranking: cada cliente ve solo su lugar y la regla coincide con la app', as
   assert.ok((await a.c.rpc('my_monthly_rank', { p_month: '2026-13' })).error);
 });
 
+test('inscripción gratuita: solo el administrador la da y luego genera el código', async () => {
+  const email = mail('gratis');
+  const { data: id } = await anon.rpc('submit_enrollment', {
+    p: { fullName: 'Cliente Gratis', email, phone: '8888-8888', goal: 'Fuerza', experience: '', modality: 'grupo', relevantInfo: '', consentGiven: false },
+  });
+  // Ni un visitante ni un cliente pueden darla, ni marcar "free" a mano.
+  assert.ok((await anon.rpc('grant_free_enrollment', { p_id: id, p_reason: 'x' })).error);
+  const c = await newClient(admin, 'no-gratis');
+  assert.ok((await c.c.rpc('grant_free_enrollment', { p_id: id, p_reason: 'x' })).error);
+  await expectError(admin.from('enrollments').update({ free: true, status: 'pagada' }).eq('id', id));
+  // El administrador sí: queda pagada sin pagos y se puede confirmar con código de activación.
+  assert.equal((await admin.rpc('grant_free_enrollment', { p_id: id, p_reason: 'Beca' })).error, null);
+  const e = (await admin.from('enrollments').select('status, free, free_reason').eq('id', id).single()).data;
+  assert.deepEqual(e, { status: 'pagada', free: true, free_reason: 'Beca' });
+  const conf = await admin.rpc('confirm_enrollment', { p_id: id });
+  assert.equal(conf.error, null);
+  assert.match(conf.data.activation_code, /^[A-Z0-9]{5}-[A-Z0-9]{5}$/);
+  // Una ya confirmada no se puede volver a dar.
+  assert.ok((await admin.rpc('grant_free_enrollment', { p_id: id, p_reason: 'x' })).error);
+});
+
 test('grupos reducidos: nunca más de 6 plazas, incluso con reservas simultáneas', async () => {
   await expectError(admin.from('sessions').insert({ title: 'X', modality: 'grupo', area: 'boxeo', starts_at: new Date(Date.now() + 864e5).toISOString(), duration_min: 60, capacity: 7 }));
   const sid = `ses-${run}`;
