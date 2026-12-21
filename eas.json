@@ -16,7 +16,7 @@
       "env": {
         "EXPO_PUBLIC_APP_VARIANT": "cliente",
         "EXPO_PUBLIC_SUPABASE_URL": "https://emxfrcrjcnqvckpugbyx.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_2IzJ5tOMlN7Z231dVBEvWA_UkN65z1l"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_BVJAYNvh1MbN_x1XMYRbkg_5WRZzwVN"
       }
     },
     "entrenador-apk": {
@@ -27,7 +27,7 @@
       "env": {
         "EXPO_PUBLIC_APP_VARIANT": "entrenador",
         "EXPO_PUBLIC_SUPABASE_URL": "https://emxfrcrjcnqvckpugbyx.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_2IzJ5tOMlN7Z231dVBEvWA_UkN65z1l"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_BVJAYNvh1MbN_x1XMYRbkg_5WRZzwVN"
       }
     },
     "cliente-play": {
@@ -37,7 +37,7 @@
       "env": {
         "EXPO_PUBLIC_APP_VARIANT": "cliente",
         "EXPO_PUBLIC_SUPABASE_URL": "https://emxfrcrjcnqvckpugbyx.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_2IzJ5tOMlN7Z231dVBEvWA_UkN65z1l"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_BVJAYNvh1MbN_x1XMYRbkg_5WRZzwVN"
       }
     }
   },
