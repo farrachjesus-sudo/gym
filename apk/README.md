@@ -1,19 +1,24 @@
 # APK de FARRACH PERFORMANCE
 
-## `farrach-coach-1.4.0.apk` — app del entrenador
+## `farrach-coach-1.5.0.apk` — app del entrenador
 
 **FARRACH COACH** es el panel del administrador: clientes, inscripciones, pagos, rutinas, ejercicios,
-cronómetros, sesiones, asistencia, mensajes, contenidos y precios. No deja ingresar a clientes.
+música, ranking del mes, cronómetros, sesiones, asistencia, mensajes, contenidos y precios. No deja ingresar a clientes.
 
-- **Modo local:** los datos se guardan en el propio teléfono. Al desinstalar la app se borran.
-- **Actualización:** usa el mismo paquete que la app anterior (`farrach-performance-1.0.1.apk`). Instalarla
-  encima conserva todo lo que ya guardaste.
+## `farrach-performance-cliente-1.5.0.apk` — app de los clientes
 
-## App de clientes
+**FARRACH PERFORMANCE** para clientes: inscripción y pago, activación de cuenta, rutinas, ejercicios,
+cronómetro con música, reservas, progreso, ranking del mes y mensajes con el entrenador. No tiene panel.
 
-**FARRACH PERFORMANCE** para clientes se publica cuando el servidor en línea esté conectado
-([docs/BACKEND.md](../docs/BACKEND.md)). Sin servidor, lo que hiciera un cliente en su teléfono nunca
-llegaría a tu panel, así que esa versión muestra un aviso en lugar de funcionar a medias.
+## Las dos apps están en línea
+
+- Usan el mismo servidor Supabase (`eas.json`), así que todo lo que hace un cliente llega a tu panel.
+- **Antes de usarlas**, ejecuta las 4 migraciones de `supabase/migrations/` en el SQL Editor de Supabase
+  (ver `docs/BACKEND.md`). La primera vez, FARRACH COACH pide el **código de instalación** que aparece al
+  ejecutar la primera migración.
+- **Si tenías FARRACH COACH 1.4.0 o anterior (modo local):** la 1.5.0 se instala encima, pero pasa a leer los
+  datos del servidor. Lo que guardaste solo en el teléfono no se sube solo; si lo necesitas, exporta antes una
+  copia de seguridad desde Ajustes.
 
 ## Para todos los APK
 

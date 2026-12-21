@@ -16,7 +16,7 @@
       "env": {
         "EXPO_PUBLIC_APP_VARIANT": "cliente",
         "EXPO_PUBLIC_SUPABASE_URL": "https://emxfrcrjcnqvckpugbyx.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVteGZyY3JqY25xdmNrcHVnYnl4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NjYzODIsImV4cCI6MjExMzQ0MjM4Mn0._3q3_Ex97mmASxoRcWVzUceixPf9-pJXemkRhYEfVo4"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_2IzJ5tOMlN7Z231dVBEvWA_UkN65z1l"
       }
     },
     "entrenador-apk": {
@@ -27,7 +27,7 @@
       "env": {
         "EXPO_PUBLIC_APP_VARIANT": "entrenador",
         "EXPO_PUBLIC_SUPABASE_URL": "https://emxfrcrjcnqvckpugbyx.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVteGZyY3JqY25xdmNrcHVnYnl4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NjYzODIsImV4cCI6MjExMzQ0MjM4Mn0._3q3_Ex97mmASxoRcWVzUceixPf9-pJXemkRhYEfVo4"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_2IzJ5tOMlN7Z231dVBEvWA_UkN65z1l"
       }
     },
     "cliente-play": {
@@ -37,7 +37,7 @@
       "env": {
         "EXPO_PUBLIC_APP_VARIANT": "cliente",
         "EXPO_PUBLIC_SUPABASE_URL": "https://emxfrcrjcnqvckpugbyx.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVteGZyY3JqY25xdmNrcHVnYnl4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NjYzODIsImV4cCI6MjExMzQ0MjM4Mn0._3q3_Ex97mmASxoRcWVzUceixPf9-pJXemkRhYEfVo4"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_2IzJ5tOMlN7Z231dVBEvWA_UkN65z1l"
       }
     }
   },

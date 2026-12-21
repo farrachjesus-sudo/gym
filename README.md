@@ -10,8 +10,8 @@ Son **dos apps**, desde el mismo código:
 
 | App | Para quién | Descarga |
 |---|---|---|
-| **FARRACH COACH** | El entrenador: panel, clientes, rutinas, pagos, sesiones y mensajes | [![Descargar FARRACH COACH](https://img.shields.io/badge/DESCARGAR-FARRACH%20COACH-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-coach-1.4.0.apk) |
-| **FARRACH PERFORMANCE** | Los clientes: inscripción, entrenamiento, reservas, progreso y mensajes | Disponible cuando el servidor en línea esté conectado ([docs/BACKEND.md](docs/BACKEND.md)) |
+| **FARRACH COACH** | El entrenador: panel, clientes, rutinas, pagos, sesiones y mensajes | [![Descargar FARRACH COACH](https://img.shields.io/badge/DESCARGAR-FARRACH%20COACH-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-coach-1.5.0.apk) |
+| **FARRACH PERFORMANCE** | Los clientes: inscripción, entrenamiento, reservas, progreso y mensajes | [![Descargar FARRACH PERFORMANCE](https://img.shields.io/badge/DESCARGAR-FARRACH%20PERFORMANCE-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-performance-cliente-1.5.0.apk) |
 
 1. Abre este enlace **desde tu teléfono Android** y toca el botón de descarga.
 2. Abre el archivo descargado.
@@ -91,5 +91,5 @@ npx eas-cli@latest build --platform android --profile cliente-play
   se sincroniza con tu panel. Las reglas (único admin, ₡2.000 confirmados, 6 plazas, cada cliente solo sus
   datos) las aplica el servidor. Pasos en [docs/BACKEND.md](docs/BACKEND.md).
 
-El APK de FARRACH COACH publicado en `apk/` está compilado en **modo local**. La app de clientes solo se
-publica conectada al servidor: sin él, nada de lo que hiciera un cliente llegaría al entrenador.
+Los dos APK publicados en `apk/` (1.5.0) están conectados **en línea** al servidor Supabase del proyecto
+(`eas.json`). Antes de usarlos hay que ejecutar las migraciones (ver [docs/BACKEND.md](docs/BACKEND.md)).
