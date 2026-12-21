@@ -1,0 +1,901 @@
+-- FARRACH PERFORMANCE · INSTALACIÓN COMPLETA DEL SERVIDOR (las 4 migraciones en un solo archivo).
+-- Pega TODO este archivo en Supabase → SQL Editor → New query y pulsa Run, una sola vez.
+-- Al final aparece el código de instalación (setup_code): guárdalo y no lo compartas.
+
+
+-- ================================================================
+-- 20261217000000_farrach_performance.sql
+-- ================================================================
+-- =====================================================================================
+-- FARRACH PERFORMANCE — Backend en línea (Supabase: Postgres + Auth + API + Realtime)
+--
+-- Las reglas del negocio se aplican EN EL SERVIDOR (la app nunca es de confianza):
+--   · Un único administrador principal (código de instalación de un solo uso).
+--   · Nadie se registra libremente: una cuenta de cliente solo se crea con el código de
+--     activación que el administrador genera al confirmar una inscripción PAGADA.
+--   · Una inscripción solo pasa a "pagada" con pagos CONFIRMADOS por el administrador que
+--     cubran ₡2.000. Ningún botón del cliente puede marcarla.
+--   · Grupos reducidos: máximo 6 plazas, comprobado con bloqueo de fila (reservas simultáneas).
+--   · Cada cliente solo puede leer y escribir sus propios datos (Row Level Security).
+--
+-- Importes en colones costarricenses (CRC), enteros.
+-- Ejecuta este archivo UNA vez en el editor SQL del proyecto (o `supabase db push`).
+-- Al final muestra el CÓDIGO DE INSTALACIÓN que pide la app para crear al administrador.
+-- =====================================================================================
+
+create extension if not exists pgcrypto with schema extensions;
+
+-- ---------------------------------------------------------------- esquema privado
+-- No se expone por la API: códigos de instalación, activación y restablecimiento.
+create schema if not exists app_private;
+revoke all on schema app_private from public;
+
+create table app_private.config (
+  id boolean primary key default true check (id),
+  setup_code text
+);
+insert into app_private.config (setup_code) values (null);
+
+create table app_private.account_codes (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('activation', 'reset')),
+  email text not null,
+  code_hash text not null,
+  enrollment_id text,
+  user_id uuid,
+  attempts integer not null default 0,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+create index on app_private.account_codes (email, kind);
+
+-- Código legible de 10 caracteres (~49 bits), sin caracteres ambiguos: XXXXX-XXXXX
+create or replace function app_private.new_code() returns text
+language plpgsql volatile set search_path = pg_catalog, public as $$
+declare
+  alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  b bytea := extensions.gen_random_bytes(10);
+  out text := '';
+begin
+  for i in 0..9 loop
+    out := out || substr(alphabet, (get_byte(b, i) % length(alphabet)) + 1, 1);
+    if i = 4 then out := out || '-'; end if;
+  end loop;
+  return out;
+end $$;
+
+create or replace function app_private.norm_code(c text) returns text
+language sql immutable as $$ select upper(regexp_replace(coalesce(c, ''), '[^A-Za-z0-9]', '', 'g')) $$;
+
+create or replace function app_private.hash_code(c text) returns text
+language sql immutable as $$ select encode(extensions.digest(app_private.norm_code(c), 'sha256'), 'hex') $$;
+
+create or replace function app_private.password_problem(pw text) returns text
+language sql immutable as $$
+  select case
+    when length(coalesce(pw, '')) < 10 then 'La contraseña debe tener al menos 10 caracteres.'
+    when pw !~ '[A-Za-z]' or pw !~ '[0-9]' then 'Usa letras y números.'
+  end $$;
+
+-- ---------------------------------------------------------------- perfiles
+create table public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  role text not null default 'client' check (role in ('admin', 'client')),
+  status text not null default 'active' check (status in ('pending', 'active', 'suspended')),
+  name text not null,
+  email text not null unique,
+  phone text not null default '',
+  goal text not null default '',
+  experience text not null default '',
+  modality text not null default 'personal' check (modality in ('personal', 'grupo')),
+  relevant_info text not null default '',
+  consent_given boolean not null default false,
+  consent_at timestamptz,
+  created_at timestamptz not null default now()
+);
+-- Un único administrador principal.
+create unique index one_admin on public.profiles ((role)) where role = 'admin';
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where id = auth.uid() and role = 'admin');
+$$;
+create or replace function public.is_active_client() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where id = auth.uid() and role = 'client' and status = 'active');
+$$;
+
+-- ---------------------------------------------------------------- inscripciones
+create table public.enrollments (
+  id text primary key default gen_random_uuid()::text,
+  full_name text not null check (length(full_name) between 3 and 120),
+  email text not null,
+  phone text not null default '',
+  goal text not null default '',
+  experience text not null default '',
+  modality text not null check (modality in ('personal', 'grupo')),
+  relevant_info text not null default '',
+  consent_given boolean not null default false,
+  fee_crc integer not null default 2000 check (fee_crc = 2000),
+  status text not null default 'solicitada'
+    check (status in ('solicitada', 'pendiente_pago', 'pagada', 'confirmada', 'rechazada')),
+  user_id uuid references public.profiles (id) on delete set null,
+  confirmation_code text unique,
+  confirmed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  -- Sin consentimiento no se guarda información personal sensible.
+  check (consent_given or relevant_info = '')
+);
+
+-- ---------------------------------------------------------------- pagos
+create table public.payments (
+  id text primary key default gen_random_uuid()::text,
+  enrollment_id text references public.enrollments (id) on delete set null,
+  client_id uuid references public.profiles (id) on delete set null,
+  payer_name text not null,
+  concept text not null check (concept in ('inscripcion', 'sesion', 'paquete', 'plan', 'otro')),
+  amount_crc integer not null check (amount_crc > 0),
+  method text not null check (method in ('efectivo', 'sinpe_movil', 'transferencia', 'tarjeta', 'otro')),
+  reference text not null default '',
+  paid_at timestamptz not null,
+  status text not null default 'registrado' check (status in ('registrado', 'confirmado', 'anulado')),
+  provider text not null default 'manual',
+  recorded_by uuid references public.profiles (id) on delete set null,
+  confirmed_by uuid references public.profiles (id) on delete set null,
+  confirmed_at timestamptz,
+  notes text not null default '',
+  created_at timestamptz not null default now()
+);
+
+-- Una inscripción solo pasa a 'pagada' o 'confirmada' si hay pagos CONFIRMADOS que cubran la tarifa.
+create or replace function public.tg_enrollment_paid_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status in ('pagada', 'confirmada') and new.status is distinct from old.status then
+    if coalesce((select sum(amount_crc) from payments
+                 where enrollment_id = new.id and concept = 'inscripcion' and status = 'confirmado'), 0) < new.fee_crc then
+      raise exception 'No hay pagos confirmados que cubran la inscripción.';
+    end if;
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+create trigger enrollment_paid_guard before update on public.enrollments
+  for each row execute function public.tg_enrollment_paid_guard();
+
+-- ---------------------------------------------------------------- catálogo y contenido
+create table public.prices (
+  id text primary key default gen_random_uuid()::text,
+  name text not null,
+  description text not null default '',
+  amount_crc integer not null check (amount_crc >= 0),
+  active boolean not null default true
+);
+create table public.exercises (
+  id text primary key,
+  name text not null,
+  area text not null check (area in ('boxeo', 'fuerza', 'preparacion', 'funcional')),
+  category text not null default '',
+  level text not null default 'inicial' check (level in ('inicial', 'intermedio', 'avanzado')),
+  equipment text not null default '',
+  muscles text not null default '',
+  instructions text[] not null default '{}',
+  safety text[] not null default '{}',
+  demo_url text
+);
+create table public.timer_presets (
+  id text primary key,
+  name text not null,
+  prep_sec integer not null check (prep_sec >= 0),
+  work_sec integer not null check (work_sec > 0),
+  rest_sec integer not null check (rest_sec >= 0),
+  cycles integer not null check (cycles between 1 and 99),
+  exercises text[] not null default '{}',
+  sounds boolean not null default true,
+  music boolean not null default true
+);
+create table public.routines (
+  id text primary key default gen_random_uuid()::text,
+  name text not null,
+  area text not null check (area in ('boxeo', 'fuerza', 'preparacion', 'funcional')),
+  description text not null default '',
+  items jsonb not null default '[]',
+  timer_preset_id text references public.timer_presets (id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+create table public.routine_assignments (
+  routine_id text references public.routines (id) on delete cascade,
+  client_id uuid references public.profiles (id) on delete cascade,
+  primary key (routine_id, client_id)
+);
+create table public.posts (
+  id text primary key default gen_random_uuid()::text,
+  title text not null,
+  body text not null default '',
+  area text not null default 'general' check (area in ('general', 'boxeo', 'fuerza', 'preparacion', 'funcional')),
+  published boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------- sesiones y reservas
+create table public.sessions (
+  id text primary key default gen_random_uuid()::text,
+  title text not null,
+  modality text not null check (modality in ('personal', 'grupo')),
+  area text not null check (area in ('boxeo', 'fuerza', 'preparacion', 'funcional')),
+  starts_at timestamptz not null,
+  duration_min integer not null check (duration_min > 0),
+  -- Grupos reducidos: máximo 6. Personal: 1.
+  capacity integer not null check (capacity >= 1 and capacity <= case when modality = 'grupo' then 6 else 1 end),
+  location text not null default '',
+  notes text not null default '',
+  client_id uuid references public.profiles (id) on delete set null,
+  cancelled boolean not null default false
+);
+create table public.bookings (
+  id text primary key default gen_random_uuid()::text,
+  session_id text not null references public.sessions (id) on delete cascade,
+  client_id uuid not null references public.profiles (id) on delete cascade,
+  status text not null default 'reservada' check (status in ('reservada', 'cancelada', 'asistio', 'no_asistio')),
+  created_at timestamptz not null default now()
+);
+create unique index one_active_booking on public.bookings (session_id, client_id) where status <> 'cancelada';
+create index on public.bookings (client_id);
+
+-- Impide superar las plazas incluso con reservas simultáneas (bloquea la fila de la sesión).
+create or replace function public.tg_booking_capacity() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare s sessions;
+begin
+  if new.status = 'cancelada' then return new; end if;
+  select * into s from sessions where id = new.session_id for update;
+  if s.cancelled then raise exception 'La sesión fue cancelada.'; end if;
+  if tg_op = 'INSERT' and s.starts_at <= now() then raise exception 'La sesión ya comenzó o terminó.'; end if;
+  if s.modality = 'personal' and s.client_id is not null and s.client_id <> new.client_id then
+    raise exception 'Sesión personal asignada a otro cliente.';
+  end if;
+  if tg_op = 'UPDATE' and old.status <> 'cancelada' then return new; end if; -- ya ocupaba plaza
+  if (select count(*) from bookings where session_id = new.session_id and status <> 'cancelada' and id <> new.id) >= s.capacity then
+    raise exception 'No quedan plazas disponibles.';
+  end if;
+  return new;
+end $$;
+create trigger booking_capacity before insert or update on public.bookings
+  for each row execute function public.tg_booking_capacity();
+
+-- No se puede bajar la capacidad por debajo de las reservas existentes.
+create or replace function public.tg_session_capacity() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare booked integer;
+begin
+  select count(*) into booked from bookings where session_id = new.id and status <> 'cancelada';
+  if new.capacity < booked then
+    raise exception 'Ya hay % reservas; no se puede bajar a %.', booked, new.capacity;
+  end if;
+  return new;
+end $$;
+create trigger session_capacity before update of capacity on public.sessions
+  for each row execute function public.tg_session_capacity();
+
+-- ---------------------------------------------------------------- progreso y mensajes
+create table public.workout_logs (
+  id text primary key default gen_random_uuid()::text,
+  client_id uuid not null references public.profiles (id) on delete cascade,
+  routine_id text references public.routines (id) on delete set null,
+  title text not null,
+  date timestamptz not null default now(),
+  entries jsonb not null default '[]',
+  completed boolean not null default true,
+  duration_sec integer,
+  rpe integer check (rpe between 1 and 10),
+  notes text not null default ''
+);
+create index on public.workout_logs (client_id);
+create table public.measurements (
+  id text primary key default gen_random_uuid()::text,
+  client_id uuid not null references public.profiles (id) on delete cascade,
+  date timestamptz not null default now(),
+  weight_kg numeric, body_fat_pct numeric, waist_cm numeric, chest_cm numeric, arm_cm numeric, thigh_cm numeric,
+  notes text not null default ''
+);
+create index on public.measurements (client_id);
+create table public.messages (
+  id text primary key default gen_random_uuid()::text,
+  from_id uuid not null references public.profiles (id) on delete cascade,
+  to_id uuid references public.profiles (id) on delete cascade, -- null = comunicado a todos
+  body text not null check (length(body) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+create table public.message_reads (
+  message_id text references public.messages (id) on delete cascade,
+  user_id uuid references public.profiles (id) on delete cascade,
+  primary key (message_id, user_id)
+);
+create table public.preferences (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  data jsonb not null default '{}'
+);
+
+-- ================================================================ ROW LEVEL SECURITY
+do $$ declare t text; begin
+  foreach t in array array['profiles','enrollments','payments','prices','exercises','timer_presets','routines',
+    'routine_assignments','posts','sessions','bookings','workout_logs','measurements','messages','message_reads','preferences']
+  loop
+    execute format('alter table public.%I enable row level security', t);
+    -- El administrador tiene acceso total.
+    execute format('create policy admin_all on public.%I for all to authenticated using (public.is_admin()) with check (public.is_admin())', t);
+  end loop;
+end $$;
+
+-- Perfiles: cada cliente ve el suyo y el del entrenador (para "Mi entrenador").
+-- No hay política de UPDATE para clientes: no pueden cambiar su rol ni su estado.
+create policy profile_read on public.profiles for select to authenticated using (id = auth.uid() or role = 'admin');
+
+create policy enroll_own on public.enrollments for select to authenticated using (user_id = auth.uid());
+-- Pagos: el cliente solo LEE los suyos. Nunca los crea ni los confirma.
+create policy pay_own on public.payments for select to authenticated using (client_id = auth.uid());
+
+create policy prices_read on public.prices for select to authenticated using (public.is_active_client() and active);
+create policy ex_read on public.exercises for select to authenticated using (public.is_active_client());
+create policy tp_read on public.timer_presets for select to authenticated using (public.is_active_client());
+create policy posts_read on public.posts for select to authenticated using (public.is_active_client() and published);
+create policy ra_own on public.routine_assignments for select to authenticated using (client_id = auth.uid());
+create policy routines_own on public.routines for select to authenticated using (
+  public.is_active_client() and id in (select routine_id from routine_assignments where client_id = auth.uid()));
+
+-- Sesiones: grupales abiertas, personales del propio cliente o en las que tiene reserva.
+create policy sessions_read on public.sessions for select to authenticated using (
+  public.is_active_client() and (
+    (not cancelled and (modality = 'grupo' or client_id = auth.uid()))
+    or id in (select session_id from bookings where client_id = auth.uid())));
+
+-- Reservas: el cliente lee las suyas. Las crea y cancela solo con book_session / cancel_booking.
+create policy book_read on public.bookings for select to authenticated using (client_id = auth.uid());
+
+-- Progreso: solo lo propio.
+create policy logs_own on public.workout_logs for all to authenticated
+  using (client_id = auth.uid()) with check (client_id = auth.uid() and public.is_active_client());
+create policy meas_own on public.measurements for all to authenticated
+  using (client_id = auth.uid()) with check (client_id = auth.uid() and public.is_active_client());
+
+-- Mensajes: el cliente lee lo que envió, lo que recibió y los comunicados; solo escribe a su entrenador.
+create policy msg_read on public.messages for select to authenticated using (
+  public.is_active_client() and (from_id = auth.uid() or to_id = auth.uid() or to_id is null));
+create policy msg_send on public.messages for insert to authenticated with check (
+  public.is_active_client() and from_id = auth.uid()
+  and to_id = (select id from profiles where role = 'admin'));
+create policy reads_own on public.message_reads for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+create policy prefs_own on public.preferences for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Permisos de tabla: los visitantes sin sesión (anon) no acceden a ninguna tabla.
+revoke all on all tables in schema public from anon;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+
+-- ================================================================ ALTA DE CUENTAS
+-- Toda cuenta nueva de Auth debe traer un código válido; si no, el registro se rechaza.
+create or replace function app_private.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  meta jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+  c app_private.account_codes;
+  e enrollments;
+  cfg app_private.config;
+begin
+  if meta ? 'setup_code' then
+    select * into cfg from app_private.config;
+    if exists (select 1 from profiles where role = 'admin') then
+      raise exception 'Ya existe un administrador principal.';
+    end if;
+    if cfg.setup_code is null or app_private.norm_code(meta ->> 'setup_code') <> app_private.norm_code(cfg.setup_code) then
+      raise exception 'Código de instalación incorrecto.';
+    end if;
+    insert into profiles (id, role, status, name, email, phone)
+    values (new.id, 'admin', 'active', left(trim(coalesce(meta ->> 'name', 'Administrador')), 120),
+            lower(new.email), left(trim(coalesce(meta ->> 'phone', '')), 30));
+    update app_private.config set setup_code = null where id; -- un solo uso
+    return new;
+  end if;
+
+  if meta ? 'activation_code' then
+    select * into c from app_private.account_codes
+      where kind = 'activation' and email = lower(new.email) and expires_at > now() and attempts < 10
+        and code_hash = app_private.hash_code(meta ->> 'activation_code')
+      limit 1;
+    if not found then raise exception 'Código de activación no válido o vencido.'; end if;
+    select * into e from enrollments where id = c.enrollment_id and status = 'confirmada' and user_id is null;
+    if not found then raise exception 'La inscripción no está confirmada.'; end if;
+    insert into profiles (id, role, status, name, email, phone, goal, experience, modality, relevant_info, consent_given, consent_at)
+    values (new.id, 'client', 'active', e.full_name, lower(new.email), e.phone, e.goal, e.experience, e.modality,
+            e.relevant_info, e.consent_given, case when e.consent_given then e.created_at end);
+    update enrollments set user_id = new.id where id = e.id;
+    update payments set client_id = new.id where enrollment_id = e.id;
+    delete from app_private.account_codes where id = c.id;
+    return new;
+  end if;
+
+  raise exception 'Registro no permitido. Solicita tu inscripción en la app.';
+end $$;
+
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function app_private.handle_new_user();
+
+-- ================================================================ FUNCIONES DE LA API
+create or replace function app_private.require_admin() returns uuid
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Acceso restringido al administrador.'; end if;
+  return auth.uid();
+end $$;
+
+-- ----- públicas (sin sesión) -----
+create or replace function public.has_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where role = 'admin');
+$$;
+
+/** Comprueba el código de activación ANTES de crear la cuenta (y cuenta los intentos fallidos). */
+create or replace function public.check_activation_code(p_email text, p_code text) returns text
+language plpgsql security definer set search_path = public as $$
+declare ok boolean;
+begin
+  select exists (select 1 from app_private.account_codes
+    where kind = 'activation' and email = lower(trim(p_email)) and expires_at > now() and attempts < 10
+      and code_hash = app_private.hash_code(p_code)) into ok;
+  if ok then return 'ok'; end if;
+  update app_private.account_codes set attempts = attempts + 1
+    where kind = 'activation' and email = lower(trim(p_email)) and expires_at > now();
+  if exists (select 1 from profiles where email = lower(trim(p_email))) then return 'exists'; end if;
+  return 'invalid';
+end $$;
+
+create or replace function public.check_setup_code(p_code text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select not exists (select 1 from profiles where role = 'admin')
+     and exists (select 1 from app_private.config where setup_code is not null
+                 and app_private.norm_code(setup_code) = app_private.norm_code(p_code));
+$$;
+
+create or replace function public.submit_enrollment(p jsonb) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_email text := lower(trim(coalesce(p ->> 'email', '')));
+  v_name text := left(trim(coalesce(p ->> 'fullName', '')), 120);
+  v_phone text := left(trim(coalesce(p ->> 'phone', '')), 30);
+  v_goal text := left(trim(coalesce(p ->> 'goal', '')), 500);
+  v_info text := left(trim(coalesce(p ->> 'relevantInfo', '')), 2000);
+  v_consent boolean := coalesce((p ->> 'consentGiven')::boolean, false);
+  v_modality text := coalesce(p ->> 'modality', 'personal');
+  v_id text;
+begin
+  if length(v_name) < 3 then raise exception 'Indica tu nombre completo.'; end if;
+  if v_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]{2,}$' then raise exception 'Correo electrónico no válido.'; end if;
+  if v_phone !~ '^(\+?506)?\s?\d{4}[-\s]?\d{4}$' then raise exception 'Teléfono no válido (8 dígitos, ej. 8888-8888).'; end if;
+  if v_goal = '' then raise exception 'Cuéntanos tu objetivo deportivo.'; end if;
+  if v_info <> '' and not v_consent then raise exception 'Para guardar tu información personal necesitamos tu consentimiento.'; end if;
+  if v_modality not in ('personal', 'grupo') then raise exception 'Modalidad no válida.'; end if;
+  if exists (select 1 from profiles where email = v_email) then raise exception 'Ya existe una cuenta con este correo.'; end if;
+  if exists (select 1 from enrollments where email = v_email and status not in ('rechazada', 'confirmada')) then
+    raise exception 'Ya hay una solicitud en curso con este correo.';
+  end if;
+  insert into enrollments (full_name, email, phone, goal, experience, modality, relevant_info, consent_given)
+  values (v_name, v_email, v_phone, v_goal, left(trim(coalesce(p ->> 'experience', '')), 500), v_modality,
+          case when v_consent then v_info else '' end, v_consent)
+  returning id into v_id;
+  return v_id;
+end $$;
+
+/** Canjea el código de restablecimiento que entregó el entrenador y fija una contraseña nueva. */
+create or replace function public.redeem_reset_code(p_email text, p_code text, p_password text) returns text
+language plpgsql security definer set search_path = public as $$
+declare c app_private.account_codes; problem text;
+begin
+  problem := app_private.password_problem(p_password);
+  if problem is not null then return problem; end if;
+  select * into c from app_private.account_codes
+    where kind = 'reset' and email = lower(trim(p_email)) and expires_at > now() and attempts < 5
+      and code_hash = app_private.hash_code(p_code)
+    limit 1;
+  if not found then
+    update app_private.account_codes set attempts = attempts + 1
+      where kind = 'reset' and email = lower(trim(p_email)) and expires_at > now();
+    return 'Código no válido o vencido. Pide uno nuevo a tu entrenador.';
+  end if;
+  update auth.users set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf', 10)), updated_at = now()
+    where id = c.user_id;
+  delete from auth.sessions where user_id = c.user_id; -- cierra la sesión en otros teléfonos
+  delete from app_private.account_codes where id = c.id;
+  return 'ok';
+end $$;
+
+-- ----- administrador: inscripciones -----
+create or replace function public.set_enrollment_status(p_id text, p_to text) returns void
+language plpgsql security definer set search_path = public as $$
+declare e enrollments; allowed text[];
+begin
+  perform app_private.require_admin();
+  select * into e from enrollments where id = p_id for update;
+  if not found then raise exception 'Inscripción no encontrada.'; end if;
+  allowed := case e.status
+    when 'solicitada' then array['pendiente_pago', 'rechazada']
+    when 'pendiente_pago' then array['pagada', 'rechazada']
+    when 'pagada' then array['rechazada'] -- "confirmada" solo con confirm_enrollment
+    when 'rechazada' then array['solicitada']
+    else array[]::text[] end;
+  if not p_to = any (allowed) then raise exception 'No se puede pasar de "%" a "%".', e.status, p_to; end if;
+  update enrollments set status = p_to where id = p_id; -- el trigger exige pagos confirmados para "pagada"
+end $$;
+
+/**
+ * Confirma una inscripción PAGADA y genera el código de activación (14 días) que el cliente usa
+ * en "Activar mi cuenta" para crear su contraseña. Devuelve el código en claro una sola vez.
+ */
+create or replace function public.confirm_enrollment(p_id text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare e enrollments; v_code text := app_private.new_code(); v_conf text;
+begin
+  perform app_private.require_admin();
+  select * into e from enrollments where id = p_id for update;
+  if not found then raise exception 'Inscripción no encontrada.'; end if;
+  if e.status <> 'pagada' then raise exception 'La inscripción debe estar pagada (pago confirmado) antes de confirmarla.'; end if;
+  if exists (select 1 from profiles where email = e.email) then raise exception 'Ya existe una cuenta con ese correo.'; end if;
+  v_conf := 'FP-' || extract(year from now())::int || '-' || upper(encode(extensions.gen_random_bytes(3), 'hex'));
+  update enrollments set status = 'confirmada', confirmation_code = v_conf, confirmed_at = now() where id = p_id;
+  delete from app_private.account_codes where kind = 'activation' and email = e.email;
+  insert into app_private.account_codes (kind, email, code_hash, enrollment_id, expires_at)
+  values ('activation', e.email, app_private.hash_code(v_code), e.id, now() + interval '14 days');
+  return jsonb_build_object('activation_code', v_code, 'confirmation_code', v_conf);
+end $$;
+
+/** Nuevo código de activación si el cliente perdió el suyo o venció. */
+create or replace function public.new_activation_code(p_enrollment_id text) returns text
+language plpgsql security definer set search_path = public as $$
+declare e enrollments; v_code text := app_private.new_code();
+begin
+  perform app_private.require_admin();
+  select * into e from enrollments where id = p_enrollment_id;
+  if not found or e.status <> 'confirmada' or e.user_id is not null then
+    raise exception 'Solo para inscripciones confirmadas cuya cuenta aún no se activó.';
+  end if;
+  delete from app_private.account_codes where kind = 'activation' and email = e.email;
+  insert into app_private.account_codes (kind, email, code_hash, enrollment_id, expires_at)
+  values ('activation', e.email, app_private.hash_code(v_code), e.id, now() + interval '14 days');
+  return v_code;
+end $$;
+
+-- ----- administrador: pagos -----
+create or replace function public.record_payment(p jsonb) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_admin uuid := app_private.require_admin(); v_id text; v_amount integer;
+begin
+  v_amount := (p ->> 'amountCRC')::integer;
+  if v_amount is null or v_amount <= 0 then raise exception 'Importe no válido.'; end if;
+  if (p ->> 'enrollmentId') is not null and not exists (select 1 from enrollments where id = p ->> 'enrollmentId') then
+    raise exception 'Inscripción no encontrada.';
+  end if;
+  insert into payments (enrollment_id, client_id, payer_name, concept, amount_crc, method, reference, paid_at, notes, recorded_by)
+  values (p ->> 'enrollmentId', nullif(p ->> 'clientId', '')::uuid, left(trim(coalesce(p ->> 'payerName', '')), 120),
+          p ->> 'concept', v_amount, p ->> 'method', left(trim(coalesce(p ->> 'reference', '')), 120),
+          (p ->> 'paidAt')::timestamptz, left(trim(coalesce(p ->> 'notes', '')), 500), v_admin)
+  returning id into v_id;
+  return v_id; -- queda "registrado": NO cuenta hasta que se confirme
+end $$;
+
+create or replace function public.confirm_payment(p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_admin uuid := app_private.require_admin(); pay payments; e enrollments;
+begin
+  select * into pay from payments where id = p_id for update;
+  if not found then raise exception 'Pago no encontrado.'; end if;
+  if pay.status <> 'registrado' then raise exception 'Solo se pueden confirmar pagos registrados.'; end if;
+  update payments set status = 'confirmado', confirmed_by = v_admin, confirmed_at = now() where id = p_id;
+  if pay.enrollment_id is not null then
+    select * into e from enrollments where id = pay.enrollment_id for update;
+    if e.status = 'solicitada' then update enrollments set status = 'pendiente_pago' where id = e.id; e.status := 'pendiente_pago'; end if;
+    if e.status = 'pendiente_pago' and coalesce((select sum(amount_crc) from payments where enrollment_id = e.id
+         and concept = 'inscripcion' and status = 'confirmado'), 0) >= e.fee_crc then
+      update enrollments set status = 'pagada' where id = e.id;
+    end if;
+  end if;
+end $$;
+
+create or replace function public.void_payment(p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform app_private.require_admin();
+  update payments set status = 'anulado' where id = p_id;
+end $$;
+
+-- ----- administrador: clientes -----
+create or replace function public.create_reset_code(p_client_id uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare pr profiles; v_code text := app_private.new_code();
+begin
+  perform app_private.require_admin();
+  select * into pr from profiles where id = p_client_id and role = 'client';
+  if not found then raise exception 'Cliente no encontrado.'; end if;
+  delete from app_private.account_codes where kind = 'reset' and user_id = pr.id;
+  insert into app_private.account_codes (kind, email, code_hash, user_id, expires_at)
+  values ('reset', pr.email, app_private.hash_code(v_code), pr.id, now() + interval '24 hours');
+  return v_code;
+end $$;
+
+-- Elimina a un cliente: borra su cuenta y sus datos (en cascada) y ANONIMIZA inscripción y pagos.
+create or replace function app_private.purge_client(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update payments set client_id = null, payer_name = 'Cliente eliminado', reference = '', notes = ''
+    where client_id = p_id or enrollment_id in (select id from enrollments where user_id = p_id);
+  update enrollments set full_name = 'Cliente eliminado', email = '', phone = '', goal = '', experience = '',
+    relevant_info = '', consent_given = false, user_id = null where user_id = p_id;
+  delete from app_private.account_codes where user_id = p_id;
+  delete from auth.users where id = p_id; -- perfil, reservas, progreso, mensajes y preferencias en cascada
+end $$;
+
+create or replace function public.admin_delete_client(p_client_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform app_private.require_admin();
+  if not exists (select 1 from profiles where id = p_client_id and role = 'client') then raise exception 'Cliente no encontrado.'; end if;
+  perform app_private.purge_client(p_client_id);
+end $$;
+
+/**
+ * Eliminación de la propia cuenta (requisito de Google Play). Exige la contraseña.
+ *  - Cliente: se borran sus datos personales.
+ *  - Administrador: se borran TODOS los datos del negocio y todas las cuentas.
+ */
+create or replace function public.delete_my_account(p_password text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_hash text; v_role text;
+begin
+  select encrypted_password into v_hash from auth.users where id = auth.uid();
+  if v_hash is null or extensions.crypt(coalesce(p_password, ''), v_hash) <> v_hash then
+    raise exception 'La contraseña no es correcta.';
+  end if;
+  select role into v_role from profiles where id = auth.uid();
+  if v_role = 'client' then
+    perform app_private.purge_client(auth.uid());
+  elsif v_role = 'admin' then
+    truncate payments, enrollments, bookings, sessions, workout_logs, measurements, message_reads, messages,
+      routine_assignments, routines, timer_presets, exercises, posts, prices, preferences cascade;
+    delete from app_private.account_codes where true;
+    delete from auth.users where id in (select id from profiles);
+    -- Para volver a instalar hace falta un código nuevo, generado desde el editor SQL.
+  end if;
+end $$;
+
+-- ----- reservas -----
+create or replace function public.book_session(p_session_id text) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_id text;
+begin
+  if not public.is_active_client() then raise exception 'Tu cuenta no está activa. Contacta a tu entrenador.'; end if;
+  if not exists (select 1 from sessions where id = p_session_id and not cancelled
+                 and (modality = 'grupo' or client_id = auth.uid())) then
+    raise exception 'Sesión no encontrada.';
+  end if;
+  if exists (select 1 from bookings where session_id = p_session_id and client_id = auth.uid() and status <> 'cancelada') then
+    raise exception 'Ya tienes una reserva en esta sesión.';
+  end if;
+  insert into bookings (session_id, client_id) values (p_session_id, auth.uid()) returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.admin_book(p_session_id text, p_client_id uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_id text;
+begin
+  perform app_private.require_admin();
+  if not exists (select 1 from profiles where id = p_client_id and role = 'client' and status = 'active') then
+    raise exception 'Cliente no encontrado o no activo.';
+  end if;
+  if exists (select 1 from bookings where session_id = p_session_id and client_id = p_client_id and status <> 'cancelada') then
+    raise exception 'El cliente ya tiene una reserva en esta sesión.';
+  end if;
+  insert into bookings (session_id, client_id) values (p_session_id, p_client_id) returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.cancel_booking(p_booking_id text) returns void
+language plpgsql security definer set search_path = public as $$
+declare b bookings;
+begin
+  select * into b from bookings where id = p_booking_id;
+  if not found then raise exception 'Reserva no encontrada.'; end if;
+  if not public.is_admin() and (b.client_id <> auth.uid() or b.status <> 'reservada') then
+    raise exception 'No puedes modificar esta reserva.';
+  end if;
+  update bookings set status = 'cancelada' where id = p_booking_id;
+end $$;
+
+create or replace function public.cancel_session(p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform app_private.require_admin();
+  update bookings set status = 'cancelada' where session_id = p_id and status = 'reservada';
+  update sessions set cancelled = true where id = p_id;
+end $$;
+
+/** Plazas ocupadas por sesión visible (sin revelar quién reservó). */
+create or replace function public.session_occupancy() returns table (session_id text, booked integer)
+language sql stable security definer set search_path = public as $$
+  select s.id, (select count(*)::int from bookings b where b.session_id = s.id and b.status <> 'cancelada')
+  from sessions s
+  where public.is_admin()
+     or (public.is_active_client() and not s.cancelled and (s.modality = 'grupo' or s.client_id = auth.uid()));
+$$;
+
+-- Permisos de ejecución: nada es público salvo lo imprescindible para solicitar inscripción y activar cuentas.
+revoke execute on all functions in schema public from public, anon, authenticated;
+revoke all on all functions in schema app_private from public, anon, authenticated;
+grant execute on function public.has_admin(), public.check_setup_code(text), public.check_activation_code(text, text),
+  public.submit_enrollment(jsonb), public.redeem_reset_code(text, text, text) to anon, authenticated;
+grant execute on function public.is_admin(), public.is_active_client(), public.set_enrollment_status(text, text),
+  public.confirm_enrollment(text), public.new_activation_code(text), public.record_payment(jsonb),
+  public.confirm_payment(text), public.void_payment(text), public.create_reset_code(uuid),
+  public.admin_delete_client(uuid), public.delete_my_account(text), public.book_session(text),
+  public.admin_book(text, uuid), public.cancel_booking(text), public.cancel_session(text),
+  public.session_occupancy() to authenticated;
+
+-- Actualizaciones en tiempo real (respetan las políticas RLS).
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    alter publication supabase_realtime add table public.profiles, public.enrollments, public.payments, public.sessions,
+      public.bookings, public.messages, public.routines, public.routine_assignments, public.posts, public.prices;
+  end if;
+end $$;
+
+-- ================================================================ CÓDIGO DE INSTALACIÓN
+update app_private.config set setup_code = app_private.new_code() where id;
+select setup_code as "CÓDIGO DE INSTALACIÓN (anótalo: la app lo pide para crear al administrador)" from app_private.config;
+
+-- ================================================================
+-- 20261218000000_pago_con_tarjeta.sql
+-- ================================================================
+-- FARRACH PERFORMANCE · enlace de pago con tarjeta.
+-- Una sola fila con el enlace de pago que genera el proveedor de pagos del entrenador (página segura del proveedor).
+-- La lee cualquiera (también la app de clientes antes de tener cuenta), porque el cliente necesita el enlace
+-- para pagar. Solo el administrador la cambia. La app nunca recibe ni guarda datos de tarjetas.
+-- Ejecutar en el SQL Editor de Supabase después de la migración principal.
+
+create table if not exists public.payment_info (
+  id boolean primary key default true check (id),
+  card_payment_url text not null default ''
+    check (char_length(card_payment_url) <= 500 and (card_payment_url = '' or card_payment_url ~ '^https://[^\s/?#]+\.[^\s]+$')),
+  updated_at timestamptz not null default now()
+);
+insert into public.payment_info (id) values (true) on conflict (id) do nothing;
+
+alter table public.payment_info enable row level security;
+drop policy if exists payment_info_read on public.payment_info;
+create policy payment_info_read on public.payment_info for select to anon, authenticated using (true);
+drop policy if exists payment_info_admin on public.payment_info;
+create policy payment_info_admin on public.payment_info for update to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+revoke all on public.payment_info from anon, authenticated;
+grant select on public.payment_info to anon, authenticated;
+grant update (card_payment_url, updated_at) on public.payment_info to authenticated;
+
+-- ================================================================
+-- 20261219000000_musica.sql
+-- ================================================================
+-- FARRACH PERFORMANCE · música elegida por el administrador.
+-- Una fila con la pista de cada ambiente (vacío = la pista original de la app) y si la música está activada.
+-- La leen las personas con sesión (clientes y administrador); solo el administrador la cambia.
+-- Los archivos que sube el administrador van a la carpeta pública «music» del almacenamiento:
+-- cualquiera con el enlace puede escucharlos, pero solo el administrador puede subir, cambiar o borrar.
+-- Ejecutar en el SQL Editor de Supabase después de las migraciones anteriores.
+
+create table if not exists public.music_settings (
+  id boolean primary key default true check (id),
+  enabled boolean not null default true,
+  prep_title text not null default '' check (char_length(prep_title) <= 80),
+  prep_source text not null default '' check (char_length(prep_source) <= 500 and (prep_source = '' or prep_source ~ '^https://[^\s/?#]+\.[^\s]+$' or prep_source ~ '^storage:music/[A-Za-z0-9._/-]+$')),
+  train_title text not null default '' check (char_length(train_title) <= 80),
+  train_source text not null default '' check (char_length(train_source) <= 500 and (train_source = '' or train_source ~ '^https://[^\s/?#]+\.[^\s]+$' or train_source ~ '^storage:music/[A-Za-z0-9._/-]+$')),
+  finish_title text not null default '' check (char_length(finish_title) <= 80),
+  finish_source text not null default '' check (char_length(finish_source) <= 500 and (finish_source = '' or finish_source ~ '^https://[^\s/?#]+\.[^\s]+$' or finish_source ~ '^storage:music/[A-Za-z0-9._/-]+$')),
+  updated_at timestamptz not null default now()
+);
+insert into public.music_settings (id) values (true) on conflict (id) do nothing;
+
+alter table public.music_settings enable row level security;
+drop policy if exists music_read on public.music_settings;
+create policy music_read on public.music_settings for select to authenticated using (true);
+drop policy if exists music_admin on public.music_settings;
+create policy music_admin on public.music_settings for update to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+revoke all on public.music_settings from anon, authenticated;
+grant select on public.music_settings to authenticated;
+grant update (enabled, prep_title, prep_source, train_title, train_source, finish_title, finish_source, updated_at)
+  on public.music_settings to authenticated;
+
+-- Carpeta de audio: pública para escuchar, máx. 25 MB por archivo, solo formatos de audio.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('music', 'music', true, 26214400,
+  array['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/m4a', 'audio/aac', 'audio/ogg', 'audio/wav', 'audio/x-wav', 'audio/wave'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists music_files_admin_insert on storage.objects;
+create policy music_files_admin_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'music' and public.is_admin());
+drop policy if exists music_files_admin_update on storage.objects;
+create policy music_files_admin_update on storage.objects for update to authenticated
+  using (bucket_id = 'music' and public.is_admin()) with check (bucket_id = 'music' and public.is_admin());
+drop policy if exists music_files_admin_delete on storage.objects;
+create policy music_files_admin_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'music' and public.is_admin());
+
+-- Los clientes reciben los cambios al instante.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    alter publication supabase_realtime add table public.music_settings;
+  end if;
+end $$;
+
+-- ================================================================
+-- 20261220000000_ranking.sql
+-- ================================================================
+-- FARRACH PERFORMANCE · ranking mensual de esfuerzo.
+-- El administrador calcula el ranking completo en su app (ya ve todos los datos).
+-- Cada cliente solo puede consultar SU lugar y sus puntos, nunca los de otras personas.
+-- Misma regla que src/domain/ranking.ts:
+--   15 por asistencia confirmada · 10 por día con entrenamiento completado ·
+--   1 por serie registrada (máx. 20 por día) · 5 por día con medidas (máx. 2 al mes).
+-- Ejecutar en el SQL Editor de Supabase después de las migraciones anteriores.
+
+create or replace function public.my_monthly_rank(p_month text)
+returns table (place int, points int, participants int, attendances int, workout_days int, sets int, measurement_days int)
+language plpgsql stable security definer set search_path = public as $$
+#variable_conflict use_column
+declare
+  v_start timestamptz;
+  v_end timestamptz;
+begin
+  if not public.is_active_client() then raise exception 'Acceso restringido.'; end if;
+  if p_month !~ '^\d{4}-(0[1-9]|1[0-2])$' then raise exception 'Mes no válido.'; end if;
+  v_start := (p_month || '-01')::timestamp at time zone 'America/Costa_Rica';
+  v_end := ((p_month || '-01')::date + interval '1 month')::timestamp at time zone 'America/Costa_Rica';
+  return query
+  with c as (
+    select id from profiles where role = 'client' and status = 'active'
+  ), att as (
+    select b.client_id, count(*)::int as n
+    from bookings b join sessions s on s.id = b.session_id
+    where b.status = 'asistio' and s.starts_at >= v_start and s.starts_at < v_end
+    group by b.client_id
+  ), day_sets as (
+    select w.client_id, (w.date at time zone 'America/Costa_Rica')::date as d,
+      sum((select count(*) from jsonb_array_elements(w.entries) e, jsonb_array_elements(coalesce(e -> 'sets', '[]'::jsonb)) st
+           where coalesce((st ->> 'reps')::numeric, 0) > 0))::int as n
+    from workout_logs w
+    where w.completed and w.date >= v_start and w.date < v_end
+    group by w.client_id, (w.date at time zone 'America/Costa_Rica')::date
+  ), wk as (
+    select client_id, count(*)::int as days, sum(least(n, 20))::int as s from day_sets group by client_id
+  ), ms as (
+    select m.client_id, least(count(distinct (m.date at time zone 'America/Costa_Rica')::date), 2)::int as n
+    from measurements m where m.date >= v_start and m.date < v_end group by m.client_id
+  ), pts as (
+    select c.id, coalesce(att.n, 0) as a, coalesce(wk.days, 0) as d, coalesce(wk.s, 0) as st, coalesce(ms.n, 0) as m,
+      coalesce(att.n, 0) * 15 + coalesce(wk.days, 0) * 10 + coalesce(wk.s, 0) + coalesce(ms.n, 0) * 5 as p
+    from c left join att on att.client_id = c.id left join wk on wk.client_id = c.id left join ms on ms.client_id = c.id
+  ), r as (
+    select pts.*, (rank() over (order by p desc, a desc, d desc))::int as pl, (count(*) over ())::int as total from pts
+  )
+  select r.pl, r.p, r.total, r.a, r.d, r.st, r.m from r where r.id = auth.uid();
+end $$;
+
+revoke all on function public.my_monthly_rank(text) from public, anon;
+grant execute on function public.my_monthly_rank(text) to authenticated;
+
+-- ================================================================ CÓDIGO DE INSTALACIÓN (se repite aquí para que el SQL Editor lo muestre)
+select setup_code as "CÓDIGO DE INSTALACIÓN (anótalo: la app lo pide para crear al administrador)" from app_private.config;

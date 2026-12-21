@@ -34,6 +34,11 @@ Todo está en cuatro migraciones, en `supabase/migrations/`: la principal, la de
 
 ## 2. Ejecutar las migraciones
 
+**Forma rápida:** pega todo `supabase/instalar_todo.sql` (las 4 migraciones juntas) en **SQL Editor → New query**
+y pulsa **Run** una sola vez. Al final aparece el código de instalación.
+
+O bien, una por una:
+
 1. En el proyecto, abre **SQL Editor → New query**.
 2. Copia **todo** el contenido de `supabase/migrations/20261217000000_farrach_performance.sql`, pégalo y pulsa **Run**.
 3. Haz lo mismo con `supabase/migrations/20261218000000_pago_con_tarjeta.sql` (enlace de pago con tarjeta)
