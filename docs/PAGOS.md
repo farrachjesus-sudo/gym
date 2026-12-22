@@ -2,14 +2,14 @@
 
 ## Precios
 
-- **Inscripción: ₡2.000** (`ENROLLMENT_FEE_CRC` en `src/domain/money.ts`). Es el único precio fijado por la marca.
+- **Inscripción: ₡2.500** (`ENROLLMENT_FEE_CRC` en `src/domain/money.ts`). Es el único precio fijado por la marca.
 - Los precios de sesiones, paquetes y planes los define el administrador en **Panel → Precios**. La app
   no trae ninguno predefinido.
-- Los importes se guardan como **enteros en colones** y se muestran como `₡2.000`.
+- Los importes se guardan como **enteros en colones** y se muestran como `₡2.500`.
 
 ## Cobro por SINPE Móvil
 
-Al enviar su solicitud, el cliente ve el monto (₡2.000), el **SINPE Móvil 7192-2679** (+506 7192 2679,
+Al enviar su solicitud, el cliente ve el monto (₡2.500), el **SINPE Móvil 7192-2679** (+506 7192 2679,
 `BRAND.sinpePhone` en `src/theme/index.ts`) y su **referencia** (`FP-XXXXXX`) para la descripción del pago,
 cada uno con un botón **Copiar**, y los pasos para pagar desde la app del banco. No se envía nada por WhatsApp:
 en tu panel, la solicitud muestra la misma **Referencia de pago**, así sabes de quién es cada depósito. Cuando
@@ -21,10 +21,10 @@ a *pagada*. Para cambiar el número hay que cambiar `BRAND.sinpePhone` y volver 
 El cliente paga con tarjeta en la **página segura de tu proveedor de pagos**. La app nunca ve, recibe ni
 guarda números de tarjeta: solo abre el enlace.
 
-1. En tu proveedor de pagos creas un **enlace de pago** por ₡2.000 (concepto: inscripción FARRACH PERFORMANCE).
+1. En tu proveedor de pagos creas un **enlace de pago** por ₡2.500 (concepto: inscripción FARRACH PERFORMANCE).
 2. En **Panel → Precios · Pagos** pegas ese enlace (debe empezar con `https://`) y pulsas **Guardar enlace de
    pago**. Con **Probar el enlace** compruebas que abre la página correcta.
-3. Cuando un cliente envía su solicitud, la app le muestra el monto (₡2.000), su **referencia**
+3. Cuando un cliente envía su solicitud, la app le muestra el monto (₡2.500), su **referencia**
    (`FP-XXXXXX`, para escribir en la nota o descripción del pago), el botón **Pagar con tarjeta** y el nombre
    del sitio donde va a pagar. Cada dato tiene un botón **Copiar**.
 4. En la solicitud, en tu panel, ves la misma **Referencia de pago**: así sabes de quién es cada cobro.
@@ -55,7 +55,7 @@ según la información consultada.
 
 ## Inscripción gratuita (cortesía)
 
-En la solicitud de un cliente, el botón **Inscripción gratuita (cortesía)** lo inscribe sin cobrar los ₡2.000
+En la solicitud de un cliente, el botón **Inscripción gratuita (cortesía)** lo inscribe sin cobrar los ₡2.500
 y genera en ese momento su código de activación. Solo el administrador puede hacerlo (función
 `grant_free_enrollment` en el servidor) y queda registrado como cortesía, con la fecha y quién la dio. La
 confirmación de inscripción dice «Inscripción: gratuita (cortesía)».
@@ -66,7 +66,7 @@ confirmación de inscripción dice «Inscripción: gratuita (cortesía)».
 Cliente envía solicitud ──► SOLICITADA
 Admin acepta ────────────► PENDIENTE DE PAGO
 Admin registra pago ─────► pago "Por confirmar"  (todavía NO cuenta)
-Admin confirma pago ─────► pago "Confirmado"  ──► si cubre ₡2.000: PAGADA
+Admin confirma pago ─────► pago "Confirmado"  ──► si cubre ₡2.500: PAGADA
 Admin activa cuenta ─────► CONFIRMADA (código de activación en línea · contraseña temporal en modo local)
 ```
 

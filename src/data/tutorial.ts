@@ -6,9 +6,9 @@ export interface TutorialStep { title: string; text: string }
 
 export const CLIENT_TUTORIAL: TutorialStep[] = [
   { title: "Bienvenido a FARRACH PERFORMANCE", text: "Abre la app y toca «Comenzar mi inscripción»." },
-  { title: "Comienza tu entrenamiento", text: "La inscripción cuesta ₡2.000. Toca «Solicitar inscripción»." },
+  { title: "Comienza tu entrenamiento", text: "La inscripción cuesta ₡2.500. Toca «Solicitar inscripción»." },
   { title: "Tus datos", text: "Completa el formulario: objetivo, experiencia y modalidad (1:1 o grupo reducido)." },
-  { title: "Paga por SINPE Móvil", text: "Copia el número y la referencia, y paga ₡2.000 por SINPE Móvil desde la app de tu banco." },
+  { title: "Paga por SINPE Móvil", text: "Copia el número y la referencia, y paga ₡2.500 por SINPE Móvil desde la app de tu banco." },
   { title: "Activa tu cuenta", text: "Escribe tu correo, el código que te dio tu entrenador y crea tu contraseña." },
   { title: "Tu inicio", text: "Tu resumen: próxima sesión, rutinas y novedades de tu entrenador." },
   { title: "Mi entrenamiento", text: "Aquí están las rutinas que tu entrenador preparó para ti." },

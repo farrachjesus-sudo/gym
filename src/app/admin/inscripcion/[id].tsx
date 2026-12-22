@@ -35,7 +35,7 @@ export default function InscripcionDetalle() {
       setCredentials({ secret: r.secret, kind: r.secretKind, code: r.code });
     } catch (err) { notify('No se pudo confirmar', api.errorMessage(err)); }
   };
-  // Cortesía: sin cobrar los ₡2.000. Se marca como gratuita y se genera el código de activación.
+  // Cortesía: sin cobrar los ₡2.500. Se marca como gratuita y se genera el código de activación.
   const free = async () => {
     if (!(await confirm('Inscripción gratuita', `${e.fullName} quedará inscrito SIN pagar los ${formatCRC(e.feeCRC)}, como cortesía. Se generará su código de activación.`, 'Dar gratis'))) return;
     try {

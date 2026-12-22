@@ -28,9 +28,9 @@ entrenamiento funcional.
 
 | Área | Funcionalidad |
 |---|---|
-| **Inscripción** | Pantalla premium "COMIENZA TU ENTRENAMIENTO" · **₡2.000 CRC** · formulario con consentimiento (Ley 8968) |
+| **Inscripción** | Pantalla premium "COMIENZA TU ENTRENAMIENTO" · **₡2.500 CRC** · formulario con consentimiento (Ley 8968) |
 | **Panel admin (solo el propietario)** | Registrar clientes · activar/suspender · rutinas · ejercicios · cronómetros · **ranking del mes** · **música de la app (subir tus pistas o enlaces, activar/desactivar)** · sesiones y reservas · asistencia · inscripciones · pagos · mensajes · contenidos · precios |
-| **Pagos** | **SINPE Móvil 7192-2679**: el cliente ve el número, el monto y su referencia con botones para copiarlos · **tarjeta** opcional con el enlace de tu proveedor (la app nunca ve datos de tarjetas) · registro manual (tarjeta, efectivo, transferencia, SINPE Móvil) · confirmación · historial · confirmación de inscripción compartible. **Una inscripción nunca pasa a "pagada" por un botón del cliente**: exige un pago confirmado por el admin que cubra ₡2.000 |
+| **Pagos** | **SINPE Móvil 7192-2679**: el cliente ve el número, el monto y su referencia con botones para copiarlos · **tarjeta** opcional con el enlace de tu proveedor (la app nunca ve datos de tarjetas) · registro manual (tarjeta, efectivo, transferencia, SINPE Móvil) · confirmación · historial · confirmación de inscripción compartible. **Una inscripción nunca pasa a "pagada" por un botón del cliente**: exige un pago confirmado por el admin que cubra ₡2.500 |
 | **Ejercicios** | Biblioteca de **84 ejercicios** con instrucciones y seguridad: boxeo, piernas, brazos, tren superior e inferior, y trabajo con mancuernas, barra, kettlebell, saco de arena, balón medicinal, bandas y cuerdas de batalla. El entrenador crea, edita y elimina los suyos |
 | **Ranking del mes** | Podio de 1.º, 2.º y 3.er lugar de cada mes por esfuerzo (asistencias, días entrenados, series y medidas) · tabla completa y cuántos clientes tienes · anuncio del podio a los clientes · cada cliente ve solo su propio lugar |
 | **Cliente** | Inicio · Mi entrenamiento · Mis rutinas · Calendario/reservas · Mi progreso (cargas, repeticiones, medidas, marcas) · Boxeo · Fuerza · Preparación · Funcional · Mi entrenador (mensajes) · Mi perfil |
@@ -88,7 +88,7 @@ npx eas-cli@latest build --platform android --profile cliente-play
 - **Local** (sin configurar nada): los datos se guardan **en el dispositivo** y la app funciona sin
   conexión. Ideal para que el entrenador gestione todo desde su teléfono o una tableta del gimnasio.
 - **En línea**: con un proyecto Supabase gratuito, **cada cliente usa la app en su propio teléfono** y todo
-  se sincroniza con tu panel. Las reglas (único admin, ₡2.000 confirmados, 6 plazas, cada cliente solo sus
+  se sincroniza con tu panel. Las reglas (único admin, ₡2.500 confirmados, 6 plazas, cada cliente solo sus
   datos) las aplica el servidor. Pasos en [docs/BACKEND.md](docs/BACKEND.md).
 
 Los dos APK publicados en `apk/` (1.5.3) están conectados **en línea** al servidor Supabase del proyecto

@@ -35,7 +35,7 @@ def card(path, W, H, url, over, title, sub, steps, qrs, k=1.0):
     center(d,H-80,'TÉCNICA · FORTALEZA · SEGURIDAD',g('SemiBold',20),GOLD,W)
     im.save(path); print(path, im.size)
 
-steps=['Escanea el código con la cámara del teléfono','Descarga e instala la app (Android)','Solicita tu inscripción: ₡2.000']
+steps=['Escanea el código con la cámara del teléfono','Descarga e instala la app (Android)','Solicita tu inscripción: ₡2.500']
 card('apk/qr/clientes-cartel.png',1240,1754,BASE+'farrach-performance-cliente.apk','APP PARA CLIENTES','COMIENZA TU ENTRENAMIENTO','Escanea y descarga la app',steps,660,k=1.3)
 card('apk/qr/clientes-compartir.png',1080,1350,BASE+'farrach-performance-cliente.apk','APP PARA CLIENTES','DESCARGA LA APP','Escanea con la cámara',steps[:2],560)
 card('apk/qr/admin-coach.png',1080,1350,BASE+'farrach-coach.apk','SOLO PARA EL ENTRENADOR','FARRACH COACH','Panel de administración',['Escanea con la cámara del teléfono','Instala la app y entra con tu cuenta'],560)

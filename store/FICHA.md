@@ -11,7 +11,7 @@ Textos y recursos listos para copiar en Play Console (**Presencia en Google Play
 | Categoría | Salud y bienestar |
 | Idioma predeterminado | Español (Latinoamérica) – es-419 |
 | País | Costa Rica |
-| Precio | Gratis (la inscripción de ₡2.000 se paga fuera de la app y la confirma el entrenador) |
+| Precio | Gratis (la inscripción de ₡2.500 se paga fuera de la app y la confirma el entrenador) |
 | Anuncios | No contiene anuncios |
 | Contacto | Teléfono / WhatsApp +506 7008-1490 (agrega también un correo: Play Console lo exige) |
 | Política de privacidad | https://github.com/farrachjesus-sudo/gym/blob/main/docs/PRIVACIDAD.md |
@@ -37,7 +37,7 @@ TÉCNICA · FORTALEZA · SEGURIDAD
 No buscamos convertir a todas las personas en boxeadores. Usamos los fundamentos del boxeo y las ciencias del ejercicio para desarrollar personas más fuertes, ágiles, coordinadas y físicamente capaces.
 
 INSCRIPCIÓN
-• Solicita tu inscripción desde la app (₡2.000 CRC).
+• Solicita tu inscripción desde la app (₡2.500 CRC).
 • Tu entrenador confirma el pago y activa tu cuenta.
 
 TU ÁREA PRIVADA

@@ -945,5 +945,18 @@ end $$;
 revoke all on function public.grant_free_enrollment(text, text) from public, anon;
 grant execute on function public.grant_free_enrollment(text, text) to authenticated;
 
+-- ================================================================
+-- 20261223000000_inscripcion_2500.sql
+-- ================================================================
+-- FARRACH PERFORMANCE · la inscripción pasa a costar ₡2.500.
+-- Las inscripciones ya confirmadas o pagadas conservan su importe; las que aún no se pagaron pasan a ₡2.500.
+-- Ejecutar en el SQL Editor de Supabase después de las migraciones anteriores.
+
+alter table public.enrollments drop constraint if exists enrollments_fee_crc_check;
+alter table public.enrollments add constraint enrollments_fee_crc_check check (fee_crc in (2000, 2500));
+alter table public.enrollments alter column fee_crc set default 2500;
+update public.enrollments set fee_crc = 2500
+  where status in ('solicitada', 'pendiente_pago', 'rechazada') and fee_crc <> 2500;
+
 -- ================================================================ CÓDIGO DE INSTALACIÓN (se repite aquí para que el SQL Editor lo muestre)
 select setup_code as "CÓDIGO DE INSTALACIÓN (anótalo: la app lo pide para crear al administrador)" from app_private.config;

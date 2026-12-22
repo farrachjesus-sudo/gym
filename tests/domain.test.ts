@@ -64,7 +64,7 @@ test('config inválida se sanea', () => {
 });
 
 test('formatCRC / parseCRC', () => {
-  assert.equal(formatCRC(ENROLLMENT_FEE_CRC), '₡2.000');
+  assert.equal(formatCRC(ENROLLMENT_FEE_CRC), '₡2.500');
   assert.equal(formatCRC(1250000), '₡1.250.000');
   assert.equal(parseCRC('₡2.000'), 2000);
   assert.equal(parseCRC('abc'), null);
@@ -103,9 +103,9 @@ test('no se reserva dos veces ni con cuenta suspendida', () => {
 
 const enrollment: Enrollment = {
   id: 'e1', fullName: 'Ana', email: 'a@x.cr', phone: '88888888', goal: '', experience: '', modality: 'grupo',
-  relevantInfo: '', consentGiven: true, feeCRC: 2000, status: 'pendiente_pago', createdAt: '', updatedAt: '',
+  relevantInfo: '', consentGiven: true, feeCRC: 2500, status: 'pendiente_pago', createdAt: '', updatedAt: '',
 };
-const pay = (status: Payment['status'], amount = 2000): Payment => ({
+const pay = (status: Payment['status'], amount = 2500): Payment => ({
   id: 'p', enrollmentId: 'e1', payerName: 'Ana', concept: 'inscripcion', amountCRC: amount, method: 'sinpe_movil',
   reference: '', paidAt: '', status, provider: 'manual', recordedBy: 'admin', createdAt: '', notes: '',
 });

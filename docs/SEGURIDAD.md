@@ -52,3 +52,24 @@ contra un Supabase real (local).
   - Una política de privacidad publicada en una URL.
   - Un procedimiento para atender las solicitudes de acceso, rectificación y eliminación.
   - Un botón de **eliminar cuenta** (Google Play lo exige a las apps que crean cuentas; ver `PLAY_STORE.md`).
+
+
+## Firma de las apps (diciembre 2026)
+
+- Los APK se firman con la **clave propia de FARRACH PERFORMANCE** (`farrach-release.keystore`, RSA 4096),
+  nunca con la clave de depuración pública de Android. Con la pública, cualquiera podría crear una
+  "actualización" falsa que se instalara encima de la app.
+- La clave **no está en el repositorio**. La guarda el dueño de la marca. El plugin
+  `plugins/withReleaseSigning.js` la lee al compilar (`FARRACH_KEYSTORE`, `FARRACH_KEYSTORE_PASSWORD`,
+  `FARRACH_KEY_ALIAS`); sin ella, el APK sale sin firmar y no se puede instalar.
+- Huella SHA-256 del certificado: `B1:81:BB:F4:B8:0F:70:00:78:6A:82:F4:04:A8:D3:6C:74:DE:A2:7C:17:42:3F:89:98:C3:21:71:30:B7:2D:13`.
+- Las apps firmadas antes con la clave de depuración (1.5.x o anteriores) hay que **desinstalarlas** una vez
+  antes de instalar la 1.6.0: Android no deja actualizar una app firmada con otra clave.
+
+## Pruebas de ataque contra el servidor en línea
+
+Comprobado contra el servidor real con la clave pública de la app, sin sesión:
+registrarse sin código o hacerse administrador → rechazado; leer perfiles, inscripciones, pagos, mensajes,
+entrenamientos, medidas, reservas, preferencias, rutinas o ejercicios → sin permiso; cambiar el enlace de
+pago, confirmar inscripciones o registrar pagos → sin permiso; subir archivos a la carpeta de música →
+rechazado por RLS; claves antiguas (JWT y publishable anterior) → desactivadas (401).

@@ -1,7 +1,7 @@
 /** Moneda principal del negocio: colón costarricense (CRC). */
 
 /** Tarifa de inscripción. ÚNICO precio fijado por la marca; el resto se define desde el panel. */
-export const ENROLLMENT_FEE_CRC = 2000;
+export const ENROLLMENT_FEE_CRC = 2500;
 
 /** Formatea un entero en colones: 2000 → "₡2.000". Sin depender de Intl (Hermes/Android). */
 export function formatCRC(amount: number): string {

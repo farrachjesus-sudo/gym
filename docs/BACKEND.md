@@ -15,7 +15,7 @@ saltárselas aunque modifique la app:
 - **Un solo administrador.** La primera cuenta se crea con un código de instalación de un solo uso.
 - **Nadie se registra libremente.** Las cuentas de cliente solo se crean con un código de activación que tú
   generas al confirmar una inscripción pagada (vence en 14 días y está ligado al correo del cliente).
-- **₡2.000 de inscripción.** Una inscripción solo pasa a *pagada* cuando registras y **confirmas** un pago
+- **₡2.500 de inscripción.** Una inscripción solo pasa a *pagada* cuando registras y **confirmas** un pago
   que cubre el importe. Un cliente no puede marcarla como pagada.
 - **Máximo 6 plazas** por grupo reducido (1 en sesión personal), también con reservas simultáneas.
 - **Cada cliente ve solo sus datos** (políticas de acceso por fila, RLS). De las sesiones grupales ve

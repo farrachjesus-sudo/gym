@@ -34,7 +34,7 @@ Se regeneran con `python3 scripts/generate-qr.py`.
 
 - **Requisitos:** Android 7.0 o superior, procesador de 64 bits (arm64, la gran mayoría de los teléfonos actuales).
 - **Instalación:** descarga el archivo en el teléfono, ábrelo y permite "instalar apps de origen desconocido" si el sistema lo pide.
-- **Firma:** están firmados con la clave de depuración. Sirven para pruebas e instalación directa, **no para Google Play**.
+- **Firma:** desde la 1.6.0 se firman con la clave propia de la marca (ver `docs/SEGURIDAD.md`). Si tenías instalada una versión anterior, desinstálala una vez antes de instalar la nueva.
   Para la tienda se genera un `.aab` firmado con EAS (ver `docs/PLAY_STORE.md`).
 
 ## Volver a compilar

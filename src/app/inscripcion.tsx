@@ -66,7 +66,7 @@ export default function Inscripcion() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
-        <Header overline="INSCRIPCIÓN · ₡2.000" title="Tus datos" />
+        <Header overline="INSCRIPCIÓN · ₡2.500" title="Tus datos" />
         <Field label="Nombre completo" value={f.fullName} onChangeText={(v) => set('fullName', v)} autoComplete="name" textContentType="name" />
         <Field label="Correo electrónico" value={f.email} onChangeText={(v) => set('email', v)} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
         <Field label="Teléfono" value={f.phone} onChangeText={(v) => set('phone', v)} keyboardType="phone-pad" placeholder="8888-8888" autoComplete="tel" />

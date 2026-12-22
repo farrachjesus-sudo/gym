@@ -408,7 +408,7 @@ export async function setEnrollmentStatus(actor: User, id: string, to: Enrollmen
   await refresh(['enrollments']);
 }
 
-/** Inscripción gratuita (cortesía): sin cobrar los ₡2.000. Solo el administrador; queda registrada. */
+/** Inscripción gratuita (cortesía): sin cobrar los ₡2.500. Solo el administrador; queda registrada. */
 export async function grantFreeEnrollment(actor: User, id: string, reason: string): Promise<void> {
   requireAdmin(actor);
   await rpc('grant_free_enrollment', { p_id: id, p_reason: sanitize(reason, 200) });

@@ -41,7 +41,7 @@ async function newClient(admin: SupabaseClient, name: string, modality = 'grupo'
   });
   assert.equal(error, null);
   const { data: payId } = await admin.rpc('record_payment', {
-    p: { enrollmentId, payerName: name, concept: 'inscripcion', amountCRC: 2000, method: 'sinpe_movil', reference: 'X', paidAt: new Date().toISOString(), notes: '' },
+    p: { enrollmentId, payerName: name, concept: 'inscripcion', amountCRC: 2500, method: 'sinpe_movil', reference: 'X', paidAt: new Date().toISOString(), notes: '' },
   });
   assert.equal((await admin.rpc('confirm_payment', { p_id: payId })).error, null);
   const conf = await admin.rpc('confirm_enrollment', { p_id: enrollmentId });
@@ -89,7 +89,7 @@ test('visitantes sin sesión: solo pueden solicitar inscripción', async () => {
   }), /consentimiento/);
 });
 
-test('inscripción: solo pasa a pagada con pagos CONFIRMADOS que cubran ₡2.000', async () => {
+test('inscripción: solo pasa a pagada con pagos CONFIRMADOS que cubran ₡2.500', async () => {
   const email = mail('ana');
   const { data: id } = await anon.rpc('submit_enrollment', {
     p: { fullName: 'Ana Rodríguez', email, phone: '8888-8888', goal: 'Boxeo', experience: 'Ninguna', modality: 'grupo', relevantInfo: 'Rodilla', consentGiven: true },
@@ -102,6 +102,7 @@ test('inscripción: solo pasa a pagada con pagos CONFIRMADOS que cubran ₡2.000
   await expectError(admin.rpc('set_enrollment_status', { p_id: id, p_to: 'pagada' }), /pagos confirmados/);
   await expectError(admin.from('enrollments').update({ status: 'pagada' }).eq('id', id), /pagos confirmados/);
   await expectError(admin.rpc('confirm_enrollment', { p_id: id }), /pagada/);
+  assert.equal((await admin.from('enrollments').select('fee_crc').eq('id', id).single()).data!.fee_crc, 2500);
 
   // Pago parcial confirmado: aún no.
   const { data: p1 } = await admin.rpc('record_payment', {
@@ -113,7 +114,7 @@ test('inscripción: solo pasa a pagada con pagos CONFIRMADOS que cubran ₡2.000
 
   // Pago registrado pero NO confirmado: no cuenta.
   const { data: p2 } = await admin.rpc('record_payment', {
-    p: { enrollmentId: id, payerName: 'Ana', concept: 'inscripcion', amountCRC: 1000, method: 'sinpe_movil', reference: 'SINPE', paidAt: new Date().toISOString(), notes: '' },
+    p: { enrollmentId: id, payerName: 'Ana', concept: 'inscripcion', amountCRC: 1500, method: 'sinpe_movil', reference: 'SINPE', paidAt: new Date().toISOString(), notes: '' },
   });
   await expectError(admin.rpc('set_enrollment_status', { p_id: id, p_to: 'pagada' }), /pagos confirmados/);
   await admin.rpc('confirm_payment', { p_id: p2 });
@@ -351,7 +352,7 @@ test('eliminar cuenta: borra los datos y conserva los pagos anonimizados', async
   assert.equal(e!.email, '');
   const { data: pays } = await admin.from('payments').select('*').eq('enrollment_id', c.enrollmentId);
   assert.equal(pays![0].payer_name, 'Cliente eliminado');
-  assert.equal(pays![0].amount_crc, 2000);
+  assert.equal(pays![0].amount_crc, 2500);
   assert.ok((await client().auth.signInWithPassword({ email: c.email, password: PW })).error);
 
   // El administrador elimina a un cliente.
