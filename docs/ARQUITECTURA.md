@@ -34,7 +34,7 @@ scripts/               Generadores de audio e íconos
 
 | | FARRACH PERFORMANCE (`cliente`) | FARRACH COACH (`entrenador`) |
 |---|---|---|
-| Paquete Android | `com.farrachperformance.cliente` | `com.farrachperformance.app` (el original: conserva los datos al actualizar) |
+| Paquete Android | `com.farrachperformance.cliente` | `com.farrachperformance.coach` (desde la 1.6.0) |
 | Pantallas | Bienvenida, inscripción, activación y área del cliente | Configuración inicial, ingreso y panel |
 | Quién puede ingresar | Solo clientes | Solo el administrador |
 | Sin servidor | Muestra un aviso: no funciona en modo local | Funciona en modo local |

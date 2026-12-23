@@ -4,7 +4,7 @@
 
 - **Dos apps** desde el mismo código (`app.config.ts`): a Google Play va la **app de clientes**
   (*FARRACH PERFORMANCE*, paquete `com.farrachperformance.cliente`). La **app del entrenador**
-  (*FARRACH COACH*, paquete `com.farrachperformance.app`) es solo para ti: se instala con su APK y no hace
+  (*FARRACH COACH*, paquete `com.farrachperformance.coach`) es solo para ti: se instala con su APK y no hace
   falta publicarla.
 - `app.json`: `version` 1.6.0, `versionCode` 13,
   tema oscuro, íconos adaptativos (`npm run icons`), splash negro, sin permiso de micrófono y sin copias

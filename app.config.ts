@@ -2,8 +2,7 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
  * Dos apps desde el mismo código (ver src/data/variant.ts y eas.json):
- * - EXPO_PUBLIC_APP_VARIANT=entrenador → FARRACH COACH. Mantiene el paquete original para que,
- *   al instalarla sobre la app anterior, se conserven los datos guardados en el teléfono.
+ * - EXPO_PUBLIC_APP_VARIANT=entrenador → FARRACH COACH, paquete com.farrachperformance.coach.
  * - EXPO_PUBLIC_APP_VARIANT=cliente → FARRACH PERFORMANCE para clientes, con paquete propio.
  * Sin variable: la app completa de app.json.
  */
@@ -11,7 +10,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const base = config as ExpoConfig;
   const variant = process.env.EXPO_PUBLIC_APP_VARIANT;
   if (variant === 'entrenador') {
-    return { ...base, name: 'FARRACH COACH' };
+    // Paquete propio desde la 1.6.0: así no choca con versiones anteriores firmadas con otra clave.
+    return {
+      ...base,
+      name: 'FARRACH COACH',
+      scheme: 'farrachcoach',
+      android: { ...base.android, package: 'com.farrachperformance.coach' },
+      ios: { ...base.ios, bundleIdentifier: 'com.farrachperformance.coach' },
+    };
   }
   if (variant === 'cliente') {
     return {
