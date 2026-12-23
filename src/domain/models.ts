@@ -83,6 +83,27 @@ export interface Payment {
   confirmedAt?: string;
   createdAt: string;
   notes: string;
+  /** Pago con tarjeta verificado con la pasarela (Tilopay). */
+  providerTx?: string;
+  authCode?: string;
+  cardBrand?: string;
+  cardLast4?: string;
+}
+
+/** Intento de pago con tarjeta por Tilopay (lo ve solo el administrador). */
+export interface CardOrder {
+  id: string;
+  enrollmentId: string;
+  orderNumber: string;
+  amountCRC: number;
+  status: 'pendiente' | 'aprobada' | 'rechazada';
+  txId?: string;
+  authCode: string;
+  cardBrand: string;
+  cardLast4: string;
+  message: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 /** Precios de sesiones, paquetes o planes. Los define el administrador; la app no inventa ninguno. */
@@ -277,6 +298,7 @@ export interface Database {
   preferences: Record<string, Preferences>;
   paymentInfo?: PaymentInfo;
   music?: MusicSettings;
+  cardOrders?: CardOrder[];
   /** Versión del catálogo de ejercicios ya incorporada (ver seed.ts). */
   catalogVersion?: number;
 }

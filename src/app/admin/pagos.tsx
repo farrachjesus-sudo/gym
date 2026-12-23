@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { Card, Chip, Header, Screen, Stat } from '../../components/ui';
+import { router } from 'expo-router';
+import { Button, Card, Chip, Header, Screen, Stat } from '../../components/ui';
 import { PaymentList } from '../../components/PaymentList';
 import { useDb } from '../../data/store';
 import type { PaymentStatus } from '../../domain/models';
@@ -28,8 +29,9 @@ export default function Pagos() {
       <Card style={{ marginTop: spacing.lg }}>
         <Text style={type.overline}>PASARELAS DE PAGO</Text>
         <Text style={[type.small, { marginTop: 6 }]}>
-          El cliente paga con tarjeta en la página segura de tu proveedor (el enlace se configura en Precios · Pagos). Cada pago se registra aquí y solo cuenta cuando lo confirmas. Más adelante se puede automatizar la confirmación con el aviso (webhook) del proveedor (ver docs/PAGOS.md).
+          Los pagos con tarjeta por Tilopay se verifican con Tilopay y aparecen aquí confirmados, con la transacción y la tarjeta. Los pagos por SINPE, efectivo o transferencia los registras y confirmas tú.
         </Text>
+        <Button small variant="outline" icon="card-outline" label="Ver transacciones con tarjeta" style={{ marginTop: spacing.sm }} onPress={() => router.push('/admin/tarjetas')} />
       </Card>
     </Screen>
   );

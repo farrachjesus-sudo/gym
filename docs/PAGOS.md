@@ -16,6 +16,43 @@ en tu panel, la solicitud muestra la misma **Referencia de pago**, así sabes de
 lo ves en tu banco, **registras y confirmas** el pago (método SINPE Móvil). Solo entonces la inscripción pasa
 a *pagada*. Para cambiar el número hay que cambiar `BRAND.sinpePhone` y volver a compilar las apps.
 
+## Pago con tarjeta por Tilopay (automático)
+
+El cliente toca **Pagar con tarjeta**, paga en la página segura de Tilopay y la inscripción queda **pagada sola**.
+En **Panel → Pagos con tarjeta** ves cada intento (aprobado, rechazado o pendiente) con el cliente, el monto, el
+número de transacción de Tilopay, la autorización y la tarjeta (marca y últimos 4 dígitos). El pago aprobado
+también aparece en **Pagos** y en la inscripción.
+
+**Cómo se protege:**
+- La app nunca ve la tarjeta: el pago ocurre en la página de Tilopay.
+- La función del servidor `supabase/functions/tilopay` **no confía** en lo que dice el teléfono ni el aviso: consulta
+  a Tilopay el estado real de la orden y compara **monto (₡2.500) y moneda (CRC)** antes de registrar el pago.
+- Una transacción no se puede reutilizar en otra inscripción, un aviso repetido no duplica el pago y hay un máximo
+  de 10 intentos por hora por inscripción.
+- Las credenciales de Tilopay viven solo en los *secrets* de la función, nunca en la app ni en GitHub.
+- Pruebas: `tests/tilopay/e2e.ts` (23 casos, con un Tilopay de prueba y la base local).
+
+### Activarlo (una sola vez)
+
+1. **Cuenta de Tilopay:** crea tu cuenta de comercio en <https://tilopay.com/start>. Empieza en **modo de prueba**.
+2. **Credenciales:** en el panel de Tilopay, **Integración con plataformas**, copia el **usuario de API**, la
+   **contraseña de API** y la **llave (key)**. No las envíes por chat.
+3. **Base de datos:** pega `supabase/actualizar_servidor.sql` en **SQL Editor** y pulsa **Run**.
+4. **Función del servidor:** en Supabase, **Edge Functions → Deploy a new function → Via Editor**:
+   - Nombre: `tilopay`.
+   - Borra el código de ejemplo y pega todo `supabase/functions/tilopay/index.ts`. Pulsa **Deploy**.
+   - En la función, **Details** (o **Settings**): desactiva **Verify JWT** / **Enforce JWT verification** y guarda.
+     Tilopay no envía token; la función se protege consultando a Tilopay.
+5. **Secrets:** en **Edge Functions → Secrets**, agrega:
+   - `TILOPAY_API_USER` = usuario de API
+   - `TILOPAY_API_PASSWORD` = contraseña de API
+   - `TILOPAY_KEY` = llave
+6. Listo: en la app de clientes aparece el botón **Pagar con tarjeta**. Haz un pago de prueba y revísalo en
+   **Panel → Pagos con tarjeta**. Cuando funcione, pide a Tilopay pasar a **producción** y cambia los tres secrets
+   por los de producción.
+
+Mientras la función no esté desplegada o le falten los secrets, el botón no aparece y el cliente paga por SINPE.
+
 ## Cobro con tarjeta (opcional)
 
 El cliente paga con tarjeta en la **página segura de tu proveedor de pagos**. La app nunca ve, recibe ni

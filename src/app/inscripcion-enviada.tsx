@@ -20,7 +20,7 @@ export default function Enviada() {
           Gracias por dar el primer paso. Paga la inscripción y tu entrenador confirmará tu acceso.
         </Text>
       </View>
-      <View style={{ marginTop: spacing.xl }}>{reference ? <CardPaymentCard reference={reference} name={name ? String(name) : undefined} /> : null}</View>
+      <View style={{ marginTop: spacing.xl }}>{reference ? <CardPaymentCard reference={reference} enrollmentId={id ? String(id) : undefined} name={name ? String(name) : undefined} /> : null}</View>
       <Card>
         <Text style={type.overline}>PRÓXIMOS PASOS</Text>
         {['Pago de la inscripción (₡2.500) por SINPE Móvil', 'Tu entrenador verifica el pago y confirma tu inscripción', 'Recibes tu código de acceso privado'].map((t, i) => (

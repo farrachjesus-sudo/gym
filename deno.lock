@@ -1,0 +1,48 @@
+{
+  "version": "5",
+  "specifiers": {
+    "npm:postgres@3.4.5": "3.4.5"
+  },
+  "npm": {
+    "postgres@3.4.5": {
+      "integrity": "sha512-cDWgoah1Gez9rN3H4165peY9qfpEo+SA61oQv65O3cRUE1pOEoJWwddwcqKE8XZYjbblOJlYDlLV4h67HrEVDg=="
+    }
+  },
+  "workspace": {
+    "packageJson": {
+      "dependencies": [
+        "npm:@expo/metro-runtime@~58.0.19",
+        "npm:@expo/vector-icons@^15.0.2",
+        "npm:@react-native-async-storage/async-storage@2.2.0",
+        "npm:@supabase/supabase-js@^2.120.1",
+        "npm:@types/node@^22.20.8",
+        "npm:@types/react@19.3",
+        "npm:eslint-config-expo@~58.0.4",
+        "npm:eslint@9",
+        "npm:expo-audio@~58.0.12",
+        "npm:expo-constants@~58.0.16",
+        "npm:expo-crypto@~58.0.9",
+        "npm:expo-document-picker@~58.0.5",
+        "npm:expo-file-system@~58.0.18",
+        "npm:expo-haptics@~58.0.8",
+        "npm:expo-keep-awake@~58.0.4",
+        "npm:expo-linear-gradient@~58.0.4",
+        "npm:expo-linking@~58.0.17",
+        "npm:expo-router@~58.1.1",
+        "npm:expo-status-bar@~58.0.6",
+        "npm:expo-video@~58.0.14",
+        "npm:expo@~58.1.4",
+        "npm:react-dom@19.3.0",
+        "npm:react-native-safe-area-context@~5.11.1",
+        "npm:react-native-screens@4.31",
+        "npm:react-native-svg@15.16.0",
+        "npm:react-native-url-polyfill@4",
+        "npm:react-native-web@~0.21.4",
+        "npm:react-native@0.88.2",
+        "npm:react@19.3.0",
+        "npm:tsx@^4.23.16",
+        "npm:typescript@~6.0.3"
+      ]
+    }
+  }
+}

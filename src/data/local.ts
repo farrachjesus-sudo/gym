@@ -353,6 +353,12 @@ export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void>
   mutate((d) => { d.paymentInfo = info; });
 }
 
+// ======================= PAGO CON TARJETA (TILOPAY) =======================
+export async function cardGatewayEnabled(): Promise<boolean> { return false; }
+export async function startCardPayment(_enrollmentId: string): Promise<string> {
+  return fail('El pago con tarjeta necesita el servidor en línea.');
+}
+
 // ======================= RANKING =======================
 export async function myMonthlyRank(actor: User, month: string): Promise<MyRank | null> {
   const u = requireUser(actor);

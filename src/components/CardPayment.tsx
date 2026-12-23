@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Button, Card, Field } from './ui';
+import { notify } from './feedback';
 import * as api from '../data/api';
 import type { PaymentInfo } from '../domain/models';
 import { ENROLLMENT_FEE_CRC, formatCRC } from '../domain/money';
@@ -50,10 +51,24 @@ const fmtPhone = (d: string) => (d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4)
  * también con tarjeta en la página segura del proveedor (la app nunca ve datos de tarjetas).
  * Pagar NO confirma la inscripción: el entrenador verifica el depósito y lo confirma en su panel.
  */
-export function CardPaymentCard({ reference }: { reference: string; name?: string }) {
+export function CardPaymentCard({ reference, enrollmentId }: { reference: string; enrollmentId?: string; name?: string }) {
   const info = usePaymentInfo();
+  const [gateway, setGateway] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    api.cardGatewayEnabled().then((v) => { if (alive) setGateway(v); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
   if (!info) return <Card><ActivityIndicator color={colors.gold} /></Card>;
   const url = info.cardPaymentUrl;
+  const payWithTilopay = async () => {
+    if (!enrollmentId) return;
+    setBusy(true);
+    try { await Linking.openURL(await api.startCardPayment(enrollmentId)); }
+    catch (e) { notify('Pago con tarjeta', api.errorMessage(e)); }
+    finally { setBusy(false); }
+  };
   return (
     <Card highlight>
       <Text style={type.overline}>PAGA TU INSCRIPCIÓN POR SINPE MÓVIL</Text>
@@ -68,7 +83,12 @@ export function CardPaymentCard({ reference }: { reference: string; name?: strin
           'Tu entrenador verifica el depósito y confirma tu inscripción.',
         ].map((t, i) => <Text key={t} style={type.body}>{i + 1}. {t}</Text>)}
       </View>
-      {url ? (
+      {gateway && enrollmentId ? (
+        <>
+          <Text style={[type.small, { marginTop: spacing.md }]}>¿Prefieres tarjeta? Pagas en la página segura de Tilopay; la app nunca ve los datos de tu tarjeta. El pago se confirma solo.</Text>
+          <Button icon="card-outline" label={busy ? 'Abriendo…' : 'Pagar con tarjeta'} loading={busy} disabled={busy} style={{ marginTop: spacing.sm }} onPress={payWithTilopay} />
+        </>
+      ) : url ? (
         <>
           <Text style={[type.small, { marginTop: spacing.md }]}>¿Prefieres tarjeta? Pagas en la página segura de {host(url)}; la app nunca ve los datos de tu tarjeta.</Text>
           <Button icon="card-outline" variant="outline" label="Pagar con tarjeta" style={{ marginTop: spacing.sm }} onPress={() => Linking.openURL(url)} />

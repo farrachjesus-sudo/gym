@@ -12,12 +12,12 @@ import { AppState } from 'react-native';
 import type { RealtimeChannel, User as AuthUser } from '@supabase/supabase-js';
 import { DEFAULT_MUSIC } from '../domain/models';
 import type {
-  AccountStatus, Ambience, Booking, BookingStatus, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
+  AccountStatus, Ambience, Booking, BookingStatus, CardOrder, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
   Measurement, Message, MusicSettings, Payment, PaymentInfo, Preferences, PriceItem, Routine, TimerPreset, TrainingSession, User, WorkoutLog,
 } from '../domain/models';
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
-import { supabase } from './backend';
+import { CARD_FUNCTION_URL, PUBLIC_KEY, supabase } from './backend';
 import { AppError, checkAudioPick, fail, type AudioPick, type MyRank, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
 import { EXERCISES, ROUTINE_TEMPLATES, TIMER_PRESETS } from './seed';
 import { getDb, initMemoryStore, mutate, replaceDb, resetCache } from './store';
@@ -82,6 +82,7 @@ const toPayment = (r: Row): Payment => ({
   amountCRC: r.amount_crc, method: r.method, reference: r.reference, paidAt: iso(r.paid_at), status: r.status,
   provider: r.provider, recordedBy: r.recorded_by ?? '', confirmedBy: opt(r.confirmed_by),
   confirmedAt: r.confirmed_at ? iso(r.confirmed_at) : undefined, createdAt: iso(r.created_at), notes: r.notes,
+  providerTx: opt(r.provider_tx), authCode: r.auth_code ?? '', cardBrand: r.card_brand ?? '', cardLast4: r.card_last4 ?? '',
 });
 const toPrice = (r: Row): PriceItem => ({ id: r.id, name: r.name, description: r.description, amountCRC: r.amount_crc, active: r.active });
 const toExercise = (r: Row): Exercise => ({
@@ -119,6 +120,11 @@ const toMeasurement = (r: Row): Measurement => ({
   waistCm: num(r.waist_cm), chestCm: num(r.chest_cm), armCm: num(r.arm_cm), thighCm: num(r.thigh_cm), notes: r.notes,
 });
 
+const toCardOrder = (r: Row): CardOrder => ({
+  id: r.id, enrollmentId: r.enrollment_id, orderNumber: r.order_number, amountCRC: r.amount_crc, status: r.status, txId: opt(r.tx_id),
+  authCode: r.auth_code ?? '', cardBrand: r.card_brand ?? '', cardLast4: r.card_last4 ?? '', message: r.message ?? '',
+  createdAt: iso(r.created_at), updatedAt: iso(r.updated_at),
+});
 const MUSIC_COL: Record<Ambience, string> = { preparacion: 'prep', entrenamiento: 'train', finalizacion: 'finish' };
 const toMusic = (r: Row): MusicSettings => ({
   enabled: r.enabled !== false,
@@ -131,9 +137,9 @@ const toMusic = (r: Row): MusicSettings => ({
 
 // ======================= SINCRONIZACIÓN =======================
 type Table = 'profiles' | 'enrollments' | 'payments' | 'prices' | 'exercises' | 'timer_presets' | 'routines' | 'posts'
-  | 'sessions' | 'bookings' | 'workout_logs' | 'measurements' | 'messages' | 'preferences' | 'music';
+  | 'sessions' | 'bookings' | 'workout_logs' | 'measurements' | 'messages' | 'preferences' | 'music' | 'card_orders';
 const ALL: Table[] = ['profiles', 'enrollments', 'payments', 'prices', 'exercises', 'timer_presets', 'routines', 'posts',
-  'sessions', 'bookings', 'workout_logs', 'measurements', 'messages', 'preferences', 'music'];
+  'sessions', 'bookings', 'workout_logs', 'measurements', 'messages', 'preferences', 'music', 'card_orders'];
 
 let me: User | null = null;
 let adminExists = false;
@@ -195,6 +201,12 @@ async function load(table: Table): Promise<Partial<Database>> {
         })),
       };
     }
+    case 'card_orders': {
+      if (me?.role !== 'admin') return {};
+      try {
+        return { cardOrders: (await fetchAll('card_orders')).map(toCardOrder).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) };
+      } catch { return { cardOrders: [] }; } // servidor sin la migración de Tilopay
+    }
     case 'music': {
       const rows = await fetchAll('music_settings');
       return { music: rows[0] ? toMusic(rows[0]) : DEFAULT_MUSIC };
@@ -222,7 +234,7 @@ const pending = new Set<Table>();
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 const TABLE_OF: Record<string, Table> = {
   profiles: 'profiles', enrollments: 'enrollments', payments: 'payments', sessions: 'sessions', bookings: 'bookings',
-  messages: 'messages', routines: 'routines', routine_assignments: 'routines', posts: 'posts', prices: 'prices', music_settings: 'music',
+  messages: 'messages', routines: 'routines', routine_assignments: 'routines', posts: 'posts', prices: 'prices', music_settings: 'music', card_orders: 'card_orders',
 };
 
 function schedule(t: Table) {
@@ -513,6 +525,27 @@ export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void>
   requireAdmin(actor);
   const info = checkedPaymentInfo(p);
   await q(db().from('payment_info').update({ card_payment_url: info.cardPaymentUrl, updated_at: now() }).eq('id', true));
+}
+
+// ======================= PAGO CON TARJETA (TILOPAY) =======================
+async function cardFn(path: string, init?: RequestInit) {
+  let r: Response;
+  try {
+    r = await fetch(`${CARD_FUNCTION_URL}/${path}`, { ...init, headers: { 'Content-Type': 'application/json', apikey: PUBLIC_KEY, ...(init?.headers ?? {}) } });
+  } catch { return fail('Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo.'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) fail(typeof j?.error === 'string' ? j.error : 'El pago con tarjeta no está disponible en este momento.');
+  return j;
+}
+/** ¿Está activado el pago con tarjeta por Tilopay en el servidor? */
+export async function cardGatewayEnabled(): Promise<boolean> {
+  try { return (await cardFn('status')).enabled === true; } catch { return false; }
+}
+/** Abre una orden de pago y devuelve la página segura de Tilopay. El pago lo confirma el servidor con Tilopay. */
+export async function startCardPayment(enrollmentId: string): Promise<string> {
+  const j = await cardFn('start', { method: 'POST', body: JSON.stringify({ enrollmentId }) });
+  if (!/^https:\/\//.test(String(j.url ?? ''))) fail('No se pudo abrir la página de pago.');
+  return String(j.url);
 }
 
 // ======================= RANKING =======================

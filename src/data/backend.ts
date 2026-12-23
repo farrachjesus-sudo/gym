@@ -17,6 +17,9 @@ const url = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? '').trim();
 const anonKey = (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '').trim();
 
 export const BACKEND_ENABLED = url.length > 0 && anonKey.length > 0;
+/** Dirección de la función del servidor que procesa el pago con tarjeta (Tilopay). */
+export const CARD_FUNCTION_URL = BACKEND_ENABLED ? `${url.replace(/\/$/, '')}/functions/v1/tilopay` : '';
+export const PUBLIC_KEY = anonKey;
 export const BACKEND_HOST = BACKEND_ENABLED ? url.replace(/^https?:\/\//, '').replace(/\/.*$/, '') : '';
 
 let client: SupabaseClient | null = null;
