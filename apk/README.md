@@ -32,7 +32,7 @@ Se regeneran con `python3 scripts/generate-qr.py`.
 
 ## Para todos los APK
 
-- **Requisitos:** Android 7.0 o superior, procesador de 64 bits (arm64, la gran mayoría de los teléfonos actuales).
+- **Requisitos:** Android 7.0 o superior, cualquier procesador (32 y 64 bits).
 - **Instalación:** descarga el archivo en el teléfono, ábrelo y permite "instalar apps de origen desconocido" si el sistema lo pide.
 - **Firma:** desde la 1.6.0 se firman con la clave propia de la marca (ver `docs/SEGURIDAD.md`). Si tenías instalada una versión anterior, desinstálala una vez antes de instalar la nueva.
   Para la tienda se genera un `.aab` firmado con EAS (ver `docs/PLAY_STORE.md`).
