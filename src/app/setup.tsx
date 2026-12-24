@@ -47,7 +47,6 @@ export default function Setup() {
       ) : null}
       <Field label="Nombre" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} />
       <Field label="Correo electrónico" value={f.email} onChangeText={(v) => setF({ ...f, email: v })} autoCapitalize="none" keyboardType="email-address" />
-      <Field label="Teléfono" value={f.phone} onChangeText={(v) => setF({ ...f, phone: v })} keyboardType="phone-pad" />
       <Field label="Contraseña" value={f.password} onChangeText={(v) => setF({ ...f, password: v })} secureTextEntry hint="Mínimo 10 caracteres, con letras y números." />
       <Field label="Confirmar contraseña" value={f.confirm} onChangeText={(v) => setF({ ...f, confirm: v })} secureTextEntry />
       <Button label="Crear administrador" loading={busy} onPress={submit} />
