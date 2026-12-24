@@ -17,7 +17,7 @@ import type {
 } from '../domain/models';
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
-import { CARD_FUNCTION_URL, PUBLIC_KEY, supabase } from './backend';
+import { CARD_FUNCTION_URL, PAYPAL_FUNCTION_URL, PUBLIC_KEY, supabase } from './backend';
 import { AppError, checkAudioPick, fail, type AudioPick, type MyRank, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
 import { EXERCISES, ROUTINE_TEMPLATES, TIMER_PRESETS } from './seed';
 import { getDb, initMemoryStore, mutate, replaceDb, resetCache } from './store';
@@ -35,6 +35,9 @@ function toAppError(e: ServerError): AppError {
     return new AppError('Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo.');
   }
   if (code === 'P0001' && msg) return new AppError(msg); // mensajes propios de las funciones del servidor (en español)
+  if (code === 'PGRST202' || code === 'PGRST205' || code === '42883') {
+    return new AppError('Tu servidor necesita la actualización: en Supabase → SQL Editor pega supabase/actualizar_servidor.sql y pulsa Run.');
+  }
   if (/Invalid login credentials/i.test(msg)) return new AppError('Correo o contraseña incorrectos.');
   if (/Email not confirmed/i.test(msg)) return new AppError('Confirma tu correo con el enlace que te enviamos y vuelve a intentarlo.');
   if (e?.status === 429 || /rate limit|too many/i.test(msg)) return new AppError('Demasiados intentos. Espera unos minutos y vuelve a intentarlo.');
@@ -121,7 +124,8 @@ const toMeasurement = (r: Row): Measurement => ({
 });
 
 const toCardOrder = (r: Row): CardOrder => ({
-  id: r.id, enrollmentId: r.enrollment_id, orderNumber: r.order_number, amountCRC: r.amount_crc, status: r.status, txId: opt(r.tx_id),
+  id: r.id, provider: r.provider === 'paypal' ? 'paypal' : 'tilopay', expectedAmount: r.expected_amount == null ? undefined : Number(r.expected_amount),
+  expectedCurrency: r.expected_currency ?? 'CRC', enrollmentId: r.enrollment_id, orderNumber: r.order_number, amountCRC: r.amount_crc, status: r.status, txId: opt(r.tx_id),
   authCode: r.auth_code ?? '', cardBrand: r.card_brand ?? '', cardLast4: r.card_last4 ?? '', message: r.message ?? '',
   createdAt: iso(r.created_at), updatedAt: iso(r.updated_at),
 });
@@ -528,10 +532,10 @@ export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void>
 }
 
 // ======================= PAGO CON TARJETA (TILOPAY) =======================
-async function cardFn(path: string, init?: RequestInit) {
+async function cardFn(path: string, init?: RequestInit, base = CARD_FUNCTION_URL) {
   let r: Response;
   try {
-    r = await fetch(`${CARD_FUNCTION_URL}/${path}`, { ...init, headers: { 'Content-Type': 'application/json', apikey: PUBLIC_KEY, ...(init?.headers ?? {}) } });
+    r = await fetch(`${base}/${path}`, { ...init, headers: { 'Content-Type': 'application/json', apikey: PUBLIC_KEY, ...(init?.headers ?? {}) } });
   } catch { return fail('Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo.'); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) fail(typeof j?.error === 'string' ? j.error : 'El pago con tarjeta no está disponible en este momento.');
@@ -545,6 +549,20 @@ export async function cardGatewayEnabled(): Promise<boolean> {
 export async function startCardPayment(enrollmentId: string): Promise<string> {
   const j = await cardFn('start', { method: 'POST', body: JSON.stringify({ enrollmentId }) });
   if (!/^https:\/\//.test(String(j.url ?? ''))) fail('No se pudo abrir la página de pago.');
+  return String(j.url);
+}
+
+/** PayPal: ¿activado en el servidor? Devuelve el monto en USD o null. */
+export async function paypalStatus(): Promise<{ amount: string; currency: string } | null> {
+  try {
+    const j = await cardFn('status', undefined, PAYPAL_FUNCTION_URL);
+    return j.enabled === true ? { amount: String(j.amount), currency: String(j.currency) } : null;
+  } catch { return null; }
+}
+/** Crea la orden en PayPal y devuelve el enlace para pagar. El cobro lo confirma el servidor con PayPal. */
+export async function startPaypalPayment(enrollmentId: string): Promise<string> {
+  const j = await cardFn('start', { method: 'POST', body: JSON.stringify({ enrollmentId }) }, PAYPAL_FUNCTION_URL);
+  if (!/^https:\/\//.test(String(j.url ?? ''))) fail('No se pudo abrir PayPal.');
   return String(j.url);
 }
 

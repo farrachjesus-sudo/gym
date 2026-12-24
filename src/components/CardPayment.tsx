@@ -55,9 +55,11 @@ export function CardPaymentCard({ reference, enrollmentId }: { reference: string
   const info = usePaymentInfo();
   const [gateway, setGateway] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pp, setPp] = useState<{ amount: string; currency: string } | null>(null);
   useEffect(() => {
     let alive = true;
     api.cardGatewayEnabled().then((v) => { if (alive) setGateway(v); }).catch(() => {});
+    api.paypalStatus().then((v) => { if (alive) setPp(v); }).catch(() => {});
     return () => { alive = false; };
   }, []);
   if (!info) return <Card><ActivityIndicator color={colors.gold} /></Card>;
@@ -67,6 +69,13 @@ export function CardPaymentCard({ reference, enrollmentId }: { reference: string
     setBusy(true);
     try { await Linking.openURL(await api.startCardPayment(enrollmentId)); }
     catch (e) { notify('Pago con tarjeta', api.errorMessage(e)); }
+    finally { setBusy(false); }
+  };
+  const payWithPaypal = async () => {
+    if (!enrollmentId) return;
+    setBusy(true);
+    try { await Linking.openURL(await api.startPaypalPayment(enrollmentId)); }
+    catch (e) { notify('PayPal', api.errorMessage(e)); }
     finally { setBusy(false); }
   };
   return (
@@ -83,6 +92,12 @@ export function CardPaymentCard({ reference, enrollmentId }: { reference: string
           'Tu entrenador verifica el depósito y confirma tu inscripción.',
         ].map((t, i) => <Text key={t} style={type.body}>{i + 1}. {t}</Text>)}
       </View>
+      {pp && enrollmentId ? (
+        <>
+          <Text style={[type.small, { marginTop: spacing.md }]}>¿Tienes PayPal? Pagas {pp.amount} {pp.currency} en PayPal (PayPal no acepta colones). El pago se confirma solo.</Text>
+          <Button icon="logo-paypal" variant="outline" label={busy ? 'Abriendo…' : `Pagar con PayPal · ${pp.amount} ${pp.currency}`} loading={busy} disabled={busy} style={{ marginTop: spacing.sm }} onPress={payWithPaypal} />
+        </>
+      ) : null}
       {gateway && enrollmentId ? (
         <>
           <Text style={[type.small, { marginTop: spacing.md }]}>¿Prefieres tarjeta? Pagas en la página segura de Tilopay; la app nunca ve los datos de tu tarjeta. El pago se confirma solo.</Text>

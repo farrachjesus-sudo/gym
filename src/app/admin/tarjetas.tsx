@@ -21,9 +21,9 @@ export default function Tarjetas() {
   const approved = orders.filter((o) => o.status === 'aprobada');
   return (
     <Screen>
-      <Header overline="TILOPAY" title="Pagos con tarjeta" />
+      <Header overline="TILOPAY · PAYPAL" title="Pagos en línea" />
       <View style={{ flexDirection: 'row', gap: spacing.md, marginBottom: spacing.md }}>
-        <Stat label="Cobrado con tarjeta" value={formatCRC(approved.reduce((a, o) => a + o.amountCRC, 0))} icon="card-outline" />
+        <Stat label="Inscripciones cobradas" value={formatCRC(approved.reduce((a, o) => a + o.amountCRC, 0))} icon="card-outline" />
         <Stat label="Aprobadas" value={approved.length} icon="checkmark-circle-outline" />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.md }}>
@@ -40,17 +40,20 @@ export default function Tarjetas() {
               <View style={{ flex: 1 }}>
                 <Text style={type.subtitle}>{e?.fullName ?? 'Cliente'}</Text>
                 {e ? <Text style={type.small}>{e.email} · {e.phone}</Text> : null}
-                <Text style={{ color: colors.gold, fontSize: 20, fontWeight: '800', marginTop: 4 }}>{formatCRC(o.amountCRC)}</Text>
+                <Text style={{ color: colors.gold, fontSize: 20, fontWeight: '800', marginTop: 4 }}>
+                  {o.expectedCurrency && o.expectedCurrency !== 'CRC' ? `${o.expectedAmount?.toFixed(2)} ${o.expectedCurrency}` : formatCRC(o.amountCRC)}
+                </Text>
+                <Text style={[type.small, { color: colors.gold }]}>{o.provider === 'paypal' ? 'PayPal' : 'Tarjeta · Tilopay'}</Text>
                 <Text style={type.small}>{fmtDateTime(o.updatedAt || o.createdAt)} · Orden {o.orderNumber}</Text>
-                {o.txId ? <Text style={type.small}>Transacción Tilopay {o.txId}{o.authCode ? ` · Autorización ${o.authCode}` : ''}</Text> : null}
-                {o.cardLast4 || o.cardBrand ? <Text style={type.small}>💳 {o.cardBrand || 'Tarjeta'}{o.cardLast4 ? ` •••• ${o.cardLast4}` : ''}</Text> : null}
+                {o.txId ? <Text style={type.small}>Transacción {o.provider === 'paypal' ? 'PayPal' : 'Tilopay'} {o.txId}{o.authCode ? ` · Autorización ${o.authCode}` : ''}</Text> : null}
+                {o.provider !== 'paypal' && (o.cardLast4 || o.cardBrand) ? <Text style={type.small}>💳 {o.cardBrand || 'Tarjeta'}{o.cardLast4 ? ` •••• ${o.cardLast4}` : ''}</Text> : null}
                 {o.message && o.status !== 'aprobada' ? <Text style={[type.small, { color: colors.gold }]}>{o.message}</Text> : null}
               </View>
               <Badge label={LABEL[o.status]} tone={TONE[o.status]} />
             </View>
           </Card>
         );
-      }) : api.MODE === 'remote' ? <Empty icon="card-outline" title="Sin pagos con tarjeta todavía" text="Cuando un cliente pague con tarjeta, aparecerá aquí con su transacción." /> : null}
+      }) : api.MODE === 'remote' ? <Empty icon="card-outline" title="Sin pagos en línea todavía" text="Cuando un cliente pague con tarjeta o PayPal, aparecerá aquí con su transacción." /> : null}
     </Screen>
   );
 }

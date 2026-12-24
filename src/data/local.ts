@@ -355,6 +355,10 @@ export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void>
 
 // ======================= PAGO CON TARJETA (TILOPAY) =======================
 export async function cardGatewayEnabled(): Promise<boolean> { return false; }
+export async function paypalStatus(): Promise<{ amount: string; currency: string } | null> { return null; }
+export async function startPaypalPayment(_enrollmentId: string): Promise<string> {
+  return fail('El pago con PayPal necesita el servidor en línea.');
+}
 export async function startCardPayment(_enrollmentId: string): Promise<string> {
   return fail('El pago con tarjeta necesita el servidor en línea.');
 }

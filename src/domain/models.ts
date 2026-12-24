@@ -62,7 +62,7 @@ export interface Enrollment {
 }
 
 export type PaymentConcept = 'inscripcion' | 'sesion' | 'paquete' | 'plan' | 'otro';
-export type PaymentMethod = 'efectivo' | 'sinpe_movil' | 'transferencia' | 'tarjeta' | 'otro';
+export type PaymentMethod = 'efectivo' | 'sinpe_movil' | 'transferencia' | 'tarjeta' | 'paypal' | 'otro';
 export type PaymentStatus = 'registrado' | 'confirmado' | 'anulado';
 
 export interface Payment {
@@ -93,6 +93,10 @@ export interface Payment {
 /** Intento de pago con tarjeta por Tilopay (lo ve solo el administrador). */
 export interface CardOrder {
   id: string;
+  /** tilopay = tarjeta · paypal = PayPal */
+  provider: 'tilopay' | 'paypal';
+  expectedAmount?: number;
+  expectedCurrency?: string;
   enrollmentId: string;
   orderNumber: string;
   amountCRC: number;

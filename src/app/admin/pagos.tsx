@@ -31,7 +31,7 @@ export default function Pagos() {
         <Text style={[type.small, { marginTop: 6 }]}>
           Los pagos con tarjeta por Tilopay se verifican con Tilopay y aparecen aquí confirmados, con la transacción y la tarjeta. Los pagos por SINPE, efectivo o transferencia los registras y confirmas tú.
         </Text>
-        <Button small variant="outline" icon="card-outline" label="Ver transacciones con tarjeta" style={{ marginTop: spacing.sm }} onPress={() => router.push('/admin/tarjetas')} />
+        <Button small variant="outline" icon="card-outline" label="Ver pagos con tarjeta y PayPal" style={{ marginTop: spacing.sm }} onPress={() => router.push('/admin/tarjetas')} />
       </Card>
     </Screen>
   );

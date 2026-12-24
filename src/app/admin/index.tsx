@@ -16,7 +16,7 @@ const MENU: { label: string; icon: IconName; href: string }[] = [
   { label: 'Clientes', icon: 'people-outline', href: '/admin/clientes' },
   { label: 'Ranking del mes', icon: 'trophy-outline', href: '/admin/ranking' },
   { label: 'Pagos', icon: 'cash-outline', href: '/admin/pagos' },
-  { label: 'Pagos con tarjeta', icon: 'card-outline', href: '/admin/tarjetas' },
+  { label: 'Pagos en línea', icon: 'card-outline', href: '/admin/tarjetas' },
   { label: 'Sesiones y reservas', icon: 'calendar-outline', href: '/admin/sesiones' },
   { label: 'Rutinas', icon: 'list-outline', href: '/admin/rutinas' },
   { label: 'Ejercicios', icon: 'barbell-outline', href: '/admin/ejercicios' },

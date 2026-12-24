@@ -23,6 +23,7 @@ export function PaymentList({ payments, showPayer = false }: { payments: Payment
               <Text style={{ color: p.status === 'anulado' ? colors.textDim : colors.gold, fontSize: 20, fontWeight: '800', textDecorationLine: p.status === 'anulado' ? 'line-through' : 'none' }}>{formatCRC(p.amountCRC)}</Text>
               <Text style={type.body}>{CONCEPT_LABEL[p.concept]}{showPayer ? ` · ${p.payerName}` : ''}</Text>
               <Text style={type.small}>{fmtDate(p.paidAt)} · {METHOD_LABEL[p.method]}{p.reference ? ` · Ref. ${p.reference}` : ''}</Text>
+              {p.provider === 'paypal' ? <Text style={[type.small, { color: colors.gold }]}>PayPal · Cobro {p.providerTx}</Text> : null}
               {p.provider === 'tilopay' ? (
                 <Text style={[type.small, { color: colors.gold }]}>
                   💳 {p.cardBrand || 'Tarjeta'}{p.cardLast4 ? ` •••• ${p.cardLast4}` : ''} · Transacción {p.providerTx}{p.authCode ? ` · Autorización ${p.authCode}` : ''}

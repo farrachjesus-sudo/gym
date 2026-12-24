@@ -16,6 +16,27 @@ en tu panel, la solicitud muestra la misma **Referencia de pago**, así sabes de
 lo ves en tu banco, **registras y confirmas** el pago (método SINPE Móvil). Solo entonces la inscripción pasa
 a *pagada*. Para cambiar el número hay que cambiar `BRAND.sinpePhone` y volver a compilar las apps.
 
+## Pago con PayPal (automático, 5 USD)
+
+PayPal no acepta colones, así que la inscripción por PayPal cuesta **5.00 USD** (secret `PAYPAL_AMOUNT_USD`).
+El cliente toca **Pagar con PayPal**, aprueba en PayPal y vuelve: en ese momento la función del servidor
+`supabase/functions/paypal` **cobra la orden con la API de PayPal** y solo si PayPal responde *COMPLETED* por
+5.00 USD y con nuestro número de orden, registra el pago (método PayPal, se acredita la inscripción de ₡2.500 y la
+nota dice "5.00 USD"). Lo ves en **Panel → Pagos en línea** y en **Pagos**. Pruebas: `tests/paypal/e2e.ts` (16 casos).
+
+### Activarlo (una sola vez)
+
+1. **Cuenta PayPal Business** a tu nombre: <https://www.paypal.com/cr/business>.
+2. **Credenciales de API:** entra a <https://developer.paypal.com/dashboard/applications> con tu cuenta, crea una
+   app (tipo *Merchant*) y copia el **Client ID** y el **Secret**. Empieza en **Sandbox** (pruebas). No los envíes por chat.
+3. **Base de datos:** pega `supabase/actualizar_servidor.sql` en **SQL Editor** y pulsa **Run**.
+4. **Función del servidor:** **Edge Functions → Deploy a new function → Via Editor**, nombre `paypal`, pega todo
+   `supabase/functions/paypal/index.ts`, **Deploy**, y desactiva **Verify JWT**.
+5. **Secrets** (Edge Functions → Secrets): `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` y `PAYPAL_ENV` = `sandbox`.
+   Cuando funcione, cambia a las credenciales **Live** y `PAYPAL_ENV` = `live`.
+
+Mientras no esté activado, el botón de PayPal no aparece.
+
 ## Pago con tarjeta por Tilopay (automático)
 
 El cliente toca **Pagar con tarjeta**, paga en la página segura de Tilopay y la inscripción queda **pagada sola**.
