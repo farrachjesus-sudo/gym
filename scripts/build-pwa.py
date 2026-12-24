@@ -1,0 +1,48 @@
+"""
+Convierte la exportación web (npx expo export --platform web) en una app web INSTALABLE (PWA) para iPhone:
+ícono en la pantalla de inicio, pantalla completa sin barra del navegador y nombre de la app.
+Uso: python3 scripts/build-pwa.py <carpeta_exportada> <ruta_base, p. ej. /gym>
+"""
+import json, os, shutil, sys
+from PIL import Image
+
+out, base = sys.argv[1], sys.argv[2].rstrip('/')
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+logo = Image.open(os.path.join(root, 'assets', 'images', 'logo-farrach-original.jpg')).convert('RGB')
+icon = Image.open(os.path.join(root, 'assets', 'icon.png')).convert('RGBA')
+
+# iPhone: ícono cuadrado (iOS redondea las esquinas solo). Se usa el logo con su fondo oscuro.
+logo.crop((44, 44, 980, 980)).resize((180, 180), Image.LANCZOS).save(os.path.join(out, 'apple-touch-icon.png'))
+for n in (192, 512):
+    icon.resize((n, n), Image.LANCZOS).save(os.path.join(out, f'icon-{n}.png'))
+logo.crop((44, 44, 980, 980)).resize((512, 512), Image.LANCZOS).save(os.path.join(out, 'icon-maskable-512.png'))
+
+manifest = {
+    'name': 'FARRACH PERFORMANCE', 'short_name': 'FARRACH', 'lang': 'es-CR',
+    'description': 'Entrenamiento personal boutique: boxeo técnico, fuerza y preparación física.',
+    'start_url': f'{base}/', 'scope': f'{base}/', 'display': 'standalone', 'orientation': 'portrait',
+    'background_color': '#080808', 'theme_color': '#080808',
+    'icons': [
+        {'src': f'{base}/icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
+        {'src': f'{base}/icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
+        {'src': f'{base}/icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+    ],
+}
+json.dump(manifest, open(os.path.join(out, 'manifest.webmanifest'), 'w'), ensure_ascii=False, indent=2)
+
+head = f'''<link rel="manifest" href="{base}/manifest.webmanifest"/>
+<link rel="apple-touch-icon" href="{base}/apple-touch-icon.png"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="FARRACH"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+<meta name="theme-color" content="#080808"/>
+<meta name="referrer" content="no-referrer"/>
+'''
+p = os.path.join(out, 'index.html'); html = open(p, encoding='utf-8').read()
+if 'manifest.webmanifest' not in html:
+    html = html.replace('</head>', head + '</head>', 1)
+open(p, 'w', encoding='utf-8').write(html)
+shutil.copy(p, os.path.join(out, '404.html'))      # GitHub Pages: las rutas internas abren la app
+open(os.path.join(out, '.nojekyll'), 'w').close()  # GitHub Pages: publica también la carpeta _expo
+print('PWA lista en', out)

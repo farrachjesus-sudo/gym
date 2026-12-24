@@ -19,6 +19,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ios: { ...base.ios, bundleIdentifier: 'com.farrachperformance.coach' },
     };
   }
+  // Versión web publicada en GitHub Pages (farrachjesus-sudo.github.io/gym): necesita la ruta base.
+  const baseUrl = process.env.EXPO_BASE_URL;
+  if (baseUrl) base.experiments = { ...base.experiments, baseUrl };
   if (variant === 'cliente') {
     return {
       ...base,

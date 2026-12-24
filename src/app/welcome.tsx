@@ -4,6 +4,7 @@ import { Redirect, router } from 'expo-router';
 import { VARIANT } from '../data/variant';
 import { MODE } from '../data/api';
 import { FeedbackCard } from '../components/Feedback';
+import { InstallHint } from '../components/InstallHint';
 import { Hero, Logo, Tagline, Wordmark } from '../components/brand';
 import { Button, Card, GoldRule, Screen } from '../components/ui';
 import { BRAND, colors, spacing, type } from '../theme';
@@ -25,6 +26,8 @@ export default function Welcome() {
         <Wordmark />
         <Tagline />
       </View>
+
+      <InstallHint />
 
       <Hero slot="hero" height={240} overline="ENTRENAMIENTO PERSONAL BOUTIQUE" title="Más fuerte. Más ágil. Más capaz."
         subtitle="Usamos los fundamentos del boxeo y las ciencias del ejercicio para desarrollar tu mejor versión física." />

@@ -12,6 +12,7 @@ Son **dos apps**, desde el mismo código:
 |---|---|---|
 | **FARRACH COACH** | El entrenador: panel, clientes, rutinas, pagos, sesiones y mensajes | [![Descargar FARRACH COACH](https://img.shields.io/badge/DESCARGAR-FARRACH%20COACH-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-coach.apk) |
 | **FARRACH PERFORMANCE** | Los clientes: inscripción, entrenamiento, reservas, progreso y mensajes | [![Descargar FARRACH PERFORMANCE](https://img.shields.io/badge/DESCARGAR-FARRACH%20PERFORMANCE-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-performance-cliente.apk) |
+| **FARRACH PERFORMANCE en iPhone** | Los clientes con iPhone: se abre en Safari y se agrega a la pantalla de inicio | https://farrachjesus-sudo.github.io/gym/ |
 
 1. Abre este enlace **desde tu teléfono Android** y toca el botón de descarga.
 2. Abre el archivo descargado.
@@ -93,3 +94,15 @@ npx eas-cli@latest build --platform android --profile cliente-play
 
 Los dos APK publicados en `apk/` (1.5.3) están conectados **en línea** al servidor Supabase del proyecto
 (`eas.json`). Antes de usarlos hay que ejecutar las migraciones (ver [docs/BACKEND.md](docs/BACKEND.md)).
+
+
+## App web para iPhone
+
+`https://farrachjesus-sudo.github.io/gym/` es la app de clientes para iPhone (y cualquier navegador). En Safari:
+**Compartir → Agregar a inicio**, y queda con el ícono de FARRACH, a pantalla completa. Usa el mismo servidor.
+Se publica en la rama `gh-pages` (GitHub Pages) así:
+
+```bash
+EXPO_BASE_URL=/gym EXPO_PUBLIC_APP_VARIANT=cliente EXPO_PUBLIC_SUPABASE_URL=… EXPO_PUBLIC_SUPABASE_ANON_KEY=… npx expo export --platform web --output-dir dist-web
+python3 scripts/build-pwa.py dist-web /gym
+```
