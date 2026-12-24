@@ -328,6 +328,55 @@ test('grupos reducidos: nunca más de 6 plazas, incluso con reservas simultánea
   assert.equal((await clients[0].c.rpc('book_session', { p_session_id: pid })).error, null);
 });
 
+test('registro propio: la cuenta queda pendiente y se activa sola al pagarse la inscripción', async () => {
+  const email = mail('registro');
+  await admin.from('exercises').upsert({ id: 'pi-bulgara', name: 'Sentadilla búlgara', area: 'fuerza', category: 'Piernas', level: 'intermedio', equipment: 'Mancuernas', muscles: 'Cuádriceps', instructions: ['a'], safety: ['b'] });
+  // Sin nombre completo o sin consentimiento: rechazado.
+  assert.ok((await client().auth.signUp({ email: mail('reg-x'), password: PW, options: { data: { self_signup: '1', full_name: 'Ana', consent: '1' } } })).error);
+  assert.ok((await client().auth.signUp({ email: mail('reg-y'), password: PW, options: { data: { self_signup: '1', full_name: 'Ana Rojas' } } })).error);
+  const c = client();
+  const r = await c.auth.signUp({ email, password: PW, options: { data: { self_signup: '1', full_name: 'Ana   Rojas Mora', consent: '1' } } });
+  assert.equal(r.error, null);
+  const me = (await c.from('profiles').select('role, status, name').eq('email', email).single()).data;
+  assert.deepEqual(me, { role: 'client', status: 'pending', name: 'Ana Rojas Mora' });
+  // Pendiente: ve su inscripción, pero NADA más y no puede escribir.
+  const enr = (await c.from('enrollments').select('id, status, fee_crc, user_id').single()).data!;
+  assert.equal(enr.status, 'solicitada'); assert.equal(enr.fee_crc, 2500);
+  assert.equal((await c.from('exercises').select('id')).data!.length, 0);
+  assert.equal((await c.from('sessions').select('id')).data!.length, 0);
+  await expectError(c.from('workout_logs').insert({ client_id: r.data.user!.id, title: 'x', entries: [] }));
+  await expectError(c.rpc('monthly_podium', { p_month: '2026-12' }));
+  // No puede activarse a sí mismo ni marcar su inscripción como pagada.
+  await c.from('profiles').update({ status: 'active' }).eq('email', email);
+  await c.from('enrollments').update({ status: 'pagada' }).eq('id', enr.id);
+  assert.equal((await admin.from('profiles').select('status').eq('email', email).single()).data!.status, 'pending');
+  // El entrenador ve la inscripción, registra y confirma el SINPE: la cuenta se activa sola.
+  const { data: payId } = await admin.rpc('record_payment', {
+    p: { enrollmentId: enr.id, payerName: 'Ana', concept: 'inscripcion', amountCRC: 2500, method: 'sinpe_movil', reference: 'SINPE 123', paidAt: new Date().toISOString(), notes: '' },
+  });
+  assert.equal((await admin.rpc('confirm_payment', { p_id: payId })).error, null);
+  assert.equal((await admin.from('profiles').select('status').eq('email', email).single()).data!.status, 'active');
+  assert.equal((await admin.from('enrollments').select('status').eq('id', enr.id).single()).data!.status, 'confirmada');
+  assert.equal((await c.from('payments').select('amount_crc')).data!.length, 1);
+  assert.ok((await c.from('exercises').select('id')).data!.length > 0);
+  // Mismo correo otra vez: rechazado.
+  assert.ok((await client().auth.signUp({ email, password: PW, options: { data: { self_signup: '1', full_name: 'Otra Persona', consent: '1' } } })).error);
+});
+
+test('podio del mes: lo ven los clientes activos con nombre e inicial', async () => {
+  const start = new Date(Date.now() + 2 * 3600e3);
+  const month = new Date(start.getTime() - 6 * 3600e3).toISOString().slice(0, 7);
+  const a = await newClient(admin, 'podio-a');
+  const sets = (n: number) => [{ exerciseId: 'pi-bulgara', sets: Array.from({ length: n }, () => ({ reps: 10, loadKg: 10 })) }];
+  assert.equal((await a.c.from('workout_logs').insert({ client_id: a.id, title: 'x', entries: sets(20) })).error, null);
+  const podium = (await a.c.rpc('monthly_podium', { p_month: month })).data!;
+  assert.ok(podium.length >= 1 && podium.length <= 6);
+  assert.equal(podium[0].place, 1);
+  assert.ok(podium.some((r: { name: string }) => r.name === 'Cliente P.'), JSON.stringify(podium));
+  assert.ok(podium.every((r: { name: string }) => !/@/.test(r.name)));
+  await expectError(client().rpc('monthly_podium', { p_month: month }));
+});
+
 test('restablecer contraseña con código del entrenador', async () => {
   const c = await newClient(admin, 'reset');
   const { data: code } = await admin.rpc('create_reset_code', { p_client_id: c.id });

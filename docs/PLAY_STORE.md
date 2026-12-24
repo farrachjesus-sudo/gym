@@ -6,7 +6,7 @@
   (*FARRACH PERFORMANCE*, paquete `com.farrachperformance.cliente`). La **app del entrenador**
   (*FARRACH COACH*, paquete `com.farrachperformance.coach`) es solo para ti: se instala con su APK y no hace
   falta publicarla.
-- `app.json`: `version` 1.8.0, `versionCode` 15,
+- `app.json`: `version` 1.9.0, `versionCode` 16,
   tema oscuro, íconos adaptativos (`npm run icons`), splash negro, sin permiso de micrófono y sin copias
   de seguridad automáticas. Se bloquean los permisos que la app no usa (almacenamiento, superposición,
   servicio en primer plano, micrófono) y la música se detiene al salir de la app.

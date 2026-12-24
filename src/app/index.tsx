@@ -12,6 +12,7 @@ export default function Index() {
   if (!hasAdmin() && VARIANT !== 'cliente') return <Redirect href="/setup" />;
   if (!user) return <Redirect href={VARIANT === 'entrenador' ? '/login' : '/welcome'} />;
   if (user.role === 'admin') return <Redirect href="/admin" />;
+  if (user.status === 'pending') return <Redirect href="/completar-pago" />;
   if (user.mustChangePassword) return <Redirect href="/cambiar-clave" />;
   return <Redirect href="/inicio" />;
 }

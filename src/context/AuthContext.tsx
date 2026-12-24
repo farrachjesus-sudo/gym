@@ -13,6 +13,7 @@ interface AuthValue {
   user: User | null;
   prefs: Preferences;
   signIn: (email: string, password: string) => Promise<User>;
+  register: (f: api.RegisterInput) => Promise<User>;
   signOut: () => Promise<void>;
   setUser: (u: User | null) => void;
   updatePrefs: (p: Partial<Preferences>) => Promise<void>;
@@ -55,7 +56,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const user = useMemo(() => {
     const u = db.users.find((x) => x.id === userId) ?? null;
     if (u && !roleAllowed(u.role)) return null;
-    return u && u.role === 'client' && u.status !== 'active' ? null : u;
+    // Pendiente de pago: inicia sesión, pero solo ve la pantalla para pagar la inscripción. Suspendido: fuera.
+    return u && u.role === 'client' && u.status === 'suspended' ? null : u;
   }, [db.users, userId]);
   const revoked = userId != null && user == null && db.users.some((x) => x.id === userId && roleAllowed(x.role));
   useEffect(() => { if (revoked) api.logout(); }, [revoked]);
@@ -77,6 +79,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUserId(u.id);
     return u;
   }, []);
+  const register = useCallback(async (f: api.RegisterInput) => {
+    const u = await api.registerAccount(f);
+    setUserId(u.id);
+    return u;
+  }, []);
   const signOut = useCallback(async () => {
     AudioEngine.stopAll();
     await api.logout();
@@ -85,8 +92,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const setUser = useCallback((u: User | null) => setUserId(u?.id ?? null), []);
   const updatePrefs = useCallback(async (p: Partial<Preferences>) => { if (user) await api.setPreferences(user, p); }, [user]);
 
-  const value = useMemo(() => ({ ready, startError, retry, user, prefs, signIn, signOut, setUser, updatePrefs }),
-    [ready, startError, retry, user, prefs, signIn, signOut, setUser, updatePrefs]);
+  const value = useMemo(() => ({ ready, startError, retry, user, prefs, signIn, register, signOut, setUser, updatePrefs }),
+    [ready, startError, retry, user, prefs, signIn, register, signOut, setUser, updatePrefs]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

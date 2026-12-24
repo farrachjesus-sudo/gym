@@ -7,6 +7,7 @@ import { useMe } from '../../context/AuthContext';
 import * as api from '../../data/api';
 import { useDb } from '../../data/store';
 import { MyRankCard } from '../../components/MyRankCard';
+import { Podium } from '../../components/Podium';
 import { colors, spacing, type } from '../../theme';
 import { fmtDate } from '../../utils/dates';
 
@@ -52,6 +53,7 @@ export default function Progreso() {
     <Screen>
       <Text style={type.overline}>MI PROGRESO</Text>
       <Text style={[type.title, { marginBottom: spacing.lg }]}>Rendimiento</Text>
+      <Podium />
       <MyRankCard />
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
         <Stat label="Entrenos" value={logs.length} icon="checkmark-done-outline" />

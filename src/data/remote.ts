@@ -18,7 +18,7 @@ import type {
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
 import { CARD_FUNCTION_URL, PAYPAL_FUNCTION_URL, PUBLIC_KEY, supabase } from './backend';
-import { AppError, checkAudioPick, fail, type AudioPick, type MyRank, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
+import { AppError, checkAudioPick, fail, type AudioPick, type MyRank, type PodiumRow, type RegisterInput, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
 import { EXERCISES, ROUTINE_TEMPLATES, TIMER_PRESETS } from './seed';
 import { getDb, initMemoryStore, mutate, replaceDb, resetCache } from './store';
 
@@ -337,6 +337,23 @@ async function signUp(email: string, password: string, data: Record<string, stri
     fail('Cuenta creada. Confirma tu correo con el enlace que te enviamos y luego ingresa.');
   }
   return enter(res.data.user!);
+}
+
+/** Registro propio: nombre completo, correo y contraseña. La cuenta queda PENDIENTE hasta que se paga la inscripción. */
+export async function registerAccount(f: RegisterInput): Promise<User> {
+  const fullName = sanitize(f.fullName, 120).replace(/\s+/g, ' ');
+  if (fullName.length < 3 || !fullName.includes(' ')) fail('Escribe tu nombre completo (nombre y apellido).');
+  if (!Rules.isEmail(f.email)) fail('Correo no válido.');
+  const pwErr = Rules.passwordProblems(f.password);
+  if (pwErr) fail(pwErr);
+  if (!f.consent) fail('Acepta la política de privacidad para crear tu cuenta.');
+  return signUp(f.email, f.password, { self_signup: '1', full_name: fullName, consent: '1' });
+}
+
+/** Podio del mes: los 3 primeros (nombre e inicial del apellido y lo logrado). Solo clientes activos y el admin. */
+export async function monthlyPodium(month: string): Promise<PodiumRow[]> {
+  const rows = await rpc<Row[]>('monthly_podium', { p_month: month });
+  return (rows ?? []).map((r) => ({ place: r.place, name: r.name, points: r.points, attendances: r.attendances, workoutDays: r.workout_days, sets: r.sets }));
 }
 
 export async function setupAdmin(input: SetupInput): Promise<User> {

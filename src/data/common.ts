@@ -47,6 +47,11 @@ export function checkAudioPick(p: AudioPick): string {
 /** Lugar del cliente en el ranking del mes (solo sus propios datos). */
 export interface MyRank { place: number; points: number; participants: number; attendances: number; workoutDays: number; sets: number; measurementDays: number }
 
+/** Registro propio de un cliente: queda pendiente hasta pagar la inscripción. */
+export interface RegisterInput { fullName: string; email: string; password: string; consent: boolean }
+
+export interface PodiumRow { place: number; name: string; points: number; attendances: number; workoutDays: number; sets: number }
+
 export type SecretKind = 'temp_password' | 'activation_code' | 'reset_code';
 export interface IssuedSecret { secret: string; secretKind: SecretKind }
 

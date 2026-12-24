@@ -36,9 +36,9 @@ export default function Welcome() {
         “{BRAND.motto}”
       </Text>
 
-      <Button label="Comenzar mi inscripción" icon="arrow-forward" onPress={() => router.push('/inscripcion')} />
+      <Button label="Crear mi cuenta" icon="person-add-outline" onPress={() => router.push(MODE === 'remote' ? '/registro' : '/inscripcion')} />
       <Text style={[type.small, { textAlign: 'center', marginTop: 8 }]}>Inscripción {formatCRC(ENROLLMENT_FEE_CRC)} CRC</Text>
-      <Button label="Ya soy cliente · Ingresar" variant="outline" style={{ marginTop: spacing.md }} onPress={() => router.push('/login')} />
+      <Button label="Ya tengo cuenta · Ingresar" variant="outline" style={{ marginTop: spacing.md }} onPress={() => router.push('/login')} />
       {MODE === 'remote' ? (
         <Button label="Tengo un código · Activar mi cuenta" variant="ghost" style={{ marginTop: spacing.sm }} onPress={() => router.push('/activar')} />
       ) : null}

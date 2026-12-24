@@ -3,7 +3,7 @@
     "name": "FARRACH PERFORMANCE",
     "slug": "farrach-performance",
     "scheme": "farrach",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -20,7 +20,7 @@
     },
     "android": {
       "package": "com.farrachperformance.app",
-      "versionCode": 15,
+      "versionCode": 16,
       "adaptiveIcon": {
         "backgroundColor": "#00000000",
         "foregroundImage": "./assets/android-icon-foreground.png",

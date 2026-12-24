@@ -74,3 +74,15 @@ protege tu teléfono con bloqueo de pantalla.
 
 Si cambiamos esta política, publicaremos la nueva versión en esta página con su fecha de vigencia y lo
 avisaremos dentro de la aplicación.
+
+
+## Podio del mes
+
+Los clientes activos ven el podio del mes (los 3 primeros lugares). Solo se muestra el **nombre y la inicial del
+apellido** (por ejemplo, «Ana R.») y los números de esfuerzo (puntos, asistencias, días entrenados y series). Nunca
+el correo, el teléfono, las medidas ni la información de salud.
+
+## Registro propio
+
+Al crear su cuenta, el cliente da su nombre completo y su correo, y acepta esta política. La cuenta queda pendiente
+y no ve nada hasta que su inscripción se paga y se confirma.

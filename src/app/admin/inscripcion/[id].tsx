@@ -40,6 +40,8 @@ export default function InscripcionDetalle() {
     if (!(await confirm('Inscripción gratuita', `${e.fullName} quedará inscrito SIN pagar los ${formatCRC(e.feeCRC)}, como cortesía. Se generará su código de activación.`, 'Dar gratis'))) return;
     try {
       await api.grantFreeEnrollment(me, e.id, 'Cortesía del entrenador');
+      // Cuenta creada por el propio cliente: el servidor la activa sola; no hace falta código.
+      if (e.userId) { notify('Inscripción gratuita', `${e.fullName} ya puede entrar con su correo y su contraseña.`); return; }
       const r = await api.confirmEnrollment(me, e.id);
       setCredentials({ secret: r.secret, kind: r.secretKind, code: r.code });
     } catch (err) { notify('No se pudo dar la inscripción gratuita', api.errorMessage(err)); }
@@ -96,7 +98,8 @@ export default function InscripcionDetalle() {
         {e.status === 'solicitada' ? <Button label="Aceptar · pendiente de pago" onPress={() => attempt(() => api.setEnrollmentStatus(me, e.id, 'pendiente_pago'))} /> : null}
         {(e.status === 'solicitada' || e.status === 'pendiente_pago') ? <Button variant="outline" icon="cash-outline" label={showPay ? 'Ocultar' : 'Registrar pago'} onPress={() => setShowPay(!showPay)} /> : null}
         {(e.status === 'solicitada' || e.status === 'pendiente_pago') ? <Button variant="outline" icon="gift-outline" label="Inscripción gratuita (cortesía)" onPress={free} /> : null}
-        {e.status === 'pagada' ? <Button icon="person-add-outline" label="Confirmar y activar cuenta" onPress={activate} /> : null}
+        {e.status === 'pagada' && !e.userId ? <Button icon="person-add-outline" label="Confirmar y activar cuenta" onPress={activate} /> : null}
+        {e.userId && e.status !== 'confirmada' ? <Text style={[type.small, { color: colors.gold }]}>Este cliente creó su cuenta en la app: se activa sola en cuanto confirmes su pago (o le des la cortesía).</Text> : null}
         {e.status === 'confirmada' ? <Button variant="outline" icon="share-outline" label="Emitir confirmación" onPress={share} /> : null}
         {api.MODE === 'remote' && e.status === 'confirmada' && !e.userId && e.email ? <Button variant="ghost" icon="key-outline" label="Nuevo código de activación" onPress={newCode} /> : null}
         {e.status === 'confirmada' && e.userId ? <Button variant="ghost" label="Ver ficha del cliente" onPress={() => router.push(`/admin/cliente/${e.userId}`)} /> : null}

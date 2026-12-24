@@ -11,6 +11,7 @@ import { AREA_LABEL } from '../../domain/models';
 import { colors, radius, spacing, type } from '../../theme';
 import { fmtDateTime, greeting } from '../../utils/dates';
 import { useNow } from '../../hooks/useNow';
+import { Podium } from '../../components/Podium';
 
 const SHORTCUTS: { label: string; icon: IconName; href: string }[] = [
   { label: 'Mis rutinas', icon: 'list-outline', href: '/rutinas' },
@@ -64,6 +65,8 @@ export default function Inicio() {
         <Stat label="Entrenos" value={logs.filter((l) => l.completed).length} icon="checkmark-done-outline" />
         <Stat label="Rutinas" value={routines.length} icon="list-outline" />
       </View>
+
+      <View style={{ marginTop: spacing.md }}><Podium /></View>
 
       <SectionTitle overline="EXPLORA" title="Tu entrenamiento" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>

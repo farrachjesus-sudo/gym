@@ -9,6 +9,7 @@ export function RequireRole({ role, children }: { role: Role | 'any'; children: 
   const { user } = useAuth();
   if (!user) return <Redirect href={VARIANT === 'entrenador' ? '/login' : '/welcome'} />;
   if (role !== 'any' && user.role !== role) return <Redirect href="/" />;
+  if (user.role === 'client' && user.status === 'pending') return <Redirect href="/completar-pago" />;
   if (user.role === 'client' && user.mustChangePassword) return <Redirect href="/cambiar-clave" />;
   return <>{children}</>;
 }

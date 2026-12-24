@@ -19,8 +19,8 @@ import type {
 import { hashPassword, toHex, verifyPassword } from '../domain/crypto';
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
-import { monthlyRanking } from '../domain/ranking';
-import { canSeeMessage, checkAudioPick, fail, type AudioPick, type MyRank, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
+import { monthlyRanking, shortName } from '../domain/ranking';
+import { canSeeMessage, checkAudioPick, fail, type AudioPick, type MyRank, type PodiumRow, type RegisterInput, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
 import { EXERCISES } from './seed';
 import { getDb, initStore, mutate, wipeStore } from './store';
 
@@ -361,6 +361,16 @@ export async function startPaypalPayment(_enrollmentId: string): Promise<string>
 }
 export async function startCardPayment(_enrollmentId: string): Promise<string> {
   return fail('El pago con tarjeta necesita el servidor en línea.');
+}
+
+// ======================= REGISTRO PROPIO Y PODIO =======================
+export async function registerAccount(_f: RegisterInput): Promise<User> {
+  return fail('Crear tu cuenta necesita el servidor en línea.');
+}
+export async function monthlyPodium(month: string): Promise<PodiumRow[]> {
+  const d = getDb();
+  const rows = monthlyRanking({ month, clients: d.users.filter((x) => x.role === 'client' && x.status === 'active'), sessions: d.sessions, bookings: d.bookings, logs: d.workoutLogs, measurements: d.measurements });
+  return rows.filter((r) => r.points > 0 && r.place <= 3).map((r) => ({ place: r.place, name: shortName(r.name), points: r.points, attendances: r.attendances, workoutDays: r.workoutDays, sets: r.sets }));
 }
 
 // ======================= RANKING =======================
