@@ -27,8 +27,10 @@ En `apk/qr/` (enlaces fijos: siguen funcionando con cada actualización):
 - `clientes-compartir.png`: imagen para redes sociales o WhatsApp con el QR de la app de clientes.
 - `admin-coach.png`: QR de FARRACH COACH, solo para el entrenador.
 - `qr-clientes.png` y `qr-admin.png`: los códigos solos.
+- `clientes-iphone-cartel.png`, `clientes-iphone-compartir.png` y `qr-clientes-iphone.png`: la app de clientes para iPhone
+  (https://farrachjesus-sudo.github.io/gym/, se abre en Safari y se agrega a la pantalla de inicio).
 
-Se regeneran con `python3 scripts/generate-qr.py`.
+Se regeneran con `python3 scripts/generate-qr.py` y `python3 scripts/generate-qr-iphone.py`.
 
 ## Para todos los APK
 
