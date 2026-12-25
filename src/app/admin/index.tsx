@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { PendingPayments } from '../../components/PendingPayments';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Logo } from '../../components/brand';
@@ -55,6 +56,8 @@ export default function AdminHome() {
         <Stat label="Clientes activos" value={active} icon="people-outline" />
         <Stat label="Ingresos del mes" value={formatCRC(monthIncome)} icon="cash-outline" />
       </View>
+
+      <PendingPayments />
 
       {(pendingEnroll || paidToConfirm || toConfirm || unread) ? (
         <Card highlight>

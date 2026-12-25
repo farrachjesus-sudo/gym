@@ -31,7 +31,7 @@ export default function Setup() {
   return (
     <Screen>
       <View style={{ alignItems: 'center', gap: spacing.md, marginVertical: spacing.xl }}>
-        <Logo size={72} />
+        <Logo size={140} />
         <Wordmark compact />
       </View>
       <Text style={type.overline}>CONFIGURACIÓN INICIAL</Text>

@@ -29,7 +29,7 @@ export default function Activar() {
     <Screen>
       <Header title="" />
       <View style={{ alignItems: 'center', gap: spacing.md, marginBottom: spacing.xl }}>
-        <Logo size={64} />
+        <Logo size={132} />
         <Wordmark compact />
       </View>
       <Text style={type.overline}>BIENVENIDO</Text>

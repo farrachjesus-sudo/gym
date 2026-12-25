@@ -25,7 +25,7 @@ export default function Inscripcion() {
       <Screen>
         <Header title="" back />
         <View style={{ alignItems: 'center', marginBottom: spacing.lg }}>
-          <Logo size={56} />
+          <Logo size={96} />
           <Text style={[type.overline, { marginTop: spacing.md }]}>FARRACH PERFORMANCE</Text>
           <Text style={[type.display, { textAlign: 'center', marginTop: 6 }]}>COMIENZA TU{'\n'}ENTRENAMIENTO</Text>
         </View>

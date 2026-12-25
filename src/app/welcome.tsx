@@ -5,6 +5,7 @@ import { VARIANT } from '../data/variant';
 import { MODE } from '../data/api';
 import { FeedbackCard } from '../components/Feedback';
 import { InstallHint } from '../components/InstallHint';
+import { SinpeBadge } from '../components/SinpeBadge';
 import { Hero, Logo, Tagline, Wordmark } from '../components/brand';
 import { Button, Card, GoldRule, Screen } from '../components/ui';
 import { BRAND, colors, spacing, type } from '../theme';
@@ -22,7 +23,7 @@ export default function Welcome() {
   return (
     <Screen>
       <View style={{ alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.xl, gap: spacing.md }}>
-        <Logo size={84} />
+        <Logo size={170} />
         <Wordmark />
         <Tagline />
       </View>
@@ -38,6 +39,7 @@ export default function Welcome() {
 
       <Button label="Crear mi cuenta" icon="person-add-outline" onPress={() => router.push(MODE === 'remote' ? '/registro' : '/inscripcion')} />
       <Text style={[type.small, { textAlign: 'center', marginTop: 8 }]}>Inscripción {formatCRC(ENROLLMENT_FEE_CRC)} CRC</Text>
+      <SinpeBadge compact />
       <Button label="Ya tengo cuenta · Ingresar" variant="outline" style={{ marginTop: spacing.md }} onPress={() => router.push('/login')} />
       {MODE === 'remote' ? (
         <Button label="Tengo un código · Activar mi cuenta" variant="ghost" style={{ marginTop: spacing.sm }} onPress={() => router.push('/activar')} />

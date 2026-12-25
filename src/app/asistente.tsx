@@ -1,0 +1,170 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import * as Clipboard from 'expo-clipboard';
+import { Ionicons } from '@expo/vector-icons';
+import { Logo } from '../components/brand';
+import { Button, Header } from '../components/ui';
+import { METHOD_LABEL } from '../components/PaymentForm';
+import { SinpeBadge, sinpeInternational } from '../components/SinpeBadge';
+import { useAuth } from '../context/AuthContext';
+import * as api from '../data/api';
+import { useDb } from '../data/store';
+import { ENROLLMENT_FEE_CRC, formatCRC } from '../domain/money';
+import { enrollmentReference } from '../domain/rules';
+import { BRAND, colors, radius, spacing, type } from '../theme';
+import { fmtDate } from '../utils/dates';
+
+type Msg = { from: 'bot' | 'me'; text: string; code?: string; sinpe?: boolean; enter?: boolean };
+type Topic = 'estado' | 'pagar' | 'sinpe' | 'codigo' | 'entrenador';
+const QUICK: { t: Topic; label: string }[] = [
+  { t: 'estado', label: '¿Ya recibieron mi pago?' },
+  { t: 'codigo', label: 'Mi código de acceso' },
+  { t: 'pagar', label: '¿Cómo pago?' },
+  { t: 'sinpe', label: 'Número SINPE' },
+  { t: 'entrenador', label: 'Hablar con mi entrenador' },
+];
+
+/** Entiende preguntas escritas con palabras clave sencillas (sin enviar nada a terceros). */
+function topicOf(text: string): Topic | null {
+  const s = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/codigo|acceso|contrasena|entrar|ingresar/.test(s)) return 'codigo';
+  if (/sinpe|numero|telefono/.test(s)) return 'sinpe';
+  if (/recib|confirm|ya pag|estado|llego/.test(s)) return 'estado';
+  if (/pag|precio|cuanto|cuesta|inscrip|tarjeta|paypal/.test(s)) return 'pagar';
+  if (/entrenador|coach|ayuda|hablar|whatsapp|humano/.test(s)) return 'entrenador';
+  return null;
+}
+
+/**
+ * Asistente de FARRACH PERFORMANCE. Le dice al cliente si su pago ya se recibió (según el servidor: nunca lo
+ * decide el teléfono) y, cuando la inscripción está confirmada, le da su código de acceso.
+ */
+export default function Asistente() {
+  const { user } = useAuth();
+  const db = useDb();
+  const { pago } = useLocalSearchParams<{ pago?: string }>();
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [text, setText] = useState('');
+  const [log, setLog] = useState<Msg[]>([]);
+  const [checking, setChecking] = useState(false);
+
+  const enrollment = useMemo(() => db.enrollments.find((e) => e.userId === user?.id) ?? null, [db.enrollments, user?.id]);
+  const paid = useMemo(() => db.payments.filter((p) => p.status === 'confirmado' && (p.enrollmentId === enrollment?.id || p.clientId === user?.id))
+    .sort((a, b) => b.paidAt.localeCompare(a.paidAt)), [db.payments, enrollment?.id, user?.id]);
+  const confirmed = user?.status === 'active' && (!enrollment || enrollment.status === 'confirmada');
+  const first = (user?.name ?? '').split(' ')[0];
+
+  const reply = (t: Topic): Msg[] => {
+    const ref = enrollment ? enrollmentReference(enrollment.id) : '';
+    switch (t) {
+      case 'estado':
+        if (confirmed) {
+          const p = paid[0];
+          const how = enrollment?.free ? 'Tu inscripción es una cortesía de tu entrenador.'
+            : p ? `Recibí tu pago de ${formatCRC(p.amountCRC)} por ${METHOD_LABEL[p.method]} el ${fmtDate(p.paidAt)}.` : 'Tu pago está confirmado.';
+          return [{ from: 'bot', text: `✅ ¡Listo, ${first}! ${how} Tu inscripción quedó confirmada.` }, ...reply('codigo')];
+        }
+        return [{ from: 'bot', text: `Todavía no veo tu pago confirmado. Cuando pagues ${formatCRC(ENROLLMENT_FEE_CRC)} por SINPE Móvil, tu entrenador lo confirma y te aviso aquí mismo.${ref ? ` Escribe ${ref} en la descripción del SINPE.` : ''}`, sinpe: true }];
+      case 'codigo':
+        if (confirmed) {
+          const code = enrollment?.confirmationCode;
+          return [{ from: 'bot', text: code ? 'Este es tu código de acceso. Guárdalo: es el comprobante de tu inscripción. Para entrar usa tu correo y tu contraseña.'
+            : 'Tu cuenta ya está activa. Entra con tu correo y tu contraseña.', code, enter: true }];
+        }
+        return [{ from: 'bot', text: 'Tu código de acceso te llega aquí en cuanto se confirme tu pago. Si ya pagaste, toca «¿Ya recibieron mi pago?» en un momento.' }];
+      case 'pagar':
+        return [{ from: 'bot', text: `La inscripción cuesta ${formatCRC(ENROLLMENT_FEE_CRC)}. Abre la app de tu banco → SINPE Móvil → paga al ${sinpeInternational()}${ref ? ` y escribe ${ref} en la descripción` : ''}.`, sinpe: true }];
+      case 'sinpe':
+        return [{ from: 'bot', text: `El SINPE Móvil de FARRACH PERFORMANCE es ${sinpeInternational()}. Toca la tarjeta para copiarlo.`, sinpe: true }];
+      case 'entrenador':
+        return [{ from: 'bot', text: confirmed ? 'Puedes escribirle en «Mi entrenador» dentro de la app, o por WhatsApp.' : 'Puedes escribirle por WhatsApp. Te responde personalmente.' }];
+    }
+  };
+
+  // El saludo y el estado del pago se calculan siempre con los datos del servidor: si el pago se confirma
+  // mientras el chat está abierto, el aviso con el código aparece solo.
+  const intro: Msg[] = user ? [
+    { from: 'bot', text: `¡Hola, ${first}! Soy el asistente de FARRACH PERFORMANCE. Te aviso cuando recibimos tu pago y te doy tu código de acceso.` },
+    ...(confirmed && pago ? [{ from: 'bot' as const, text: '🔔 ¡Acabo de recibir la confirmación de tu pago!' }] : []),
+    ...reply('estado'),
+  ] : [];
+  useEffect(() => {
+    if (confirmed) return;
+    const t = setInterval(() => { api.refresh().catch(() => {}); }, 15000);
+    return () => clearInterval(t);
+  }, [confirmed]);
+  useEffect(() => { setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 60); }, [log.length]);
+
+  if (!user) return <Redirect href="/welcome" />;
+  if (user.role !== 'client') return <Redirect href="/" />;
+
+  const ask = async (t: Topic, label: string) => {
+    setLog((l) => [...l, { from: 'me', text: label }]);
+    if (t === 'estado' && !confirmed) { setChecking(true); try { await api.refresh(); } catch { /* sin red */ } finally { setChecking(false); } }
+    if (t === 'entrenador') {
+      setLog((l) => [...l, ...reply('entrenador')]);
+      if (!confirmed) Linking.openURL(`https://wa.me/${BRAND.feedbackPhoneE164.replace('+', '')}`);
+      else router.push('/entrenador');
+      return;
+    }
+    setLog((l) => [...l, ...reply(t)]);
+  };
+  const send = () => {
+    const q = text.trim();
+    if (!q) return;
+    setText('');
+    const t = topicOf(q);
+    if (t) ask(t, q);
+    else setLog((l) => [...l, { from: 'me', text: q }, { from: 'bot', text: 'Puedo ayudarte con tu pago, tu código de acceso y el número SINPE. Elige una opción de abajo o escríbele a tu entrenador.' }]);
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.black }}>
+      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.lg }}>
+        <Header overline="ASISTENTE" title="FARRACH" />
+      </View>
+      <ScrollView ref={scroll} contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}>
+        {[...intro, ...log].map((m, i) => m.from === 'bot' ? (
+          <View key={i} style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-end', maxWidth: '92%' }}>
+            <Logo size={32} />
+            <View style={{ flex: 1, backgroundColor: colors.graphite, borderRadius: radius.lg, borderBottomLeftRadius: 4, padding: spacing.md, borderWidth: 1, borderColor: colors.border }}>
+              <Text style={[type.body, { lineHeight: 22 }]}>{m.text}</Text>
+              {m.code ? (
+                <Pressable accessibilityRole="button" onPress={() => Clipboard.setStringAsync(m.code!)}
+                  style={{ marginTop: spacing.sm, borderWidth: 1.5, borderColor: colors.gold, borderRadius: radius.md, padding: spacing.md, alignItems: 'center', backgroundColor: colors.goldSoft }}>
+                  <Text style={{ color: colors.gold, fontSize: 11, fontWeight: '800', letterSpacing: 2 }}>TU CÓDIGO DE ACCESO</Text>
+                  <Text selectable style={{ color: colors.white, fontSize: 24, fontWeight: '900', letterSpacing: 2, marginTop: 4 }}>{m.code}</Text>
+                  <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>Toca para copiar</Text>
+                </Pressable>
+              ) : null}
+              {m.sinpe ? <SinpeBadge compact /> : null}
+              {m.enter ? <Button small icon="arrow-forward" label="Entrar a mi entrenamiento" style={{ marginTop: spacing.sm }} onPress={() => router.replace('/inicio')} /> : null}
+            </View>
+          </View>
+        ) : (
+          <View key={i} style={{ alignSelf: 'flex-end', maxWidth: '80%', backgroundColor: colors.gold, borderRadius: radius.lg, borderBottomRightRadius: 4, padding: spacing.md }}>
+            <Text style={{ color: colors.black, fontWeight: '700' }}>{m.text}</Text>
+          </View>
+        ))}
+        {checking ? <Text style={[type.small, { marginLeft: 40 }]}>Revisando tu pago…</Text> : null}
+      </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
+        {QUICK.filter((q) => !(confirmed && q.t === 'pagar')).map((q) => (
+          <Pressable key={q.t} onPress={() => ask(q.t, q.label)} accessibilityRole="button"
+            style={{ borderWidth: 1, borderColor: colors.gold, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
+            <Text style={{ color: colors.gold, fontWeight: '700', fontSize: 13 }}>{q.label}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+      <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.md, borderTopWidth: 1, borderColor: colors.border }}>
+        <TextInput value={text} onChangeText={setText} onSubmitEditing={send} placeholder="Escribe tu pregunta…" placeholderTextColor={colors.textDim}
+          style={{ flex: 1, color: colors.white, backgroundColor: colors.graphite, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10, fontSize: 15 }} />
+        <Pressable onPress={send} accessibilityRole="button" accessibilityLabel="Enviar"
+          style={{ backgroundColor: colors.gold, borderRadius: radius.md, paddingHorizontal: 14, justifyContent: 'center' }}>
+          <Ionicons name="send" size={18} color={colors.black} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}

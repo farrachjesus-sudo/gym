@@ -511,7 +511,7 @@ export async function recordPayment(actor: User, p: PaymentInput): Promise<Payme
 export async function confirmPayment(actor: User, paymentId: string): Promise<void> {
   requireAdmin(actor);
   await rpc('confirm_payment', { p_id: paymentId });
-  await refresh(['payments', 'enrollments']);
+  await refresh(['payments', 'enrollments', 'profiles']); // la cuenta del cliente puede activarse al confirmar
 }
 export async function voidPayment(actor: User, paymentId: string): Promise<void> {
   requireAdmin(actor);

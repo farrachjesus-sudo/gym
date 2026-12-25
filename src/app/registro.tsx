@@ -34,7 +34,7 @@ export default function Registro() {
     <Screen>
       <Header overline={`INSCRIPCIÓN · ${formatCRC(ENROLLMENT_FEE_CRC)}`} title="Crea tu cuenta" />
       <View style={{ alignItems: 'center', gap: spacing.sm, marginBottom: spacing.lg }}>
-        <Logo size={64} />
+        <Logo size={132} />
         <Wordmark compact />
       </View>
       <Field label="Nombre completo" value={f.fullName} onChangeText={(v) => set('fullName', v)} autoComplete="name" textContentType="name" placeholder="Nombre y apellido" />

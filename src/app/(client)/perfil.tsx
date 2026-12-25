@@ -20,7 +20,7 @@ export default function Perfil() {
   return (
     <Screen>
       <View style={{ alignItems: 'center', marginVertical: spacing.lg, gap: 8 }}>
-        <Logo size={60} />
+        <Logo size={84} />
         <Text style={type.title}>{me.name}</Text>
         <Text style={type.small}>{me.email} · {me.phone}</Text>
         <Badge label="Cuenta activa" tone="success" />
@@ -40,6 +40,7 @@ export default function Perfil() {
       <SectionTitle title="Cuenta" />
       <ListRow icon="chatbubbles-outline" title="Mi entrenador" subtitle="Mensajes y comunicación" onPress={() => router.push('/entrenador')} />
       <ListRow icon="play-circle-outline" title="Video tutorial" subtitle="Cómo usar la app, paso a paso." onPress={() => router.push('/tutorial')} />
+        <ListRow icon="chatbubble-ellipses-outline" title="Asistente" subtitle="Tu pago y tu código de acceso" onPress={() => router.push('/asistente')} />
       <ListRow icon="lock-closed-outline" title="Cambiar contraseña" onPress={() => router.push('/cambiar-clave')} />
       <ListRow icon="shield-checkmark-outline" title="Política de privacidad" subtitle="Tus datos solo los ve tu entrenador." onPress={() => Linking.openURL(PRIVACY_URL)} />
       <ListRow icon="trash-outline" title="Eliminar mi cuenta" subtitle="Borra tu perfil y tus datos" onPress={() => router.push('/eliminar-cuenta')} />

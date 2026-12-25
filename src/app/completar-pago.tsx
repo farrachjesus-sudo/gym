@@ -26,7 +26,9 @@ export default function CompletarPago() {
     return () => { sub.remove(); clearInterval(t); };
   }, []);
   if (!user) return <Redirect href="/welcome" />;
-  if (user.role !== 'client' || user.status === 'active') return <Redirect href="/" />;
+  if (user.role !== 'client') return <Redirect href="/" />;
+  // Pago confirmado: el asistente le avisa y le da su código de acceso.
+  if (user.status === 'active') return <Redirect href={{ pathname: '/asistente', params: { pago: '1' } }} />;
   const check = async () => { setChecking(true); try { await api.refresh(); } finally { setChecking(false); } };
   const first = user.name.split(' ')[0];
   return (
@@ -50,6 +52,7 @@ export default function CompletarPago() {
         </Text>
         <Button label="Ya pagué · revisar" icon="refresh" variant="outline" loading={checking} disabled={checking} style={{ marginTop: spacing.md }} onPress={check} />
       </Card>
+      <Button label="Hablar con el asistente" icon="chatbubble-ellipses-outline" variant="outline" onPress={() => router.push('/asistente')} />
       <Button label="Cerrar sesión" variant="ghost" onPress={async () => { await signOut(); router.replace('/welcome'); }} />
     </Screen>
   );

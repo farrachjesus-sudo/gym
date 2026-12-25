@@ -33,7 +33,7 @@ export default function Login() {
     <Screen>
       <Header title="" back={VARIANT !== 'entrenador'} />
       <View style={{ alignItems: 'center', gap: spacing.md, marginBottom: spacing.xxl }}>
-        <Logo size={72} />
+        <Logo size={140} />
         <Wordmark compact />
       </View>
       <Text style={[type.title, { marginBottom: spacing.lg }]}>{VARIANT === 'entrenador' ? 'Panel del entrenador' : 'Ingresar'}</Text>

@@ -1,7 +1,7 @@
 import React from 'react';
-import { ImageBackground, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import { Image, ImageBackground, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Defs, G, Line, LinearGradient as SvgGrad, Path, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Defs, Line, LinearGradient as SvgGrad, Path, Stop, Text as SvgText } from 'react-native-svg';
 import { BRAND, colors, spacing, type } from '../theme';
 import { PHOTOS, type PhotoSlot } from '../theme/photos';
 
@@ -9,30 +9,15 @@ import { PHOTOS, type PhotoSlot } from '../theme/photos';
 /** IDs únicos por instancia: en web varias pantallas apiladas comparten documento. */
 const useSvgId = (p: string) => `${p}${React.useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
+/** Logo oficial de FARRACH PERFORMANCE (el mismo del ícono de la app), redondo con borde dorado. */
+const LOGO = require('../../assets/icon.png');
 export function Logo({ size = 72 }: { size?: number }) {
-  const g = useSvgId('g');
-  return (
-    <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel="Logotipo FARRACH PERFORMANCE">
-      <Defs>
-        <SvgGrad id={g} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#E4CB98" />
-          <Stop offset="0.5" stopColor={colors.gold} />
-          <Stop offset="1" stopColor="#8E7344" />
-        </SvgGrad>
-      </Defs>
-      <Circle cx="50" cy="50" r="46" stroke={`url(#${g})`} strokeWidth="2.5" fill="none" />
-      <Circle cx="50" cy="50" r="40" stroke={colors.goldLine} strokeWidth="1" fill="none" />
-      <Path d="M30 30 L70 30 L66 38 L40 38 L40 47 L60 47 L56 55 L40 55 L40 72 L30 72 Z" fill={`url(#${g})`} />
-      <Path d="M52 59 L64 59 C72 59 74 64 74 67 C74 71 71 75 64 75 L58 75 L58 80 L52 80 Z M58 64 L58 70 L63 70 C66 70 67 69 67 67 C67 65 66 64 63 64 Z" fill={colors.white} />
-      <G>
-        <Line x1="18" y1="50" x2="24" y2="50" stroke={colors.gold} strokeWidth="1.5" />
-        <Line x1="76" y1="50" x2="82" y2="50" stroke={colors.gold} strokeWidth="1.5" />
-      </G>
-    </Svg>
-  );
+  return <Image source={LOGO} style={{ width: size, height: size, borderRadius: size / 2 }} accessibilityLabel="Logotipo FARRACH PERFORMANCE" resizeMode="contain" />;
 }
 
-export function Wordmark({ compact = false }: { compact?: boolean }) {
+/** El nombre ya va dentro del logo: el wordmark solo se muestra si se pide explícitamente. */
+export function Wordmark({ compact = false, show = false }: { compact?: boolean; show?: boolean }) {
+  if (!show) return null;
   return (
     <View style={{ alignItems: 'center' }}>
       <Text style={[styles.word, compact && { fontSize: 18, letterSpacing: 4 }]}>FARRACH</Text>

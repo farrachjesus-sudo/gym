@@ -3,10 +3,11 @@ import { ActivityIndicator, Linking, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Button, Card, Field } from './ui';
 import { notify } from './feedback';
+import { SinpeBadge, sinpeInternational } from './SinpeBadge';
 import * as api from '../data/api';
 import type { PaymentInfo } from '../domain/models';
 import { ENROLLMENT_FEE_CRC, formatCRC } from '../domain/money';
-import { BRAND, colors, spacing, type } from '../theme';
+import { colors, spacing, type } from '../theme';
 
 const EMPTY: PaymentInfo = { cardPaymentUrl: '' };
 
@@ -42,9 +43,6 @@ function CopyLine({ label, value, copy, big }: { label: string; value: string; c
     </View>
   );
 }
-
-/** "71922679" → "7192-2679". */
-const fmtPhone = (d: string) => (d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4)}` : d);
 
 /**
  * Cómo pagar la inscripción: SINPE Móvil al número de la marca y, si el entrenador configuró un enlace,
@@ -82,12 +80,12 @@ export function CardPaymentCard({ reference, enrollmentId }: { reference: string
     <Card highlight>
       <Text style={type.overline}>PAGA TU INSCRIPCIÓN POR SINPE MÓVIL</Text>
       <CopyLine label="Monto" value={formatCRC(ENROLLMENT_FEE_CRC)} copy={String(ENROLLMENT_FEE_CRC)} big />
-      <CopyLine label="Número SINPE Móvil" value={fmtPhone(BRAND.sinpePhone)} copy={BRAND.sinpePhone} big />
+      <SinpeBadge />
       <CopyLine label="Descripción del pago (escríbela tal cual)" value={reference} copy={reference} />
       <View style={{ marginTop: spacing.md, gap: 4 }}>
         {[
           'Abre la app de tu banco y entra en SINPE Móvil.',
-          `Paga ${formatCRC(ENROLLMENT_FEE_CRC)} al número ${fmtPhone(BRAND.sinpePhone)}.`,
+          `Paga ${formatCRC(ENROLLMENT_FEE_CRC)} al SINPE Móvil ${sinpeInternational()}.`,
           `En la descripción escribe ${reference}.`,
           'Tu entrenador verifica el depósito y confirma tu inscripción.',
         ].map((t, i) => <Text key={t} style={type.body}>{i + 1}. {t}</Text>)}
@@ -126,7 +124,7 @@ export function CardPaymentSettings({ onSave }: { onSave: (p: PaymentInfo) => Pr
     <Card>
       <Text style={type.overline}>COBRO: SINPE MÓVIL Y TARJETA</Text>
       <Text style={[type.small, { marginTop: 4, marginBottom: spacing.md }]}>
-        Al enviar su solicitud, el cliente ve tu SINPE Móvil {fmtPhone(BRAND.sinpePhone)}, el monto y su referencia. Si además pegas aquí un enlace de pago con tarjeta de tu proveedor, verá también «Pagar con tarjeta». Tú sigues confirmando cada pago.
+        Al enviar su solicitud, el cliente ve tu SINPE Móvil {sinpeInternational()}, el monto y su referencia. Si además pegas aquí un enlace de pago con tarjeta de tu proveedor, verá también «Pagar con tarjeta». Tú sigues confirmando cada pago.
       </Text>
       <Field label="Enlace de pago (https://…)" autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://…"
         value={f.cardPaymentUrl} onChangeText={(v) => setDraft({ cardPaymentUrl: v })} />
