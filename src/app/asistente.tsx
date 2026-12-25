@@ -16,8 +16,9 @@ import { colors, radius, spacing, type } from '../theme';
 import { fmtDate } from '../utils/dates';
 
 type Msg = { from: 'bot' | 'me'; text: string; code?: string; sinpe?: boolean; enter?: boolean };
-type Topic = 'estado' | 'pagar' | 'sinpe' | 'codigo' | 'entrenador';
+type Topic = 'estado' | 'pagar' | 'sinpe' | 'codigo' | 'entrenador' | 'yapague';
 const QUICK: { t: Topic; label: string }[] = [
+  { t: 'yapague', label: 'Ya pagué' },
   { t: 'estado', label: '¿Ya recibieron mi pago?' },
   { t: 'codigo', label: 'Mi código de acceso' },
   { t: 'pagar', label: '¿Cómo pago?' },
@@ -30,7 +31,8 @@ function topicOf(text: string): Topic | null {
   const s = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (/codigo|acceso|contrasena|entrar|ingresar/.test(s)) return 'codigo';
   if (/sinpe|numero|telefono/.test(s)) return 'sinpe';
-  if (/recib|confirm|ya pag|estado|llego/.test(s)) return 'estado';
+  if (/ya pag|pague|hice el sinpe|ya transferi|ya deposite/.test(s)) return 'yapague';
+  if (/recib|confirm|estado|llego/.test(s)) return 'estado';
   if (/pag|precio|cuanto|cuesta|inscrip|tarjeta|paypal/.test(s)) return 'pagar';
   if (/entrenador|coach|ayuda|hablar|whatsapp|humano/.test(s)) return 'entrenador';
   return null;
@@ -48,6 +50,8 @@ export default function Asistente() {
   const [text, setText] = useState('');
   const [log, setLog] = useState<Msg[]>([]);
   const [checking, setChecking] = useState(false);
+  // Esperando el número de comprobante después de «Ya pagué».
+  const [askReceipt, setAskReceipt] = useState(false);
 
   const enrollment = useMemo(() => db.enrollments.find((e) => e.userId === user?.id) ?? null, [db.enrollments, user?.id]);
   const paid = useMemo(() => db.payments.filter((p) => p.status === 'confirmado' && (p.enrollmentId === enrollment?.id || p.clientId === user?.id))
@@ -65,7 +69,7 @@ export default function Asistente() {
             : p ? `Recibí tu pago de ${formatCRC(p.amountCRC)} por ${METHOD_LABEL[p.method]} el ${fmtDate(p.paidAt)}.` : 'Tu pago está confirmado.';
           return [{ from: 'bot', text: `✅ ¡Listo, ${first}! ${how} Tu inscripción quedó confirmada.` }, ...reply('codigo')];
         }
-        return [{ from: 'bot', text: `Todavía no veo tu pago confirmado. Cuando pagues ${formatCRC(ENROLLMENT_FEE_CRC)} por SINPE Móvil, tu entrenador lo confirma y te aviso aquí mismo.${ref ? ` Escribe ${ref} en la descripción del SINPE.` : ''}`, sinpe: true }];
+        return [{ from: 'bot', text: `Todavía no veo tu pago confirmado. Cuando pagues ${formatCRC(ENROLLMENT_FEE_CRC)} por SINPE Móvil, toca «Ya pagué»: le aviso a tu entrenador, él revisa su banco y, cuando lo confirme, te doy aquí tu código.${ref ? ` Escribe ${ref} en la descripción del SINPE.` : ''}`, sinpe: true }];
       case 'codigo':
         if (confirmed) {
           const code = enrollment?.confirmationCode;
@@ -77,6 +81,8 @@ export default function Asistente() {
         return [{ from: 'bot', text: `La inscripción cuesta ${formatCRC(ENROLLMENT_FEE_CRC)}. Abre la app de tu banco → SINPE Móvil → paga al ${sinpeInternational()}${ref ? ` y escribe ${ref} en la descripción` : ''}.`, sinpe: true }];
       case 'sinpe':
         return [{ from: 'bot', text: `El SINPE Móvil de FARRACH PERFORMANCE es ${sinpeInternational()}. Toca la tarjeta para copiarlo.`, sinpe: true }];
+      case 'yapague':
+        return [{ from: 'bot', text: '¡Gracias! Escríbeme el número de comprobante de tu SINPE (lo ves en la app de tu banco) para que tu entrenador lo encuentre más rápido. Si no lo tienes, escribe «no».' }];
       case 'entrenador':
         return [{ from: 'bot', text: confirmed ? 'Puedes escribirle en «Mi entrenador» dentro de la app.' : 'Tu entrenador revisa tu pago en su panel. En cuanto lo confirme, te aviso aquí mismo con tu código de acceso.' }];
     }
@@ -99,8 +105,23 @@ export default function Asistente() {
   if (!user) return <Redirect href="/welcome" />;
   if (user.role !== 'client') return <Redirect href="/" />;
 
+  /** Avisa al entrenador (servidor). No paga nada: el entrenador revisa su banco y confirma. */
+  const sendClaim = async (receipt: string) => {
+    setAskReceipt(false);
+    setChecking(true);
+    try {
+      const r = await api.reportPayment(/^no$/i.test(receipt.trim()) ? '' : receipt);
+      if (r === 'ya_confirmado') { await api.refresh(); setLog((l) => [...l, ...reply('estado')]); return; }
+      setLog((l) => [...l, { from: 'bot', text: `📨 Listo, le avisé a tu entrenador${receipt.trim() && !/^no$/i.test(receipt.trim()) ? ` con el comprobante ${receipt.trim()}` : ''}. Ahora él revisa en su banco que el SINPE de ${formatCRC(ENROLLMENT_FEE_CRC)} haya llegado. En cuanto lo confirme, te doy aquí tu código de acceso.` }]);
+    } catch (e) {
+      setLog((l) => [...l, { from: 'bot', text: api.errorMessage(e) }]);
+    } finally { setChecking(false); }
+  };
+
   const ask = async (t: Topic, label: string) => {
     setLog((l) => [...l, { from: 'me', text: label }]);
+    if (t === 'yapague' && confirmed) { setLog((l) => [...l, ...reply('estado')]); return; }
+    if (t === 'yapague') { setAskReceipt(true); setLog((l) => [...l, ...reply('yapague')]); return; }
     if (t === 'estado' && !confirmed) { setChecking(true); try { await api.refresh(); } catch { /* sin red */ } finally { setChecking(false); } }
     if (t === 'entrenador') {
       setLog((l) => [...l, ...reply('entrenador')]);
@@ -113,6 +134,7 @@ export default function Asistente() {
     const q = text.trim();
     if (!q) return;
     setText('');
+    if (askReceipt) { setLog((l) => [...l, { from: 'me', text: q }]); sendClaim(q); return; }
     const t = topicOf(q);
     if (t) ask(t, q);
     else setLog((l) => [...l, { from: 'me', text: q }, { from: 'bot', text: 'Puedo ayudarte con tu pago, tu código de acceso y el número SINPE. Elige una opción de abajo o escríbele a tu entrenador.' }]);
@@ -146,18 +168,18 @@ export default function Asistente() {
             <Text style={{ color: colors.black, fontWeight: '700' }}>{m.text}</Text>
           </View>
         ))}
-        {checking ? <Text style={[type.small, { marginLeft: 40 }]}>Revisando tu pago…</Text> : null}
+        {checking ? <Text style={[type.small, { marginLeft: 40 }]}>Un momento…</Text> : null}
       </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
-        {QUICK.filter((q) => !(confirmed && q.t === 'pagar')).map((q) => (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, alignItems: 'center' }}>
+        {QUICK.filter((q) => !(confirmed && (q.t === 'pagar' || q.t === 'yapague'))).map((q) => (
           <Pressable key={q.t} onPress={() => ask(q.t, q.label)} accessibilityRole="button"
-            style={{ borderWidth: 1, borderColor: colors.gold, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
-            <Text style={{ color: colors.gold, fontWeight: '700', fontSize: 13 }}>{q.label}</Text>
+            style={{ borderWidth: 1, borderColor: colors.gold, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 }}>
+            <Text style={{ color: colors.gold, fontWeight: '700', fontSize: 13, lineHeight: 18 }}>{q.label}</Text>
           </Pressable>
         ))}
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.md, borderTopWidth: 1, borderColor: colors.border }}>
-        <TextInput value={text} onChangeText={setText} onSubmitEditing={send} placeholder="Escribe tu pregunta…" placeholderTextColor={colors.textDim}
+        <TextInput value={text} onChangeText={setText} onSubmitEditing={send} placeholder={askReceipt ? 'N.º de comprobante (o «no»)' : 'Escribe tu pregunta…'} placeholderTextColor={colors.textDim}
           style={{ flex: 1, color: colors.white, backgroundColor: colors.graphite, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10, fontSize: 15 }} />
         <Pressable onPress={send} accessibilityRole="button" accessibilityLabel="Enviar"
           style={{ backgroundColor: colors.gold, borderRadius: radius.md, paddingHorizontal: 14, justifyContent: 'center' }}>

@@ -90,6 +90,9 @@ export interface Payment {
   cardLast4?: string;
 }
 
+/** Aviso del cliente (desde el asistente) de que ya pagó. No paga nada: el entrenador lo revisa y confirma. */
+export interface PaymentClaim { id: string; enrollmentId: string; userId: string; receipt: string; status: 'pendiente' | 'atendido'; createdAt: string }
+
 /** Intento de pago con tarjeta por Tilopay (lo ve solo el administrador). */
 export interface CardOrder {
   id: string;
@@ -303,6 +306,7 @@ export interface Database {
   paymentInfo?: PaymentInfo;
   music?: MusicSettings;
   cardOrders?: CardOrder[];
+  paymentClaims?: PaymentClaim[];
   /** Versión del catálogo de ejercicios ya incorporada (ver seed.ts). */
   catalogVersion?: number;
 }

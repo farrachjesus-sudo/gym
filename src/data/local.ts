@@ -353,6 +353,11 @@ export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void>
   mutate((d) => { d.paymentInfo = info; });
 }
 
+// ======================= AVISO DE PAGO (ASISTENTE) =======================
+export async function reportPayment(_receipt: string): Promise<'avisado' | 'ya_confirmado'> {
+  return fail('Avisar tu pago necesita el servidor en línea.');
+}
+
 // ======================= PAGO CON TARJETA (TILOPAY) =======================
 export async function cardGatewayEnabled(): Promise<boolean> { return false; }
 export async function paypalStatus(): Promise<{ amount: string; currency: string } | null> { return null; }

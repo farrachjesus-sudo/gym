@@ -12,7 +12,7 @@ import { AppState } from 'react-native';
 import type { RealtimeChannel, User as AuthUser } from '@supabase/supabase-js';
 import { DEFAULT_MUSIC } from '../domain/models';
 import type {
-  AccountStatus, Ambience, Booking, BookingStatus, CardOrder, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
+  AccountStatus, Ambience, Booking, BookingStatus, CardOrder, PaymentClaim, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
   Measurement, Message, MusicSettings, Payment, PaymentInfo, Preferences, PriceItem, Routine, TimerPreset, TrainingSession, User, WorkoutLog,
 } from '../domain/models';
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
@@ -141,9 +141,9 @@ const toMusic = (r: Row): MusicSettings => ({
 
 // ======================= SINCRONIZACIÓN =======================
 type Table = 'profiles' | 'enrollments' | 'payments' | 'prices' | 'exercises' | 'timer_presets' | 'routines' | 'posts'
-  | 'sessions' | 'bookings' | 'workout_logs' | 'measurements' | 'messages' | 'preferences' | 'music' | 'card_orders';
+  | 'sessions' | 'bookings' | 'workout_logs' | 'measurements' | 'messages' | 'preferences' | 'music' | 'card_orders' | 'payment_claims';
 const ALL: Table[] = ['profiles', 'enrollments', 'payments', 'prices', 'exercises', 'timer_presets', 'routines', 'posts',
-  'sessions', 'bookings', 'workout_logs', 'measurements', 'messages', 'preferences', 'music', 'card_orders'];
+  'sessions', 'bookings', 'workout_logs', 'measurements', 'messages', 'preferences', 'music', 'card_orders', 'payment_claims'];
 
 let me: User | null = null;
 let adminExists = false;
@@ -205,6 +205,12 @@ async function load(table: Table): Promise<Partial<Database>> {
         })),
       };
     }
+    case 'payment_claims': {
+      if (me?.role !== 'admin') return {};
+      try {
+        return { paymentClaims: (await fetchAll('payment_claims')).map((x): PaymentClaim => ({ id: x.id, enrollmentId: x.enrollment_id, userId: x.user_id, receipt: x.receipt ?? '', status: x.status, createdAt: iso(x.created_at) })) };
+      } catch { return { paymentClaims: [] }; } // servidor sin la migración del aviso de pago
+    }
     case 'card_orders': {
       if (me?.role !== 'admin') return {};
       try {
@@ -238,7 +244,7 @@ const pending = new Set<Table>();
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 const TABLE_OF: Record<string, Table> = {
   profiles: 'profiles', enrollments: 'enrollments', payments: 'payments', sessions: 'sessions', bookings: 'bookings',
-  messages: 'messages', routines: 'routines', routine_assignments: 'routines', posts: 'posts', prices: 'prices', music_settings: 'music', card_orders: 'card_orders',
+  messages: 'messages', routines: 'routines', routine_assignments: 'routines', posts: 'posts', prices: 'prices', music_settings: 'music', card_orders: 'card_orders', payment_claims: 'payment_claims',
 };
 
 function schedule(t: Table) {
@@ -546,6 +552,13 @@ export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void>
   requireAdmin(actor);
   const info = checkedPaymentInfo(p);
   await q(db().from('payment_info').update({ card_payment_url: info.cardPaymentUrl, updated_at: now() }).eq('id', true));
+}
+
+// ======================= AVISO DE PAGO (ASISTENTE) =======================
+/** El cliente avisa que ya pagó. Solo crea un aviso para el entrenador: no marca nada como pagado. */
+export async function reportPayment(receipt: string): Promise<'avisado' | 'ya_confirmado'> {
+  const r = await rpc<string>('report_payment', { p_receipt: sanitize(receipt, 40) });
+  return r === 'ya_confirmado' ? 'ya_confirmado' : 'avisado';
 }
 
 // ======================= PAGO CON TARJETA (TILOPAY) =======================

@@ -21,7 +21,7 @@ export function SinpeBadge({ compact = false }: { compact?: boolean }) {
         <Logo size={compact ? 44 : 58} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: colors.gold, fontSize: 11, fontWeight: '800', letterSpacing: 2.5 }}>SINPE MÓVIL · FARRACH</Text>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: colors.white, fontSize: compact ? 19 : 23, fontWeight: '900', letterSpacing: 0.5, marginTop: 2 }}>{sinpeInternational()}</Text>
+          <Text style={{ color: colors.white, fontSize: compact ? 17 : 23, fontWeight: '900', letterSpacing: 0.3, marginTop: 2 }}>{sinpeInternational()}</Text>
           <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>{copied ? 'Número copiado ✓' : 'Toca para copiar el número'}</Text>
         </View>
         <Ionicons name={copied ? 'checkmark-circle' : 'copy-outline'} size={22} color={colors.gold} />

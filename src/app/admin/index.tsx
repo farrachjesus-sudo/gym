@@ -62,6 +62,7 @@ export default function AdminHome() {
       {(pendingEnroll || paidToConfirm || toConfirm || unread) ? (
         <Card highlight>
           <Text style={[type.overline, { marginBottom: spacing.sm }]}>REQUIERE TU ATENCIÓN</Text>
+          {(db.paymentClaims ?? []).some((c) => c.status === 'pendiente') ? <Alert label={`${(db.paymentClaims ?? []).filter((c) => c.status === 'pendiente').length} aviso(s) del asistente: clientes que dicen que ya pagaron`} href="/admin" /> : null}
           {pendingEnroll ? <Alert label={`${pendingEnroll} inscripción(es) solicitadas o pendientes de pago`} href="/admin/inscripciones" /> : null}
           {toConfirm ? <Alert label={`${toConfirm} pago(s) registrados por confirmar`} href="/admin/pagos" /> : null}
           {paidToConfirm ? <Alert label={`${paidToConfirm} inscripción(es) pagadas: activa la cuenta`} href="/admin/inscripciones" /> : null}

@@ -19,19 +19,24 @@ export function PendingPayments() {
   const me = useMe();
   const db = useDb();
   const [busy, setBusy] = useState<string | null>(null);
+  const claims = (db.paymentClaims ?? []).filter((c) => c.status === 'pendiente');
+  const lastClaim = (id: string) => claims.filter((c) => c.enrollmentId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  // Primero los que avisaron por el asistente que ya pagaron.
   const waiting = db.enrollments
     .filter((e) => e.userId && !e.free && (e.status === 'solicitada' || e.status === 'pendiente_pago'))
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    .sort((a, b) => (lastClaim(b.id) ? 1 : 0) - (lastClaim(a.id) ? 1 : 0) || a.createdAt.localeCompare(b.createdAt));
+  const claimed = waiting.filter((e) => lastClaim(e.id)).length;
   if (!waiting.length) return null;
 
   const confirmSinpe = async (id: string) => {
     const e = waiting.find((x) => x.id === id)!;
-    if (!(await confirm('Confirmar pago SINPE', `¿Ya viste en tu banco el SINPE de ${formatCRC(e.feeCRC)} de ${e.fullName} con la descripción ${enrollmentReference(e.id)}?`, 'Sí, confirmar'))) return;
+    const c = lastClaim(e.id);
+    if (!(await confirm('Confirmar pago SINPE', `¿Ya viste en tu banco el SINPE de ${formatCRC(e.feeCRC)} de ${e.fullName}${c?.receipt ? ` (comprobante ${c.receipt})` : ''} con la descripción ${enrollmentReference(e.id)}?`, 'Sí, confirmar'))) return;
     setBusy(id);
     await attempt(async () => {
       const p = await api.recordPayment(me, {
         enrollmentId: e.id, payerName: e.fullName, concept: 'inscripcion', amountCRC: e.feeCRC, method: 'sinpe_movil',
-        reference: enrollmentReference(e.id), paidAt: new Date().toISOString(), notes: 'Confirmado desde Pagos por revisar.',
+        reference: c?.receipt ? `Comprobante ${c.receipt}` : enrollmentReference(e.id), paidAt: new Date().toISOString(), notes: 'Confirmado desde Pagos por revisar.',
       });
       await api.confirmPayment(me, p.id);
     }, `${e.fullName.split(' ')[0]} ya puede entrar: su asistente le dio su código de acceso.`);
@@ -40,7 +45,7 @@ export function PendingPayments() {
 
   return (
     <Card highlight>
-      <Text style={type.overline}>PAGOS POR REVISAR · {waiting.length}</Text>
+      <Text style={type.overline}>PAGOS POR REVISAR · {waiting.length}{claimed ? ` · 🔔 ${claimed} DICEN QUE YA PAGARON` : ''}</Text>
       <Text style={[type.small, { marginTop: 4, marginBottom: spacing.sm }]}>
         Revisa en tu banco el SINPE de cada cliente (la descripción trae su referencia) y confírmalo. Su cuenta se activa al instante.
       </Text>
@@ -49,6 +54,14 @@ export function PendingPayments() {
           <Text style={type.subtitle}>{e.fullName}</Text>
           <Text style={type.small}>{e.email} · desde {fmtDateTime(e.createdAt)}</Text>
           <Text style={[type.small, { color: colors.gold }]}>Referencia {enrollmentReference(e.id)} · {formatCRC(e.feeCRC)}</Text>
+          {lastClaim(e.id) ? (
+            <View style={{ marginTop: 6, padding: spacing.sm, borderRadius: 10, backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.gold }}>
+              <Text style={[type.small, { color: colors.white, fontWeight: '700' }]}>
+                🤖 Asistente: {e.fullName.split(' ')[0]} dice que ya pagó{lastClaim(e.id)!.receipt ? ` · comprobante ${lastClaim(e.id)!.receipt}` : ''} · {fmtDateTime(lastClaim(e.id)!.createdAt)}
+              </Text>
+              <Text style={type.small}>Revisa tu banco antes de confirmar: el aviso no es un pago.</Text>
+            </View>
+          ) : null}
           <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
             <Button small style={{ flex: 1 }} icon="checkmark" label="Confirmar SINPE" loading={busy === e.id} disabled={busy != null} onPress={() => confirmSinpe(e.id)} />
             <Button small variant="outline" label="Ver" onPress={() => router.push(`/admin/inscripcion/${e.id}`)} />

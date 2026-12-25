@@ -363,6 +363,31 @@ test('registro propio: la cuenta queda pendiente y se activa sola al pagarse la 
   assert.ok((await client().auth.signUp({ email, password: PW, options: { data: { self_signup: '1', full_name: 'Otra Persona', consent: '1' } } })).error);
 });
 
+test('aviso de pago: el cliente avisa, el entrenador lo ve y solo él confirma', async () => {
+  const email = mail('aviso');
+  const c = client();
+  assert.equal((await c.auth.signUp({ email, password: PW, options: { data: { self_signup: '1', full_name: 'Luis Aviso Mora', consent: '1' } } })).error, null);
+  assert.ok((await client().rpc('report_payment', { p_receipt: '123' })).error, 'sin sesión no se puede avisar');
+  assert.equal((await c.rpc('report_payment', { p_receipt: "998877<script>" })).data, 'avisado');
+  const claim = (await admin.from('payment_claims').select('receipt, status, enrollment_id').eq('user_id', (await c.auth.getUser()).data.user!.id).single()).data!;
+  assert.deepEqual([claim.receipt, claim.status], ['998877script', 'pendiente']);
+  // El aviso no paga nada: la cuenta sigue pendiente y el cliente no puede cambiar el aviso.
+  assert.equal((await admin.from('profiles').select('status').eq('email', email).single()).data!.status, 'pending');
+  await c.from('payment_claims').update({ status: 'atendido' }).eq('enrollment_id', claim.enrollment_id);
+  assert.equal((await admin.from('payment_claims').select('status').eq('enrollment_id', claim.enrollment_id).single()).data!.status, 'pendiente');
+  for (let i = 0; i < 4; i++) await c.rpc('report_payment', { p_receipt: '' });
+  assert.ok((await c.rpc('report_payment', { p_receipt: '' })).error, 'máximo 5 avisos por hora');
+  // El entrenador confirma: cuenta activa y aviso atendido.
+  const { data: payId } = await admin.rpc('record_payment', {
+    p: { enrollmentId: claim.enrollment_id, payerName: 'Luis', concept: 'inscripcion', amountCRC: 2500, method: 'sinpe_movil', reference: '998877', paidAt: new Date().toISOString(), notes: '' },
+  });
+  assert.equal((await admin.rpc('confirm_payment', { p_id: payId })).error, null);
+  assert.equal((await admin.from('profiles').select('status').eq('email', email).single()).data!.status, 'active');
+  const st = (await admin.from('payment_claims').select('status').eq('enrollment_id', claim.enrollment_id)).data!.map((r: { status: string }) => r.status);
+  assert.ok(st.length >= 1 && st.every((x: string) => x === 'atendido'));
+  assert.equal((await c.rpc('report_payment', { p_receipt: '' })).data, 'ya_confirmado');
+});
+
 test('podio del mes: lo ven los clientes activos con nombre e inicial', async () => {
   const start = new Date(Date.now() + 2 * 3600e3);
   const month = new Date(start.getTime() - 6 * 3600e3).toISOString().slice(0, 7);
