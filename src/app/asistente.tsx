@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,7 +12,7 @@ import * as api from '../data/api';
 import { useDb } from '../data/store';
 import { ENROLLMENT_FEE_CRC, formatCRC } from '../domain/money';
 import { enrollmentReference } from '../domain/rules';
-import { BRAND, colors, radius, spacing, type } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
 import { fmtDate } from '../utils/dates';
 
 type Msg = { from: 'bot' | 'me'; text: string; code?: string; sinpe?: boolean; enter?: boolean };
@@ -78,7 +78,7 @@ export default function Asistente() {
       case 'sinpe':
         return [{ from: 'bot', text: `El SINPE Móvil de FARRACH PERFORMANCE es ${sinpeInternational()}. Toca la tarjeta para copiarlo.`, sinpe: true }];
       case 'entrenador':
-        return [{ from: 'bot', text: confirmed ? 'Puedes escribirle en «Mi entrenador» dentro de la app, o por WhatsApp.' : 'Puedes escribirle por WhatsApp. Te responde personalmente.' }];
+        return [{ from: 'bot', text: confirmed ? 'Puedes escribirle en «Mi entrenador» dentro de la app.' : 'Tu entrenador revisa tu pago en su panel. En cuanto lo confirme, te aviso aquí mismo con tu código de acceso.' }];
     }
   };
 
@@ -104,8 +104,7 @@ export default function Asistente() {
     if (t === 'estado' && !confirmed) { setChecking(true); try { await api.refresh(); } catch { /* sin red */ } finally { setChecking(false); } }
     if (t === 'entrenador') {
       setLog((l) => [...l, ...reply('entrenador')]);
-      if (!confirmed) Linking.openURL(`https://wa.me/${BRAND.feedbackPhoneE164.replace('+', '')}`);
-      else router.push('/entrenador');
+      if (confirmed) router.push('/entrenador');
       return;
     }
     setLog((l) => [...l, ...reply(t)]);

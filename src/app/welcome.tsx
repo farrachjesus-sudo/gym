@@ -3,7 +3,6 @@ import { Text, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { VARIANT } from '../data/variant';
 import { MODE } from '../data/api';
-import { FeedbackCard } from '../components/Feedback';
 import { InstallHint } from '../components/InstallHint';
 import { SinpeBadge } from '../components/SinpeBadge';
 import { Hero, Logo, Tagline, Wordmark } from '../components/brand';
@@ -57,7 +56,6 @@ export default function Welcome() {
         <Text style={type.overline}>MODALIDADES</Text>
         <Text style={[type.body, { marginTop: 6 }]}>Entrenamiento personal 1:1 · Grupos reducidos (máximo 6 personas)</Text>
       </Card>
-      <FeedbackCard />
       <Text style={[type.small, { textAlign: 'center', marginTop: spacing.lg, color: colors.textDim }]}>{BRAND.philosophy}</Text>
     </Screen>
   );

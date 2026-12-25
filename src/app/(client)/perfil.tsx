@@ -1,7 +1,6 @@
 import React from 'react';
 import { Linking, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { FeedbackCard } from '../../components/Feedback';
 import { Logo } from '../../components/brand';
 import { Badge, Button, Card, ListRow, SectionTitle, Screen } from '../../components/ui';
 import { MusicPlayer } from '../../components/MusicPlayer';
@@ -44,7 +43,6 @@ export default function Perfil() {
       <ListRow icon="lock-closed-outline" title="Cambiar contraseña" onPress={() => router.push('/cambiar-clave')} />
       <ListRow icon="shield-checkmark-outline" title="Política de privacidad" subtitle="Tus datos solo los ve tu entrenador." onPress={() => Linking.openURL(PRIVACY_URL)} />
       <ListRow icon="trash-outline" title="Eliminar mi cuenta" subtitle="Borra tu perfil y tus datos" onPress={() => router.push('/eliminar-cuenta')} />
-      <View style={{ marginTop: spacing.lg }}><FeedbackCard /></View>
       <Button variant="danger" label="Cerrar sesión" style={{ marginTop: spacing.xl }}
         onPress={async () => { if (await confirm('Cerrar sesión', '¿Deseas salir de tu cuenta?', 'Salir')) { await signOut(); router.replace('/welcome'); } }} />
       <Text style={[type.small, { textAlign: 'center', marginTop: spacing.xl }]}>{BRAND.slogan}</Text>

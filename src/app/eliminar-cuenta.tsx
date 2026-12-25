@@ -6,7 +6,7 @@ import { confirm, notify } from '../components/feedback';
 import { withRole } from '../components/guards';
 import { useAuth, useMe } from '../context/AuthContext';
 import * as api from '../data/api';
-import { colors, spacing, type } from '../theme';
+import { spacing, type } from '../theme';
 
 /** Eliminación de la cuenta desde la app (requisito de Google Play). */
 function EliminarCuenta() {
@@ -58,9 +58,6 @@ function EliminarCuenta() {
       </Card>
       <Field label="Confirma con tu contraseña" value={password} onChangeText={setPassword} secureTextEntry />
       <Button variant="danger" icon="trash-outline" label="Eliminar definitivamente" loading={busy} disabled={!password} onPress={run} />
-      <Text style={[type.small, { marginTop: spacing.lg, color: colors.textDim }]}>
-        También puedes solicitar la eliminación escribiendo al 7008-1490.
-      </Text>
     </Screen>
   );
 }

@@ -18,7 +18,7 @@ Son **dos apps**, desde el mismo código:
 2. Abre el archivo descargado.
 3. Si el teléfono lo pide, permite **instalar apps de origen desconocido**.
 
-Requisitos: Android 7.0 o superior, teléfono de 64 bits. Comentarios y sugerencias: **7008-1490**.
+Requisitos: Android 7.0 o superior, teléfono de 64 bits.
 Más detalles en [apk/README.md](apk/README.md).
 
 Aplicación Android (Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router) para administrar el negocio

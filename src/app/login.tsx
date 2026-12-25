@@ -6,7 +6,7 @@ import { Button, Field, Header, Screen } from '../components/ui';
 import { notify } from '../components/feedback';
 import { useAuth } from '../context/AuthContext';
 import { MODE, errorMessage } from '../data/api';
-import { BRAND, spacing, type } from '../theme';
+import { spacing, type } from '../theme';
 import { VARIANT } from '../data/variant';
 
 export default function Login() {
@@ -51,7 +51,7 @@ export default function Login() {
           ? 'Solo para el administrador de FARRACH PERFORMANCE.'
           : MODE === 'remote'
           ? '¿Olvidaste tu contraseña? Pide a tu entrenador un código para restablecerla.'
-          : '¿Olvidaste tu contraseña? Tu entrenador puede generarte una nueva contraseña temporal.'}{'\n'}Comentarios: {BRAND.feedbackPhone}
+          : '¿Olvidaste tu contraseña? Tu entrenador puede generarte una nueva contraseña temporal.'}
       </Text>
       {VARIANT === 'entrenador' ? (
         <Button variant="ghost" icon="play-circle-outline" label="Ver el video tutorial" style={{ marginTop: spacing.md }} onPress={() => router.push('/tutorial')} />
