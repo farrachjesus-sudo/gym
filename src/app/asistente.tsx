@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,7 +16,7 @@ import { enrollmentReference } from '../domain/rules';
 import { colors, radius, spacing, type } from '../theme';
 import { fmtDate } from '../utils/dates';
 
-type Msg = { from: 'bot' | 'me'; text: string; code?: string; sinpe?: boolean; enter?: boolean };
+type Msg = { from: 'bot' | 'me'; text: string; code?: string; sinpe?: boolean; enter?: boolean; join?: boolean };
 type Topic = 'estado' | 'pagar' | 'sinpe' | 'codigo' | 'entrenador' | 'yapague';
 const QUICK: { t: Topic; label: string }[] = [
   { t: 'yapague', label: 'Ya pagué' },
@@ -61,6 +62,12 @@ export default function Asistente() {
 
   const reply = (t: Topic): Msg[] => {
     const ref = enrollment ? enrollmentReference(enrollment.id) : '';
+    // Sin sesión: no se puede saber de quién es el pago, así que primero crea su cuenta o ingresa.
+    if (!user && t !== 'pagar' && t !== 'sinpe') {
+      return [{ from: 'bot', join: true, text: t === 'entrenador'
+        ? 'Para hablar con tu entrenador dentro de la app, crea tu cuenta y completa tu inscripción.'
+        : 'Para revisar tu pago y darte tu código necesito saber quién eres. Crea tu cuenta, o ingresa si ya tienes una, y vuelve a tocar «Asistente».' }];
+    }
     switch (t) {
       case 'estado':
         if (confirmed) {
@@ -94,7 +101,7 @@ export default function Asistente() {
     { from: 'bot', text: `¡Hola, ${first}! Soy el asistente de FARRACH PERFORMANCE. Te aviso cuando recibimos tu pago y te doy tu código de acceso.` },
     ...(confirmed && pago ? [{ from: 'bot' as const, text: '🔔 ¡Acabo de recibir la confirmación de tu pago!' }] : []),
     ...reply('estado'),
-  ] : [];
+  ] : [{ from: 'bot', join: true, text: `¡Hola! Soy el asistente de FARRACH PERFORMANCE. 1) Crea tu cuenta. 2) Paga la inscripción de ${formatCRC(ENROLLMENT_FEE_CRC)} por SINPE Móvil. 3) Toca «Ya pagué» en este chat: tu entrenador revisa el pago y te doy tu código de acceso.` }];
   useEffect(() => {
     if (confirmed) return;
     const t = setInterval(() => { api.refresh().catch(() => {}); }, 15000);
@@ -102,8 +109,7 @@ export default function Asistente() {
   }, [confirmed]);
   useEffect(() => { setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 60); }, [log.length]);
 
-  if (!user) return <Redirect href="/welcome" />;
-  if (user.role !== 'client') return <Redirect href="/" />;
+  if (user && user.role !== 'client') return <Redirect href="/admin/asistente" />;
 
   /** Avisa al entrenador (servidor). No paga nada: el entrenador revisa su banco y confirma. */
   const sendClaim = async (receipt: string) => {
@@ -114,12 +120,15 @@ export default function Asistente() {
       if (r === 'ya_confirmado') { await api.refresh(); setLog((l) => [...l, ...reply('estado')]); return; }
       setLog((l) => [...l, { from: 'bot', text: `📨 Listo, le avisé a tu entrenador${receipt.trim() && !/^no$/i.test(receipt.trim()) ? ` con el comprobante ${receipt.trim()}` : ''}. Ahora él revisa en su banco que el SINPE de ${formatCRC(ENROLLMENT_FEE_CRC)} haya llegado. En cuanto lo confirme, te doy aquí tu código de acceso.` }]);
     } catch (e) {
-      setLog((l) => [...l, { from: 'bot', text: api.errorMessage(e) }]);
+      // Servidor sin la función del aviso: no se le muestran al cliente instrucciones del entrenador.
+      const m = api.errorMessage(e);
+      setLog((l) => [...l, { from: 'bot', text: /SQL Editor/.test(m) ? 'No pude enviar el aviso en este momento. Tu entrenador ya te ve en su lista de pagos por revisar; en cuanto confirme tu SINPE te doy aquí tu código.' : m }]);
     } finally { setChecking(false); }
   };
 
   const ask = async (t: Topic, label: string) => {
     setLog((l) => [...l, { from: 'me', text: label }]);
+    if (!user) { setLog((l) => [...l, ...reply(t)]); return; }
     if (t === 'yapague' && confirmed) { setLog((l) => [...l, ...reply('estado')]); return; }
     if (t === 'yapague') { setAskReceipt(true); setLog((l) => [...l, ...reply('yapague')]); return; }
     if (t === 'estado' && !confirmed) { setChecking(true); try { await api.refresh(); } catch { /* sin red */ } finally { setChecking(false); } }
@@ -141,7 +150,8 @@ export default function Asistente() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.black }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.black }} edges={['top', 'bottom']}>
+     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.lg }}>
         <Header overline="ASISTENTE" title="FARRACH" />
       </View>
@@ -160,6 +170,12 @@ export default function Asistente() {
                 </Pressable>
               ) : null}
               {m.sinpe ? <SinpeBadge compact /> : null}
+              {m.join ? (
+                <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
+                  <Button small icon="person-add-outline" label="Crear mi cuenta" onPress={() => router.push('/registro')} />
+                  <Button small variant="outline" label="Ya tengo cuenta" onPress={() => router.push('/login')} />
+                </View>
+              ) : null}
               {m.enter ? <Button small icon="arrow-forward" label="Entrar a mi entrenamiento" style={{ marginTop: spacing.sm }} onPress={() => router.replace('/inicio')} /> : null}
             </View>
           </View>
@@ -186,6 +202,7 @@ export default function Asistente() {
           <Ionicons name="send" size={18} color={colors.black} />
         </Pressable>
       </View>
-    </View>
+     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

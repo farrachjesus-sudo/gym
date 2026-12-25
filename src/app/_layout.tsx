@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui';
+import { AssistantButton } from '../components/AssistantButton';
 import { colors, spacing, type } from '../theme';
 import { MODE } from '../data/api';
 import { VARIANT } from '../data/variant';
@@ -39,7 +40,10 @@ function Gate() {
     );
   }
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.black }, animation: 'fade' }} />
+    <View style={{ flex: 1, backgroundColor: colors.black }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.black }, animation: 'fade' }} />
+      <AssistantButton />
+    </View>
   );
 }
 

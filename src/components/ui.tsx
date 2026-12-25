@@ -14,7 +14,7 @@ export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 export function Screen({ children, scroll = true, padded = true, edges = ['top'] as const }: {
   children: React.ReactNode; scroll?: boolean; padded?: boolean; edges?: readonly ('top' | 'bottom')[];
 }) {
-  const inner = padded ? { padding: spacing.lg, paddingBottom: spacing.xxxl } : undefined;
+  const inner = padded ? { padding: spacing.lg, paddingBottom: spacing.xxxl + 56 } : undefined;
   return (
     <SafeAreaView style={styles.screen} edges={edges as any}>
       {scroll ? (
