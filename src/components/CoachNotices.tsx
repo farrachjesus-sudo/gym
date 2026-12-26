@@ -10,7 +10,9 @@ export function CoachNotices() {
   const { user } = useAuth();
   const { notices } = useNotices();
   const on = MODE === 'remote' && user?.role === 'admin';
-  useEffect(() => { (on ? enableCoachNotices() : disableCoachNotices()).catch(() => {}); }, [on]);
+  // Clientes y fisioterapeuta usan la misma revisión en segundo plano (ClientNotices): solo se apaga sin sesión.
+  const out = !user;
+  useEffect(() => { if (on || out) (on ? enableCoachNotices() : disableCoachNotices()).catch(() => {}); }, [on, out]);
   useEffect(() => { if (on) notifyNew(notices).catch(() => {}); }, [on, notices]);
   useEffect(() => (on ? onNoticeTap((href) => router.push(href as never)) : undefined), [on]);
   return null;

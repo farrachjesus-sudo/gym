@@ -12,6 +12,8 @@ import { colors, radius, spacing, type } from '../../theme';
 import { fmtDateTime, greeting } from '../../utils/dates';
 import { useNow } from '../../hooks/useNow';
 import { DueSoonBanner } from '../../components/Membership';
+import { StreakCard } from '../../components/StreakCard';
+import { useClientNotices } from '../../hooks/useClientNotices';
 import { Podium } from '../../components/Podium';
 
 const SHORTCUTS: { label: string; icon: IconName; href: string }[] = [
@@ -37,7 +39,7 @@ export default function Inicio() {
     .sort((a, b) => a.s.startsAt.localeCompare(b.s.startsAt))[0];
   const routines = scoped.routines(db, me);
   const logs = scoped.logs(db, me);
-  const unread = scoped.messages(db, me).filter((m) => !m.readBy.includes(me.id)).length;
+  const { unread } = useClientNotices(me);
   const weekAgo = now - 7 * 86400000;
   const thisWeek = logs.filter((l) => l.completed && new Date(l.date).getTime() > weekAgo).length;
   const posts = scoped.posts(db, me).slice(0, 2);
@@ -50,7 +52,7 @@ export default function Inicio() {
           <Text style={type.title}>{me.name.split(' ')[0]}</Text>
           {me.username ? <Text style={type.small} onPress={() => router.push('/perfil')}>@{me.username} · ¿No eres tú?</Text> : null}
         </View>
-        <Pressable onPress={() => router.push('/entrenador')} accessibilityLabel="Mensajes" style={{ marginRight: spacing.md }}>
+        <Pressable onPress={() => router.push('/notificaciones')} accessibilityRole="button" accessibilityLabel="Notificaciones" style={{ marginRight: spacing.md }}>
           <Ionicons name="notifications-outline" size={24} color={colors.white} />
           {unread ? <View style={{ position: 'absolute', right: -4, top: -4, backgroundColor: colors.gold, borderRadius: 8, minWidth: 16, height: 16, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 10, fontWeight: '900' }}>{unread}</Text></View> : null}
         </Pressable>
@@ -67,12 +69,13 @@ export default function Inicio() {
       </Hero>
 
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
-        <Stat label="Esta semana" value={thisWeek} icon="flame-outline" />
+        <Stat label="Esta semana" value={thisWeek} icon="calendar-outline" />
         <Stat label="Entrenos" value={logs.filter((l) => l.completed).length} icon="checkmark-done-outline" />
         <Stat label="Rutinas" value={routines.length} icon="list-outline" />
       </View>
 
-      <View style={{ marginTop: spacing.md }}><Podium /></View>
+      <View style={{ marginTop: spacing.md }}><StreakCard clientId={me.id} /></View>
+      <Podium />
 
       <SectionTitle overline="EXPLORA" title="Tu entrenamiento" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>

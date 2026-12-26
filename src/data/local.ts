@@ -361,6 +361,7 @@ export async function startSocial(_p: SocialProvider): Promise<void> { fail(ONLI
 export async function finishSocial(_c: string): Promise<User> { return fail(ONLINE); }
 export const hasPassword = async (): Promise<boolean> => true;
 export async function completeAccount(_f: { username: string; fullName: string; consent: boolean }): Promise<void> { fail(ONLINE); }
+export const physioPings = async (): Promise<import('../domain/clientNotices').PhysioPing[]> => [];
 export const physioName = async (): Promise<string | null> => null;
 export async function physioChat(_id: string): Promise<PhysioMessage[]> { return []; }
 export async function physioThreads(): Promise<PhysioThread[]> { return []; }

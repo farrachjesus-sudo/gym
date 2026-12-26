@@ -1,3 +1,4 @@
+import { StreakBadge } from '../../../components/StreakCard';
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -63,6 +64,7 @@ export default function ClienteDetalle() {
         <Badge label={c.status === 'active' ? 'Activa' : 'Suspendida'} tone={c.status === 'active' ? 'success' : 'danger'} />
         {c.profile ? <Badge label={MODALITY_LABEL[c.profile.modality]} tone="muted" /> : null}
         <Badge label={`Asistencia ${attended}/${past}`} tone="gold" />
+        <StreakBadge clientId={c.id} />
       </View>
       {c.status === 'active' && c.paidUntil ? <ClientMembershipCard client={c} /> : null}
       <Segmented<Tab> value={tab} onChange={setTab} options={[

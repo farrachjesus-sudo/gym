@@ -32,7 +32,7 @@ export function buildNotices(s: NoticeSource): Notice[] {
 
 export const EPOCH = '1970-01-01T00:00:00.000Z';
 /** Avisos posteriores a la última marca. Sin marca (primera vez) no avisa de lo antiguo. */
-export function newSince(notices: Notice[], mark: string | null): { fresh: Notice[]; mark: string } {
+export function newSince<T extends { at: string }>(notices: T[], mark: string | null): { fresh: T[]; mark: string } {
   const latest = notices[0]?.at ?? mark ?? EPOCH;
   if (mark == null) return { fresh: [], mark: latest };
   return { fresh: notices.filter((n) => n.at > mark), mark: latest > mark ? latest : mark };

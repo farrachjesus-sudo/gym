@@ -14,7 +14,8 @@ export const POINTS = { attendance: 15, workoutDay: 10, set: 1, maxSetsPerDay: 2
 const CR_OFFSET_MS = 6 * 60 * 60 * 1000; // Costa Rica: UTC−6 todo el año.
 /** "2026-12" del instante dado, en hora de Costa Rica. */
 export const monthKey = (iso: string | Date) => new Date(new Date(iso).getTime() - CR_OFFSET_MS).toISOString().slice(0, 7);
-const dayKey = (iso: string) => new Date(new Date(iso).getTime() - CR_OFFSET_MS).toISOString().slice(0, 10);
+/** "2026-12-26" del instante dado, en hora de Costa Rica. */
+export const dayKey = (iso: string) => new Date(new Date(iso).getTime() - CR_OFFSET_MS).toISOString().slice(0, 10);
 /** Mes anterior / siguiente de "AAAA-MM". */
 export function shiftMonth(month: string, delta: number): string {
   const [y, m] = month.split('-').map(Number);

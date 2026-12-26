@@ -40,6 +40,7 @@ export default function Perfil() {
 
       <SectionTitle title="Cuenta" />
       <ListRow icon="chatbubbles-outline" title="Mi entrenador" subtitle="Mensajes y comunicación" onPress={() => router.push('/entrenador')} />
+      <ListRow icon="notifications-outline" title="Notificaciones" subtitle="Racha, sesiones, mensajes y pagos" onPress={() => router.push('/notificaciones')} />
       <ListRow icon="medkit-outline" title="Fisioterapia" subtitle="Cuenta una molestia y te responden" onPress={() => router.push('/fisioterapia')} />
       {me.paidUntil ? <ListRow icon="calendar-number-outline" title="Mi mensualidad" subtitle={`Vence el ${fmtDue(me.paidUntil)}`} onPress={() => router.push('/mensualidad')} /> : null}
       <InstagramRow />

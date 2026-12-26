@@ -8,6 +8,8 @@ import { formatCRC, parseCRC, ENROLLMENT_FEE_CRC } from '../src/domain/money';
 import type { Booking, Enrollment, Payment, TrainingSession, User } from '../src/domain/models';
 import { cleanUsername, isUsername } from '../src/domain/rules';
 import { advice, intakeText, RED_FLAGS } from '../src/domain/physio';
+import { streak, trainingDates } from '../src/domain/streak';
+import { buildClientNotices, buildPhysioNotices } from '../src/domain/clientNotices';
 import { monthGrid } from '../src/utils/dates';
 
 const cfg: T.TimerConfig = { prepSec: 10, workSec: 60, restSec: 30, cycles: 3, exercises: ['JAB-CROSS', 'SENTADILLAS'] };
@@ -351,4 +353,38 @@ test('calendario: semanas completas de lunes a domingo', () => {
   assert.equal(g.length, 28); assert.equal(g[0]!.getDate(), 1);
   const e = monthGrid(2027, 0); // enero de 2027 empieza viernes
   assert.equal(e.findIndex(Boolean), 4); assert.equal(e.length % 7, 0);
+});
+
+test('racha: descansar hasta 2 días no la rompe, 3 sí', () => {
+  const at = (d: string) => `${d}T18:00:00.000Z`;
+  const now = Date.parse('2026-12-26T18:00:00Z');
+  const s = streak(['2026-12-19', '2026-12-20', '2026-12-23', '2026-12-25'].map(at), now);
+  assert.deepEqual([s.days, s.best, s.today, s.deadline], [4, 4, false, '2026-12-28']);
+  assert.deepEqual(s.milestones, [{ days: 3, at: at('2026-12-23') }]);
+  const broken = streak(['2026-12-15', '2026-12-16', '2026-12-20'].map(at), now);
+  assert.deepEqual([broken.days, broken.best, broken.deadline], [0, 2, '']);
+  // dos entrenamientos el mismo día cuentan una vez; el día es el de Costa Rica (01:00 UTC = 19:00 del día anterior)
+  const cr = streak(['2026-12-26T01:00:00.000Z', '2026-12-25T15:00:00.000Z'], now);
+  assert.deepEqual([cr.days, cr.today, cr.deadline], [1, false, '2026-12-28']);
+  assert.equal(streak([at('2026-12-23')], Date.parse('2026-12-27T05:59:00Z')).days, 1); // último día, 23:59
+  assert.equal(streak([at('2026-12-23')], Date.parse('2026-12-27T06:01:00Z')).days, 0);
+  assert.equal(streak([], now).days, 0);
+});
+
+test('racha: cuentan los entrenamientos completados y las sesiones con asistencia', () => {
+  assert.deepEqual(trainingDates(
+    [{ date: 'a', completed: true }, { date: 'b', completed: false }],
+    [{ sessionId: 's1', status: 'asistio' }, { sessionId: 's2', status: 'no_asistio' }, { sessionId: 'borrada', status: 'asistio' }],
+    [{ id: 's1', startsAt: 'c' }, { id: 's2', startsAt: 'd' }]), ['a', 'c']);
+});
+
+test('avisos del cliente: solo lo suyo y sin contenido de fisioterapia', () => {
+  const n = buildClientNotices({
+    userId: 'ana', routines: [], posts: [{ id: 'x', title: 'Borrador', published: false, createdAt: '2026-12-26' }],
+    messages: [{ id: '1', fromId: 'coach', toId: 'ana', body: 'Hola', createdAt: '2026-12-25', readBy: [] }, { id: '2', fromId: 'ana', toId: 'coach', body: 'x', createdAt: '2026-12-26', readBy: [] }, { id: '3', fromId: 'coach', toId: 'luis', body: 'x', createdAt: '2026-12-26', readBy: [] }],
+    payments: [{ id: 'p', clientId: 'ana', amountCRC: 2500, status: 'confirmado', confirmedAt: '2026-12-24' }, { id: 'q', clientId: 'ana', amountCRC: 2500, status: 'registrado' }],
+    physio: [{ id: 'f', sender: 'physio', clientId: 'ana', at: '2026-12-26', read: false }, { id: 'g', sender: 'client', clientId: 'ana', at: '2026-12-26', read: false }],
+  });
+  assert.deepEqual(n.map((x) => x.id), ['fis-f', 'men-1', 'pag-p']);
+  assert.deepEqual(buildPhysioNotices([{ id: 'g', sender: 'client', clientId: 'ana', at: '2026-12-26', read: false }]).map((x) => x.href), ['/fisio/ana']);
 });

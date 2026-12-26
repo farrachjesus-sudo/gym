@@ -20,6 +20,7 @@ import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import { parseInstagram } from '../domain/instagram';
 import * as Rules from '../domain/rules';
 import { checkVideo, type VideoChecklist } from '../domain/videos';
+import type { PhysioPing } from '../domain/clientNotices';
 import { AUTH_SETTINGS_URL, CARD_FUNCTION_URL, PAYPAL_FUNCTION_URL, PUBLIC_KEY, supabase } from './backend';
 import { AppError, checkAudioPick, checkPhotoPick, fail, type AudioPick, type PhotoPick, type VideoPick, type MyRank, type PodiumRow, type RegisterInput, type SocialProvider, type PhysioMessage, type PhysioThread, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
 import { EXERCISES, ROUTINE_TEMPLATES, TIMER_PRESETS } from './seed';
@@ -438,6 +439,12 @@ export const hasPassword = () => rpc<boolean>('has_password').then((v) => v !== 
 
 // ======================= FISIOTERAPIA =======================
 const toPhysioMsg = (r: Row): PhysioMessage => ({ id: r.id, sender: r.sender, body: r.body, createdAt: iso(r.created_at), read: !!r.read_at });
+/** Últimos mensajes de fisioterapia sin su contenido, para avisar. Vacío si el servidor no está actualizado. */
+export async function physioPings(): Promise<PhysioPing[]> {
+  const { data } = await supabase().from('physio_messages').select('id, sender, client_id, created_at, read_at').order('created_at', { ascending: false }).limit(30);
+  return (data ?? []).map((r) => ({ id: r.id, sender: r.sender, clientId: r.client_id, at: iso(r.created_at), read: !!r.read_at }));
+}
+
 /** Nombre del fisioterapeuta, o null si todavía no hay (o el servidor no está actualizado). */
 export const physioName = () => rpc<string | null>('physio_name').catch(() => null);
 export async function physioChat(clientId: string): Promise<PhysioMessage[]> {

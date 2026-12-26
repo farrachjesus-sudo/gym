@@ -6,6 +6,7 @@ import { attempt } from '../../components/feedback';
 import { useMe } from '../../context/AuthContext';
 import * as api from '../../data/api';
 import { useDb } from '../../data/store';
+import { StreakCard } from '../../components/StreakCard';
 import { MyRankCard } from '../../components/MyRankCard';
 import { Podium } from '../../components/Podium';
 import { colors, spacing, type } from '../../theme';
@@ -54,6 +55,7 @@ export default function Progreso() {
       <Text style={type.overline}>MI PROGRESO</Text>
       <Text style={[type.title, { marginBottom: spacing.lg }]}>Rendimiento</Text>
       <Podium />
+      <StreakCard clientId={me.id} />
       <MyRankCard />
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
         <Stat label="Entrenos" value={logs.length} icon="checkmark-done-outline" />

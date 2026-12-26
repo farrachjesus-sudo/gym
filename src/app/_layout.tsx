@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui';
 import { AssistantButton } from '../components/AssistantButton';
+import { ClientNotices } from '../components/ClientNotices';
 import { CoachNotices } from '../components/CoachNotices';
 import { DueReminder } from '../components/DueReminder';
 import { colors, spacing, type } from '../theme';
@@ -47,6 +48,7 @@ function Gate() {
       <AssistantButton />
       <DueReminder />
       <CoachNotices />
+      <ClientNotices />
     </View>
   );
 }

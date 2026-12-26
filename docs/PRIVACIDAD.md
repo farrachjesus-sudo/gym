@@ -31,6 +31,10 @@ tu entrenador, sirve para comprobar tu pago y se borra al eliminar tu cuenta. La
 
 **Entrar con Google o Apple** (opcional): recibimos de ellos solo tu nombre y tu correo. No recibimos tu contraseña.
 
+**Notificaciones** (opcionales): el propio teléfono las prepara y consulta tus datos en nuestro servidor. No usamos servicios
+de publicidad ni de mensajería de terceros, y los avisos de fisioterapia nunca muestran lo que escribiste. Puedes apagarlas en
+los ajustes del teléfono.
+
 **No** recopilamos tu ubicación, tus contactos, el resto de tus fotos, micrófono ni identificadores publicitarios.
 **No** usamos publicidad, analítica de terceros ni seguimiento. La aplicación no realiza cobros.
 
