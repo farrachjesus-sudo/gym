@@ -251,3 +251,63 @@ test('avisos del entrenador: uno por suscripción o pago, sin repetir ni avisar 
   assert.equal(newSince(more, second.mark).fresh.length, 0, 'no se repite');
   assert.equal(newSince(n, newSince([], null).mark).fresh.length, 2, 'instalada sin clientes: avisa desde el primero');
 });
+
+test('reloj: no retrocede ni salta si cambia la hora, y recupera el tiempo dormido', async () => {
+  const { createClock } = await import('../src/domain/clock');
+  let mono = 0, wall = 1_000_000;
+  const c = createClock(() => mono, () => wall);
+  mono += 5000; wall -= 3_600_000; // el teléfono atrasa la hora con la app abierta
+  assert.equal(c.now(), 5000);
+  c.hide(); mono += 60_000; wall += 60_000; c.show(); // segundo plano normal: no suma dos veces
+  assert.equal(c.now(), 65_000);
+  c.hide(); mono += 2000; wall += 90_000; c.show(); // dormido: el reloj contó 2 s de 90 s
+  assert.equal(c.now(), 155_000);
+  c.show(); assert.equal(c.now(), 155_000);
+});
+
+test('recuperar un entrenamiento cerrado por el sistema: en pausa y con el tiempo correcto', () => {
+  const saved = T.saveRun(T.start(1000), 21_000, 500_000);
+  assert.deepEqual(T.restoreRun(saved, 530_000), { status: 'paused', anchorMs: null, accumulatedMs: 50_000 });
+  assert.equal(T.restoreRun(saved, 100).accumulatedMs, 20_000, 'hora atrasada: nunca resta');
+  const paused = T.saveRun(T.pause(T.start(0), 7000), 99_000, 1);
+  assert.equal(T.restoreRun(paused, 999_999).accumulatedMs, 7000);
+});
+
+test('técnica: asocia cada ejercicio de los programas y ante la duda no inventa', async () => {
+  const { findExercise } = await import('../src/domain/technique');
+  const { TIMER_PRESETS } = await import('../src/data/seed');
+  const id = (n: string) => findExercise(n, EXERCISES)?.id;
+  assert.equal(id('JAB-CROSS'), 'bx-jabcross');
+  assert.equal(id('SENTADILLAS'), 'fz-sentadilla-goblet');
+  assert.equal(id('SWING KETTLEBELL'), 'fn-kb-swing');
+  assert.equal(id('jab'), 'bx-jab');
+  for (const p of TIMER_PRESETS) for (const x of p.exercises) assert.ok(id(x), x);
+  for (const e of EXERCISES) assert.equal(id(e.name.toUpperCase()), e.id, e.name);
+  assert.equal(id('CURL CON'), undefined);
+  assert.equal(id('ALGO RARO'), undefined);
+  assert.equal(id(''), undefined);
+});
+
+test('LIVE TRAINING: 20.000 acciones de video al azar no mueven ni un milisegundo del cronómetro', async () => {
+  const { dockReducer, DOCK_CLOSED } = await import('../src/domain/technique');
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const phases = T.buildPhases(cfg);
+  const run = Object.freeze(T.start(0));
+  let dock = DOCK_CLOSED;
+  const acts = [{ type: 'open' }, { type: 'open', tab: 'next' }, { type: 'minimize' }, { type: 'close' }, { type: 'tab', tab: 'next' }, { type: 'tab', tab: 'current' }] as const;
+  let seed = 7;
+  const total = T.totalDurationMs(phases);
+  for (let i = 0; i < 20_000; i++) {
+    seed = (seed * 48271) % 2147483647;
+    const now = Math.floor((i * total) / 20_000);
+    const before = T.snapshot(phases, run, now, cfg.cycles);
+    dock = dockReducer(dock, acts[seed % acts.length]);
+    assert.deepEqual(T.snapshot(phases, run, now, cfg.cycles), before);
+    assert.equal(before.totalElapsedMs, now);
+  }
+  // Barrera de arquitectura: el código del video no puede importar el cronómetro, ni el cronómetro el video.
+  const files = [...readdirSync('src/components/live').map((f) => `src/components/live/${f}`), 'src/domain/technique.ts'];
+  for (const f of files) assert.doesNotMatch(readFileSync(f, 'utf8'), /from '.*(timerEngine|useIntervalTimer|clock)'/, f);
+  for (const f of ['src/domain/timerEngine.ts', 'src/hooks/useIntervalTimer.ts']) assert.doesNotMatch(readFileSync(f, 'utf8'), /technique|video|components\/live/i, f);
+  assert.doesNotMatch(readFileSync('src/hooks/useIntervalTimer.ts', 'utf8').replace(/saveRun\(run, monotonicNow\(\), Date\.now\(\)\)|restoreRun\(saved\.saved, Date\.now\(\)\)/g, ''), /Date\.now/);
+});

@@ -13,3 +13,6 @@ export function parseVideoLink(url: string): VideoLink {
   if (/^https:\/\/\S+\.(mp4|m4v|mov|webm|m3u8)(\?\S*)?$/i.test(u)) return { kind: 'file', url: u };
   return { kind: 'other', url: u };
 }
+
+export const YOUTUBE_ORIGIN = 'https://farrachjesus-sudo.github.io';
+export const youtubeEmbedUrl = (id: string) => `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&autoplay=1&mute=1&rel=0&modestbranding=1`;

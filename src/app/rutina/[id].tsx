@@ -1,15 +1,18 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useReducer, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Empty, Field, Header, Screen, Segmented } from '../../components/ui';
 import { attempt } from '../../components/feedback';
+import { TechniqueDock } from '../../components/live/TechniqueDock';
 import { withRole } from '../../components/guards';
 import { useMe } from '../../context/AuthContext';
 import * as api from '../../data/api';
 import { useDb } from '../../data/store';
 import type { SetLog } from '../../domain/models';
 import { AREA_LABEL } from '../../domain/models';
+import { DOCK_CLOSED, dockReducer } from '../../domain/technique';
+import { monotonicNow } from '../../services/clock';
 import { colors, radius, spacing, type } from '../../theme';
 
 /** Ejecución de rutina: instrucciones, registro de cargas/repeticiones y finalización. */
@@ -18,12 +21,20 @@ function RutinaRun() {
   const me = useMe();
   const db = useDb();
   const routine = api.scoped.routines(db, me).find((r) => r.id === id);
-  const [startedAt] = useState(() => Date.now());
+  const [startedAt] = useState(() => monotonicNow());
   const [sets, setSets] = useState<Record<string, SetLog[]>>(() =>
     Object.fromEntries((routine?.items ?? []).map((it) => [it.exerciseId, Array.from({ length: it.sets }, () => ({ reps: 0, loadKg: it.loadKg ?? 0 }))])));
   const [done, setDone] = useState<Record<string, boolean[]>>({});
   const [rpe, setRpe] = useState('7');
   const [notes, setNotes] = useState('');
+  // Técnica del ejercicio elegido y del que sigue en la rutina. No toca las series ni el tiempo del entrenamiento.
+  const [dock, dockDispatch] = useReducer(dockReducer, DOCK_CLOSED);
+  const [techAt, setTechAt] = useState(0);
+  const dockItem = (i: number) => {
+    const it = routine?.items[i];
+    const exercise = it && db.exercises.find((e) => e.id === it.exerciseId);
+    return it ? { label: exercise?.name ?? 'Ejercicio', exercise } : undefined;
+  };
   const total = useMemo(() => (routine?.items ?? []).reduce((s, i) => s + i.sets, 0), [routine]);
   const completed = Object.values(done).flat().filter(Boolean).length;
 
@@ -37,12 +48,13 @@ function RutinaRun() {
     const entries = routine.items.map((it) => ({ exerciseId: it.exerciseId, sets: sets[it.exerciseId].filter((_, i) => done[it.exerciseId]?.[i]) })).filter((e) => e.sets.length);
     const ok = await attempt(() => api.saveWorkoutLog(me, {
       routineId: routine.id, title: routine.name, date: new Date().toISOString(), entries, completed: true,
-      durationSec: Math.round((Date.now() - startedAt) / 1000), rpe: Number(rpe), notes,
+      durationSec: Math.round((monotonicNow() - startedAt) / 1000), rpe: Number(rpe), notes,
     }), '¡Entrenamiento completado!');
     if (ok) router.replace('/progreso');
   };
 
   return (
+    <View style={{ flex: 1, backgroundColor: colors.black }}>
     <Screen>
       <Header overline={AREA_LABEL[routine.area].toUpperCase()} title={routine.name}
         right={<Pressable accessibilityLabel="Cronómetro" onPress={() => router.push({ pathname: '/cronometro', params: routine.timerPresetId ? { preset: routine.timerPresetId } : {} })}><Ionicons name="timer-outline" size={26} color={colors.gold} /></Pressable>} />
@@ -63,6 +75,7 @@ function RutinaRun() {
               </View>
               <Ionicons name="information-circle-outline" size={22} color={colors.gold} />
             </Pressable>
+            {ex ? <Button small variant="outline" icon="videocam-outline" label="Ver técnica" style={{ marginTop: spacing.sm }} onPress={() => { setTechAt(idx); dockDispatch({ type: 'open', tab: 'current' }); }} /> : null}
             <View style={{ flexDirection: 'row', marginTop: spacing.md, marginBottom: 4 }}>
               <Text style={[type.small, { width: 52 }]}>SERIE</Text>
               <Text style={[type.small, { flex: 1 }]}>REPS</Text>
@@ -92,8 +105,10 @@ function RutinaRun() {
       <Field label="Notas para tu entrenador" value={notes} onChangeText={setNotes} multiline />
       <Button label="Finalizar entrenamiento" icon="trophy-outline" onPress={finish} disabled={completed === 0} />
     </Screen>
+    <TechniqueDock state={dock} dispatch={dockDispatch} current={dockItem(techAt) ?? { label: 'Ejercicio' }} next={dockItem(techAt + 1)} />
+    </View>
   );
 }
 
-const inputStyle = { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, color: colors.white, paddingHorizontal: 10, paddingVertical: 8 } as const;
+const inputStyle = { flex: 1, minWidth: 0, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, color: colors.white, paddingHorizontal: 10, paddingVertical: 8 } as const;
 export default withRole('client', RutinaRun);

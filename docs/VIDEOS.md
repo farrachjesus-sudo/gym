@@ -27,6 +27,9 @@ mismo nombre en `assets/videos/` (MP4, vertical, menos de 15 MB) y vuelve a comp
 Cada ejercicio tiene un campo **«Video de demostración»** en **Panel → Ejercicios**. El cliente lo ve en la
 ficha del ejercicio, junto a las instrucciones y los puntos de seguridad.
 
+Durante el entrenamiento, el botón **VER TÉCNICA** muestra estos videos sin salir del cronómetro (YouTube y
+`.mp4`; ver `LIVE_TRAINING.md`).
+
 | Enlace que pegas | Cómo lo ve el cliente |
 |---|---|
 | YouTube (`youtube.com/watch?v=…`, `youtu.be/…`, `youtube.com/shorts/…`) | Miniatura del video; al tocarla se abre en YouTube |

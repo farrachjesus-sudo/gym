@@ -6,8 +6,9 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as T from '../domain/timerEngine';
 import type { Preferences } from '../domain/models';
 import { AudioEngine } from '../services/audio/AudioEngine';
+import { monotonicNow } from '../services/clock';
 
-const PERSIST_KEY = 'farrach.timer.v1';
+const PERSIST_KEY = 'farrach.timer.v2';
 const KEEP_AWAKE_TAG = 'farrach-timer';
 
 interface Options {
@@ -18,7 +19,7 @@ interface Options {
 }
 
 /**
- * Cronómetro fiable: el estado es un ancla de tiempo real (ver timerEngine.ts). El intervalo solo
+ * Cronómetro fiable: el estado es un ancla del reloj monótono (ver timerEngine.ts y services/clock.ts). El intervalo solo
  * refresca la pantalla; si Android lo congela, al volver se recalcula la fase exacta.
  * El estado se guarda en disco para recuperar el entrenamiento si el sistema cierra la app.
  */
@@ -28,7 +29,7 @@ export function useIntervalTimer(rawConfig: T.TimerConfig, opts: Options) {
   const configKey = useMemo(() => JSON.stringify(config), [config]);
   const phases = useMemo(() => T.buildPhases(config), [config]);
   const [run, setRun] = useState<T.RunState>(T.IDLE);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => monotonicNow());
   const snap = T.snapshot(phases, run, now, config.cycles);
   // El final se DERIVA del tiempo; no hace falta escribirlo en el estado.
   const status: T.RunStatus = snap.status === 'finished' && run.status !== 'idle' ? 'finished' : run.status;
@@ -44,24 +45,22 @@ export function useIntervalTimer(rawConfig: T.TimerConfig, opts: Options) {
     AsyncStorage.getItem(PERSIST_KEY).then((raw) => {
       if (!raw) return;
       try {
-        const saved = JSON.parse(raw) as { configKey: string; run: T.RunState };
-        if (saved.configKey === configKey && saved.run.status !== 'idle' && saved.run.status !== 'finished') {
-          // Al recuperar, queda en pausa para que el usuario decida continuar.
-          setRun(T.pause(saved.run, Date.now()));
-        }
+        const saved = JSON.parse(raw) as { configKey: string; saved: T.SavedRun };
+        // Al recuperar, queda en pausa para que el usuario decida continuar.
+        if (saved.configKey === configKey) setRun((r) => (r.status === 'idle' ? T.restoreRun(saved.saved, Date.now()) : r));
       } catch { /* ignore */ }
     });
   }, [configKey]);
 
   useEffect(() => {
     if (status === 'idle' || status === 'finished') AsyncStorage.removeItem(PERSIST_KEY);
-    else AsyncStorage.setItem(PERSIST_KEY, JSON.stringify({ configKey, run }));
+    else AsyncStorage.setItem(PERSIST_KEY, JSON.stringify({ configKey, saved: T.saveRun(run, monotonicNow(), Date.now()) }));
   }, [run, status, configKey]);
 
   // Refresco de pantalla.
   useEffect(() => {
     if (status !== 'running') return;
-    const id = setInterval(() => setNow(Date.now()), 200);
+    const id = setInterval(() => setNow(monotonicNow()), 200);
     return () => clearInterval(id);
   }, [status]);
 
@@ -69,7 +68,7 @@ export function useIntervalTimer(rawConfig: T.TimerConfig, opts: Options) {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') {
-        setNow(Date.now());
+        setNow(monotonicNow());
         if (status === 'running') AudioEngine.resumeIfWanted();
       }
     });
@@ -131,14 +130,14 @@ export function useIntervalTimer(rawConfig: T.TimerConfig, opts: Options) {
     }
   }, [phaseIndex, phaseKind, remainingSec, status, finishedElapsedMs]);
 
-  const startT = useCallback(() => { finishedFired.current = false; lastPhase.current = -1; const t = Date.now(); setNow(t); setRun(T.start(t)); }, []);
-  const pauseT = useCallback(() => { const t = Date.now(); setNow(t); setRun((r) => T.pause(r, t)); AudioEngine.pauseMusic(); }, []);
+  const startT = useCallback(() => { finishedFired.current = false; lastPhase.current = -1; const t = monotonicNow(); setNow(t); setRun(T.start(t)); }, []);
+  const pauseT = useCallback(() => { const t = monotonicNow(); setNow(t); setRun((r) => T.pause(r, t)); AudioEngine.pauseMusic(); }, []);
   const resumeT = useCallback(() => {
-    const t = Date.now(); setNow(t); setRun((r) => T.resume(r, t));
+    const t = monotonicNow(); setNow(t); setRun((r) => T.resume(r, t));
     if (musicOn() && optsRef.current.prefs.autoMusicOnStart && AudioEngine.currentAmbience) AudioEngine.playMusic(AudioEngine.currentAmbience);
   }, []);
-  const resetT = useCallback(() => { setRun(T.reset()); setNow(Date.now()); AudioEngine.pauseMusic(); }, []);
-  const finishT = useCallback(() => { const t = Date.now(); setNow(t); setRun((r) => T.finish(r, t, T.totalDurationMs(phases))); }, [phases]);
+  const resetT = useCallback(() => { setRun(T.reset()); setNow(monotonicNow()); AudioEngine.pauseMusic(); }, []);
+  const finishT = useCallback(() => { const t = monotonicNow(); setNow(t); setRun((r) => T.finish(r, t, T.totalDurationMs(phases))); }, [phases]);
 
   // Al salir de la pantalla se detiene la música.
   useEffect(() => () => AudioEngine.pauseMusic(), []);

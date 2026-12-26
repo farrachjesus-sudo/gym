@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Card, Field, Header, ListRow, Screen, ToggleRow } from '../../components/ui';
 import { attempt, confirm } from '../../components/feedback';
@@ -8,7 +8,8 @@ import * as api from '../../data/api';
 import { useDb } from '../../data/store';
 import type { TimerPreset } from '../../domain/models';
 import { buildPhases, formatClock, totalDurationMs } from '../../domain/timerEngine';
-import { spacing } from '../../theme';
+import { findExercise } from '../../domain/technique';
+import { spacing, type } from '../../theme';
 
 /** Configuración de cronómetros: trabajo, descanso, ciclos, ejercicios, sonidos y música. */
 export default function Cronometros() {
@@ -33,6 +34,13 @@ export default function Cronometros() {
         <Field label="Ejercicios (uno por línea)" multiline value={edit.exercises.join('\n')}
           onChangeText={(v) => setEdit({ ...edit, exercises: v.split('\n').map((x) => x.toUpperCase()) })}
           hint={`Duración total: ${formatClock(totalDurationMs(buildPhases(edit)))}`} />
+        <Card>
+          <Text style={[type.overline, { marginBottom: 6 }]}>VER TÉCNICA DURANTE EL ENTRENAMIENTO</Text>
+          {edit.exercises.map((x) => x.trim()).filter(Boolean).map((x, i) => {
+            const found = findExercise(x, db.exercises);
+            return <Text key={i} style={type.small}>{found ? `✓ ${x} → ${found.name}${found.demoUrl ? ' · con video' : ' · sin video'}` : `✗ ${x} → no está en la biblioteca. Escribe el nombre exacto del ejercicio.`}</Text>;
+          })}
+        </Card>
         <Card>
           <ToggleRow label="Sonidos" value={edit.sounds} onChange={(v) => setEdit({ ...edit, sounds: v })} />
           <ToggleRow label="Música" value={edit.music} onChange={(v) => setEdit({ ...edit, music: v })} />

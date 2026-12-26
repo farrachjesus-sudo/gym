@@ -2,7 +2,7 @@
  * Motor del cronómetro de intervalos.
  *
  * Fiabilidad: el estado NO se basa en contar "ticks" (que Android congela o retrasa en segundo
- * plano, en llamadas o con la pantalla apagada). Se guarda un ancla de tiempo real y el tiempo
+ * plano, en llamadas o con la pantalla apagada). Se guarda un ancla de un reloj monótono y el tiempo
  * acumulado; la fase actual se DERIVA de forma pura a partir del tiempo transcurrido.
  * Así, al volver a la app tras una interrupción, el cronómetro muestra exactamente dónde debe estar.
  */
@@ -29,7 +29,7 @@ export type RunStatus = 'idle' | 'running' | 'paused' | 'finished';
 
 export interface RunState {
   status: RunStatus;
-  /** Date.now() del último INICIAR/CONTINUAR. */
+  /** Reloj monótono en el último INICIAR/CONTINUAR. */
   anchorMs: number | null;
   /** Milisegundos acumulados antes del ancla actual. */
   accumulatedMs: number;
@@ -156,6 +156,16 @@ export const reset = (): RunState => IDLE;
 export function finish(run: RunState, now: number, totalMs: number): RunState {
   return { status: 'finished', anchorMs: null, accumulatedMs: Math.min(totalMs, elapsedMs(run, now)) };
 }
+
+/**
+ * Copia para el disco. El reloj monótono no sirve entre dos arranques de la app, así que se guarda el tiempo ya
+ * transcurrido y la hora real; esta solo se usa para recuperar un entrenamiento que el sistema cerró.
+ */
+export interface SavedRun { running: boolean; elapsedMs: number; savedAtWall: number }
+export const saveRun = (run: RunState, now: number, wall: number): SavedRun => ({ running: run.status === 'running', elapsedMs: elapsedMs(run, now), savedAtWall: wall });
+export const restoreRun = (s: SavedRun, wall: number): RunState => ({
+  status: 'paused', anchorMs: null, accumulatedMs: s.elapsedMs + (s.running ? Math.max(0, wall - s.savedAtWall) : 0),
+});
 
 /** "1:00", "12:05", "1:02:03". Redondea hacia arriba para no mostrar 0:00 con tiempo restante. */
 export function formatClock(ms: number): string {

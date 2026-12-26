@@ -9,7 +9,8 @@ const PHASE_COLOR: Record<PhaseKind, string> = { prep: colors.white, work: color
 export function CircularTimer({ size = 300, progress, label, time, caption, kind }: {
   size?: number; progress: number; label: string; time: string; caption: string; kind: PhaseKind | null;
 }) {
-  const stroke = 12;
+  const small = size < 220;
+  const stroke = small ? 7 : 12;
   const r = (size - stroke) / 2 - 8;
   const c = 2 * Math.PI * r;
   const remaining = Math.max(0, Math.min(1, 1 - progress));
@@ -41,9 +42,9 @@ export function CircularTimer({ size = 300, progress, label, time, caption, kind
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
-      <Text style={{ color: tint, fontSize: 15, fontWeight: '800', letterSpacing: 5 }}>{label}</Text>
+      <Text style={{ color: tint, fontSize: small ? 11 : 15, fontWeight: '800', letterSpacing: small ? 2 : 5 }}>{label}</Text>
       <Text style={{ color: colors.white, fontSize: size * 0.25, fontWeight: '200', fontVariant: ['tabular-nums'], letterSpacing: 1 }}>{time}</Text>
-      <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '700', letterSpacing: 3 }}>{caption}</Text>
+      <Text style={{ color: colors.textMuted, fontSize: small ? 10 : 13, fontWeight: '700', letterSpacing: small ? 1 : 3 }}>{caption}</Text>
     </View>
   );
 }
