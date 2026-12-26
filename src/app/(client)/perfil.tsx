@@ -3,6 +3,7 @@ import { Linking, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Logo } from '../../components/brand';
 import { Badge, Button, Card, ListRow, SectionTitle, Screen } from '../../components/ui';
+import { InstagramRow } from '../../components/InstagramRow';
 import { MusicPlayer } from '../../components/MusicPlayer';
 import { confirm } from '../../components/feedback';
 import { useAuth, useMe } from '../../context/AuthContext';
@@ -39,6 +40,7 @@ export default function Perfil() {
       <SectionTitle title="Cuenta" />
       <ListRow icon="chatbubbles-outline" title="Mi entrenador" subtitle="Mensajes y comunicación" onPress={() => router.push('/entrenador')} />
       {me.paidUntil ? <ListRow icon="calendar-number-outline" title="Mi mensualidad" subtitle={`Vence el ${fmtDue(me.paidUntil)}`} onPress={() => router.push('/mensualidad')} /> : null}
+      <InstagramRow />
       <ListRow icon="play-circle-outline" title="Video tutorial" subtitle="Cómo usar la app, paso a paso." onPress={() => router.push('/tutorial')} />
         <ListRow icon="chatbubble-ellipses-outline" title="Asistente" subtitle="Tu pago y tu código de acceso" onPress={() => router.push('/asistente')} />
       <ListRow icon="lock-closed-outline" title="Cambiar contraseña" onPress={() => router.push('/cambiar-clave')} />

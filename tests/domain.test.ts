@@ -313,3 +313,9 @@ test('videos oficiales: estándar 1080p vertical, MP4 y criterios completos', as
   const v = { id: '1', exerciseId: 'a', status: 'aprobado' } as never;
   assert.equal(officialVideo([v], 'a'), undefined);
 });
+
+test('Instagram: acepta usuario, @usuario o enlace, y rechaza lo demás', async () => {
+  const { parseInstagram } = await import('../src/domain/instagram');
+  for (const x of ['@Farrach.Fit', 'farrach.fit', 'https://www.instagram.com/farrach.fit/?hl=es', 'instagram.com/farrach.fit']) assert.equal(parseInstagram(x), 'farrach.fit');
+  for (const x of ['', 'a b', 'javascript:alert(1)', 'https://otro.com/x', '.mal', 'a..b', 'ñandú']) assert.equal(parseInstagram(x), null, x);
+});

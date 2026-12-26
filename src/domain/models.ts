@@ -334,6 +334,8 @@ export interface Database {
   exerciseVideos?: ExerciseVideo[];
   /** Precio de la mensualidad que fija el entrenador (null = todavía sin definir). */
   monthlyFeeCRC?: number | null;
+  /** Usuario de Instagram del negocio, sin @. */
+  instagram?: string;
   /** Versión del catálogo de ejercicios ya incorporada (ver seed.ts). */
   catalogVersion?: number;
 }

@@ -24,6 +24,7 @@ const MENU: { label: string; icon: IconName; href: string }[] = [
   { label: 'Rutinas', icon: 'list-outline', href: '/admin/rutinas' },
   { label: 'Ejercicios', icon: 'barbell-outline', href: '/admin/ejercicios' },
   { label: 'Videos de técnica', icon: 'videocam-outline', href: '/admin/videos' },
+  { label: 'Instagram y Flow', icon: 'logo-instagram', href: '/admin/redes' },
   { label: 'Cronómetros', icon: 'timer-outline', href: '/admin/cronometros' },
   { label: 'Mensajes', icon: 'chatbubbles-outline', href: '/admin/mensajes' },
   { label: 'Contenidos', icon: 'newspaper-outline', href: '/admin/contenidos' },

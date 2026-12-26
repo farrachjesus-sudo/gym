@@ -290,6 +290,16 @@ test('videos oficiales: solo se publica lo aprobado y solo lo ven clientes activ
   assert.equal((await admin.rpc('delete_exercise_video', { p_id: v2 })).data, p2);
 });
 
+test('Instagram: lo cambia el administrador, lo lee el cliente y el servidor valida el usuario', async () => {
+  const { c } = await newClient(admin, 'insta');
+  const set = (x: typeof admin, v: string) => x.from('billing_settings').update({ instagram: v }).eq('id', true).select('instagram');
+  assert.equal((await set(admin, 'farrach.fit')).data?.[0].instagram, 'farrach.fit');
+  assert.equal((await set(c, 'otro')).data?.length ?? 0, 0);
+  assert.ok((await set(admin, 'https://malo.com')).error);
+  assert.equal((await c.from('billing_settings').select('instagram').single()).data?.instagram, 'farrach.fit');
+  assert.equal((await set(admin, '')).error, null);
+});
+
 test('ranking: cada cliente ve solo su lugar y la regla coincide con la app', async () => {
   // La sesión empieza en 2 h (no se puede reservar una pasada); el entrenador marca la asistencia.
   const start = new Date(Date.now() + 2 * 3600e3);

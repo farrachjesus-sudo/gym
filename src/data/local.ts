@@ -359,6 +359,7 @@ const ONLINE = 'Esta función necesita el servidor en línea.';
 export async function reportPayment(_p: { receipt?: string; photo?: string; kind: ClaimKind }): Promise<'avisado' | 'ya_confirmado'> { return fail(ONLINE); }
 export async function uploadReceipt(_actor: User, _pick: PhotoPick): Promise<string> { return fail(ONLINE); }
 export async function receiptUrl(_path: string): Promise<string> { return fail(ONLINE); }
+export async function setInstagram(_actor: User, _username: string): Promise<void> { return fail(ONLINE); }
 export async function setMonthlyFee(_actor: User, _amountCRC: number): Promise<void> { return fail(ONLINE); }
 export async function confirmMonth(_actor: User, _clientId: string, _pay: { amountCRC: number; method: PaymentMethod; reference: string } | null): Promise<string> { return fail(ONLINE); }
 export async function uploadExerciseVideo(_actor: User, _exerciseId: string, _pick: VideoPick): Promise<void> { return fail(ONLINE); }

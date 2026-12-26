@@ -16,6 +16,7 @@ import type {
   Measurement, Message, MusicSettings, Payment, PaymentInfo, Preferences, PriceItem, Routine, TimerPreset, TrainingSession, User, WorkoutLog,
 } from '../domain/models';
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
+import { parseInstagram } from '../domain/instagram';
 import * as Rules from '../domain/rules';
 import { checkVideo, type VideoChecklist } from '../domain/videos';
 import { CARD_FUNCTION_URL, PAYPAL_FUNCTION_URL, PUBLIC_KEY, supabase } from './backend';
@@ -225,7 +226,10 @@ async function load(table: Table): Promise<Partial<Database>> {
       } catch { return { exerciseVideos: [] }; } // servidor sin la migración de los videos oficiales
     }
     case 'billing': {
-      try { return { monthlyFeeCRC: (await fetchAll('billing_settings'))[0]?.monthly_fee_crc ?? null }; }
+      try {
+        const b = (await fetchAll('billing_settings'))[0];
+        return { monthlyFeeCRC: b?.monthly_fee_crc ?? null, instagram: b?.instagram ?? '' };
+      }
       catch { return { monthlyFeeCRC: null }; } // servidor sin la migración de la mensualidad
     }
     case 'card_orders': {
@@ -615,6 +619,15 @@ export async function setMonthlyFee(actor: User, amountCRC: number): Promise<voi
   if (!Number.isInteger(amountCRC) || amountCRC <= 0) fail('Importe no válido.');
   const rows = await q<Row[]>(db().from('billing_settings').update({ monthly_fee_crc: amountCRC, updated_at: now() }).eq('id', true).select());
   if (!rows?.length) fail('No se pudo guardar el precio.');
+  await refresh(['billing']);
+}
+/** Usuario de Instagram del negocio. Vacío = no se muestra. */
+export async function setInstagram(actor: User, username: string): Promise<void> {
+  requireAdmin(actor);
+  const user = username.trim() ? parseInstagram(username) : '';
+  if (user == null) return fail('Usuario de Instagram no válido. Ejemplo: @farrachperformance');
+  const rows = await q<Row[]>(db().from('billing_settings').update({ instagram: user, updated_at: now() }).eq('id', true).select());
+  if (!rows?.length) fail('No se pudo guardar el usuario.');
   await refresh(['billing']);
 }
 /** Suma un mes al cliente. Con importe = pago recibido; sin importe = mes de cortesía. */

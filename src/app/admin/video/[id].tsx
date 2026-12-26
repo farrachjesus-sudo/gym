@@ -7,9 +7,11 @@ import { TechniquePlayer } from '../../../components/live/TechniquePlayer';
 import { Badge, Button, Card, Empty, Field, Header, Screen, SectionTitle, ToggleRow } from '../../../components/ui';
 import { useMe } from '../../../context/AuthContext';
 import * as api from '../../../data/api';
+import { styleNotes } from '../../../data/boxingStyle';
 import { useDb } from '../../../data/store';
 import type { ExerciseVideo } from '../../../domain/models';
 import { checkVideo, missingCriteria, VIDEO_CRITERIA, VIDEO_STATUS_LABEL, type VideoChecklist } from '../../../domain/videos';
+import { shareVideo } from '../../../services/shareVideo';
 import { colors, radius, spacing, type } from '../../../theme';
 import { fmtDateTime } from '../../../utils/dates';
 
@@ -42,6 +44,13 @@ export default function VideoDeEjercicio() {
       <Header overline="VIDEO OFICIAL" title={e.name} />
       <Button icon="cloud-upload-outline" label={videos.length ? 'Subir versión nueva' : 'Subir video'} loading={busy} disabled={busy} onPress={upload} />
       <Text style={[type.small, { marginVertical: spacing.md }]}>MP4 vertical de 1080 × 1920 o más, de 20 a 60 segundos y hasta 50 MB (ideal: menos de 12 MB). Solo producciones propias de Farrach Performance.</Text>
+      {e.area === 'boxeo' ? (
+        <Card>
+          <Text style={type.overline}>ESTILO DE REFERENCIA</Text>
+          {styleNotes(e.id).map((n) => <Text key={n} style={[type.small, { marginTop: 6 }]}>• {n}</Text>)}
+          <Text style={[type.small, { marginTop: spacing.sm, color: colors.gold }]}>Enseña los principios, sin usar imágenes ni nombres de los boxeadores en el video.</Text>
+        </Card>
+      ) : null}
       {videos.length ? videos.map((v, i) => <VideoCard key={v.id} v={v} open={i === 0} />) : <Empty icon="videocam-outline" title="Sin video" text="Tus clientes ven las instrucciones escritas hasta que publiques el video." />}
     </Screen>
   );
@@ -81,6 +90,7 @@ function VideoCard({ v, open }: { v: ExerciseVideo; open: boolean }) {
             onPress={() => attempt(() => api.approveExerciseVideo(me, v.id, list, who, notes), 'Video aprobado. Ya puedes publicarlo.')} />
         </>
       ) : null}
+      {v.status !== 'revision' ? <ShareButton v={v} /> : null}
       {v.status === 'aprobado' || v.status === 'retirado' ? (
         <Button icon="globe-outline" label="Publicar" style={{ marginTop: spacing.sm }} onPress={() => attempt(() => api.setExerciseVideoLive(me, v.id, true), 'Publicado. Tus clientes ya lo ven en Android y iPhone.')} />
       ) : null}
@@ -90,5 +100,14 @@ function VideoCard({ v, open }: { v: ExerciseVideo; open: boolean }) {
         <Button small variant="danger" label="Borrar versión" style={{ marginTop: spacing.sm }} onPress={async () => { if (await confirm('Borrar video', 'Se borra el archivo. No se puede deshacer.', 'Borrar', true)) attempt(() => api.deleteExerciseVideo(me, v.id)); }} />
       )}
     </Card>
+  );
+}
+
+/** Descarga el video aprobado y abre el menú de compartir: el entrenador elige Instagram y publica. */
+function ShareButton({ v }: { v: ExerciseVideo }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button variant="outline" icon="logo-instagram" label="Publicar en Instagram" loading={busy} disabled={busy} style={{ marginTop: spacing.sm }}
+      onPress={async () => { setBusy(true); await attempt(async () => shareVideo(await api.exerciseVideoUrl(v.path), v.code)); setBusy(false); }} />
   );
 }
