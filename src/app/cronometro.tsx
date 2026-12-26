@@ -13,6 +13,7 @@ import { useDb } from '../data/store';
 import { useIntervalTimer } from '../hooks/useIntervalTimer';
 import { formatClock, PHASE_LABEL, type TimerConfig } from '../domain/timerEngine';
 import { DOCK_CLOSED, dockReducer, findExercise } from '../domain/technique';
+import { officialVideo } from '../domain/videos';
 import { colors, spacing, type } from '../theme';
 
 function Cronometro() {
@@ -62,8 +63,13 @@ function Cronometro() {
 
   const nowName = idle ? t.config.exercises[0] : snap.exercise;
   const nextName = idle ? t.config.exercises[1] ?? null : snap.next;
-  const current = useMemo(() => ({ label: nowName, exercise: findExercise(nowName, db.exercises) }), [nowName, db.exercises]);
-  const next = useMemo(() => (nextName ? { label: nextName, exercise: findExercise(nextName, db.exercises) } : undefined), [nextName, db.exercises]);
+  const { exercises, exerciseVideos } = db;
+  const item = (name: string) => {
+    const exercise = findExercise(name, exercises);
+    return { label: name, exercise, video: officialVideo(exerciseVideos, exercise?.id) };
+  };
+  const current = useMemo(() => item(nowName), [nowName, exercises, exerciseVideos]); // eslint-disable-line react-hooks/exhaustive-deps
+  const next = useMemo(() => (nextName ? item(nextName) : undefined), [nextName, exercises, exerciseVideos]); // eslint-disable-line react-hooks/exhaustive-deps
   const compact = dock.view === 'open';
   const clock = formatClock(idle && cfg.prepSec === 0 ? idleWorkMs : shownMs);
   const ring = (size: number) => (

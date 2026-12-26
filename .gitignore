@@ -42,3 +42,6 @@ yarn-error.*
 
 # Claves del servidor (ver .env.example)
 .env
+
+# Compilación de módulos locales
+modules/*/android/build/

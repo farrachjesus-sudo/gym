@@ -40,7 +40,7 @@ entrenamiento funcional.
 | **Cliente** | Inicio · Mi entrenamiento · Mis rutinas · Calendario/reservas · Mi progreso (cargas, repeticiones, medidas, marcas) · Boxeo · Fuerza · Preparación · Funcional · Mi entrenador (mensajes) · Mi perfil |
 | **Grupos reducidos** | Máximo **6** plazas por sesión, aplicado en la regla de negocio (no solo en la interfaz) |
 | **Cronómetro** | Circular premium: PREPARADO · 1:00 · CICLO 1 DE 3 · EJERCICIO / SIGUIENTE · INICIAR/PAUSAR/CONTINUAR/REINICIAR/FINALIZAR. Basado en tiempo real: resiste segundo plano, llamadas y cierres de Android |
-| **Videos** | Tutorial en video dentro de cada app · video de demostración por ejercicio (YouTube o .mp4) |
+| **Videos** | Tutorial en video dentro de cada app · videos oficiales de técnica, propios, con revisión y aprobación |
 | **Música** | El entrenador elige desde su panel la pista de cada ambiente (archivo propio o enlace) o la desactiva · 3 ambientes originales (Preparación · Entrenamiento · Finalización) generados desde cero · volumen independiente de música y avisos · los avisos bajan la música ("ducking") para oírse claramente |
 
 ## Puesta en marcha

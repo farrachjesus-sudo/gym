@@ -11,14 +11,14 @@ const toggleSound = (p: VideoPlayer) => { p.muted = !p.muted; };
 function Ctl({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4}
-      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8,8,8,0.7)' }}>
+      style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8,8,8,0.7)' }}>
       <Ionicons name={icon} size={20} color={colors.gold} />
     </Pressable>
   );
 }
 
 /** Video .mp4 con controles propios. Solo gobierna el video: no recibe ni emite nada del cronómetro. */
-export function FilePlayer({ url, compact }: { url: string; compact: boolean }) {
+export function FilePlayer({ url, compact, onRetry }: { url: string; compact: boolean; onRetry: () => void }) {
   const player = useVideoPlayer(url, (p) => {
     p.loop = true;
     p.muted = true;
@@ -32,15 +32,15 @@ export function FilePlayer({ url, compact }: { url: string; compact: boolean }) 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
       <VideoView player={player} style={{ width: '100%', height: '100%' }} nativeControls={false} contentFit="contain" />
-      {status === 'loading' && !compact ? <Text style={[type.small, { position: 'absolute', top: 10, left: 12 }]}>Cargando video…</Text> : null}
+      {status === 'loading' && !compact ? <Text style={[type.small, { position: 'absolute', top: '45%', left: 0, right: 0, textAlign: 'center' }]}>Cargando video…</Text> : null}
       {status === 'error' && !compact ? (
-        <Pressable accessibilityRole="button" onPress={() => { player.replaceAsync(url).then(() => player.play()).catch(() => {}); }}
+        <Pressable accessibilityRole="button" onPress={onRetry}
           style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <Text style={[type.small, { textAlign: 'center' }]}>No se pudo cargar el video. Toca para reintentar.</Text>
         </Pressable>
       ) : null}
       {!compact && status !== 'error' ? (
-        <View style={{ position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', gap: 8 }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 8, flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
           <Ctl icon="play-back" label="Repetir video" onPress={() => { player.replay(); player.play(); }} />
           <Ctl icon={muted ? 'volume-mute' : 'volume-high'} label={muted ? 'Activar sonido del video' : 'Silenciar video'} onPress={() => toggleSound(player)} />
           <Ctl icon={isPlaying ? 'pause' : 'play'} label={isPlaying ? 'Pausar video' : 'Reproducir video'} onPress={() => { if (player.playing) player.pause(); else player.play(); }} />

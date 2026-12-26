@@ -15,10 +15,11 @@ const impl: Impl = BACKEND_ENABLED ? remote : local;
 export const MODE: 'local' | 'remote' = BACKEND_ENABLED ? 'remote' : 'local';
 
 export const {
+  approveExerciseVideo, deleteExerciseVideo, exerciseVideoUrl, setExerciseVideoLive, uploadExerciseVideo,
   activateAccount, addCatalogExercises, addMeasurement, cardGatewayEnabled, adminBook, adminDeleteClient, adminRegisterClient, bookSession, cancelBooking, cancelSession, changePassword, confirmEnrollment, confirmPayment, deleteExercise, deleteMyAccount, deletePost, deletePrice, deleteRoutine, deleteTimerPreset, getMusicSettings, getPaymentInfo, paypalStatus, grantFreeEnrollment, hasAdmin, init, login, logout, markRead, monthlyPodium, myMonthlyRank, newActivationCode, onSessionEnded, recordPayment, redeemResetCode, refresh, registerAccount, reportPayment, uploadReceipt, receiptUrl, setMonthlyFee, confirmMonth, rejectClaim, resetClientPassword, resolveMusicSource, restoreSession, saveWorkoutLog, sendMessage, setAttendance, setClientStatus, setEnrollmentStatus, setMusicSettings, setPaymentInfo, setPreferences, setupAdmin, startCardPayment, startPaypalPayment, submitEnrollment, updateClient, uploadMusicFile, upsertExercise, upsertPost, upsertPrice, upsertRoutine, upsertSession, upsertTimerPreset, voidPayment,
 } = impl;
 
 export {
   AppError, canSeeMessage, enrollmentConfirmationText, errorMessage, getPreferences, newId, scoped,
-  type AudioPick, type PhotoPick, type EnrollmentForm, type MyRank, type PodiumRow, type RegisterInput, type IssuedSecret, type PaymentInput, type SecretKind, type SetupInput,
+  type AudioPick, type PhotoPick, type VideoPick, type EnrollmentForm, type MyRank, type PodiumRow, type RegisterInput, type IssuedSecret, type PaymentInput, type SecretKind, type SetupInput,
 } from './common';

@@ -139,8 +139,25 @@ export interface Exercise {
   muscles: string;
   instructions: string[];
   safety: string[];
-  /** URL a un video/imagen propio con derechos de uso. */
-  demoUrl?: string;
+}
+
+/** Video oficial de técnica: producción propia, con versión y aprobación humana. */
+export interface ExerciseVideo {
+  id: string;
+  code: string; // FP-BX-JAB-V1
+  exerciseId: string;
+  version: number;
+  path: string;
+  width: number;
+  height: number;
+  durationSec: number;
+  sizeBytes: number;
+  status: 'revision' | 'aprobado' | 'publicado' | 'retirado';
+  checklist: Record<string, boolean>;
+  validatedBy: string;
+  notes: string;
+  createdAt: string;
+  approvedAt?: string;
 }
 
 export interface RoutineItem {
@@ -314,6 +331,7 @@ export interface Database {
   music?: MusicSettings;
   cardOrders?: CardOrder[];
   paymentClaims?: PaymentClaim[];
+  exerciseVideos?: ExerciseVideo[];
   /** Precio de la mensualidad que fija el entrenador (null = todavía sin definir). */
   monthlyFeeCRC?: number | null;
   /** Versión del catálogo de ejercicios ya incorporada (ver seed.ts). */

@@ -19,8 +19,9 @@ import type {
 import { hashPassword, toHex, verifyPassword } from '../domain/crypto';
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
+import type { VideoChecklist } from '../domain/videos';
 import { monthlyRanking, shortName } from '../domain/ranking';
-import { canSeeMessage, checkAudioPick, fail, type AudioPick, type PhotoPick, type MyRank, type PodiumRow, type RegisterInput, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
+import { canSeeMessage, checkAudioPick, fail, type AudioPick, type PhotoPick, type VideoPick, type MyRank, type PodiumRow, type RegisterInput, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
 import { EXERCISES } from './seed';
 import { getDb, initStore, mutate, wipeStore } from './store';
 
@@ -360,6 +361,11 @@ export async function uploadReceipt(_actor: User, _pick: PhotoPick): Promise<str
 export async function receiptUrl(_path: string): Promise<string> { return fail(ONLINE); }
 export async function setMonthlyFee(_actor: User, _amountCRC: number): Promise<void> { return fail(ONLINE); }
 export async function confirmMonth(_actor: User, _clientId: string, _pay: { amountCRC: number; method: PaymentMethod; reference: string } | null): Promise<string> { return fail(ONLINE); }
+export async function uploadExerciseVideo(_actor: User, _exerciseId: string, _pick: VideoPick): Promise<void> { return fail(ONLINE); }
+export async function approveExerciseVideo(_actor: User, _id: string, _checklist: VideoChecklist, _validatedBy: string, _notes: string): Promise<void> { return fail(ONLINE); }
+export async function setExerciseVideoLive(_actor: User, _id: string, _live: boolean): Promise<void> { return fail(ONLINE); }
+export async function deleteExerciseVideo(_actor: User, _id: string): Promise<void> { return fail(ONLINE); }
+export async function exerciseVideoUrl(_path: string): Promise<string> { return fail(ONLINE); }
 export async function rejectClaim(_actor: User, _claimId: string): Promise<void> { return fail(ONLINE); }
 
 // ======================= PAGO CON TARJETA (TILOPAY) =======================

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView } from 'react-native';
+import { router } from 'expo-router';
 import { Button, Card, Chip, Field, Header, ListRow, Screen, Segmented } from '../../components/ui';
 import { attempt, confirm } from '../../components/feedback';
 import { useMe } from '../../context/AuthContext';
@@ -7,12 +8,13 @@ import * as api from '../../data/api';
 import { useDb } from '../../data/store';
 import { EXERCISES } from '../../data/seed';
 import { AREA_LABEL, type Area, type Exercise } from '../../domain/models';
+import { officialVideo } from '../../domain/videos';
 import { spacing } from '../../theme';
 
 const AREAS = Object.keys(AREA_LABEL) as Area[];
 const blank = (area: Area): Exercise => ({ id: api.newId(), name: '', area, category: '', level: 'inicial', equipment: '', muscles: '', instructions: [], safety: [] });
 
-/** Biblioteca de ejercicios (instrucciones, seguridad y enlace a demostración). */
+/** Biblioteca de ejercicios (instrucciones, seguridad y video oficial). */
 export default function Ejercicios() {
   const me = useMe();
   const db = useDb();
@@ -35,10 +37,8 @@ export default function Ejercicios() {
         <Field label="Músculos" value={edit.muscles} onChangeText={(v) => setEdit({ ...edit, muscles: v })} />
         <Field label="Instrucciones (una por línea)" multiline value={edit.instructions.join('\n')} onChangeText={(v) => setEdit({ ...edit, instructions: lines(v) })} />
         <Field label="Seguridad (una por línea)" multiline value={edit.safety.join('\n')} onChangeText={(v) => setEdit({ ...edit, safety: lines(v) })} />
-        <Field label="Video de demostración (YouTube o enlace .mp4)" value={edit.demoUrl ?? ''} autoCapitalize="none" onChangeText={(v) => setEdit({ ...edit, demoUrl: v.trim() || undefined })}
-          hint="Graba tus videos (guía en docs/VIDEOS.md), súbelos a YouTube como “No listado” y pega aquí el enlace. Un enlace .mp4 se reproduce dentro de la app." />
+        {!isNew ? <Button variant="outline" icon="videocam-outline" label="Video oficial" style={{ marginBottom: spacing.sm }} onPress={() => router.push(`/admin/video/${edit.id}`)} /> : null}
         <Button label="Guardar" onPress={async () => {
-          if (edit.demoUrl && !/^https:\/\//.test(edit.demoUrl)) return attempt(async () => { throw new api.AppError('El enlace debe empezar por https://'); });
           if (await attempt(() => api.upsertExercise(me, edit))) setEdit(null);
         }} />
         <Button variant="ghost" label="Cancelar" onPress={() => setEdit(null)} />
@@ -62,7 +62,7 @@ export default function Ejercicios() {
       <Button variant="outline" icon="add" label="Nuevo ejercicio" onPress={() => setEdit(blank(area))} style={{ marginBottom: spacing.md }} />
       <Card style={{ padding: 0, paddingHorizontal: spacing.sm }}>
         {db.exercises.filter((e) => e.area === area && (!cat || e.category === cat)).map((e) => (
-          <ListRow key={e.id} title={e.name} subtitle={`${e.category} · ${e.level}${e.demoUrl ? ' · con demostración' : ''}`} onPress={() => setEdit(e)} />
+          <ListRow key={e.id} title={e.name} subtitle={`${e.category} · ${e.level}${officialVideo(db.exerciseVideos, e.id) ? ' · 🎬 video oficial' : ''}`} onPress={() => setEdit(e)} />
         ))}
       </Card>
     </Screen>

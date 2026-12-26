@@ -31,6 +31,6 @@ export const COACH_TUTORIAL: TutorialStep[] = [
   { title: "Rutinas", text: "Crea rutinas de boxeo, fuerza, preparación física y funcional, o usa las plantillas." },
   { title: "Asigna la rutina", text: "Elige ejercicios, series y descansos, y asígnala a uno o varios clientes." },
   { title: "Sesiones y plazas", text: "Crea horarios 1:1 o de grupo reducido. La app nunca permite más de 6 personas." },
-  { title: "Videos de ejercicios", text: "Pega el enlace de tu video (YouTube no listado o .mp4) y tus clientes lo verán en el ejercicio." },
+  { title: "Videos de ejercicios", text: "Sube tu video vertical, revisa los criterios, apruébalo y publícalo. Tus clientes lo ven en la app y en la web." },
   { title: "Mensajes", text: "Escribe a un cliente o envía un comunicado a todos." },
 ];

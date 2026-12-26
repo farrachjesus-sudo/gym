@@ -12,7 +12,7 @@ import { colors } from '../theme';
 /** Pantallas con barra de pestañas: el botón sube para no taparla. */
 const TABS = ['/inicio', '/entrenamiento', '/calendario', '/progreso', '/perfil'];
 /** Pantallas donde estorbaría: el propio chat, los mensajes, el entrenamiento en curso y la instalación. */
-const HIDDEN = ['/asistente', '/admin/asistente', '/entrenador', '/admin/mensajes', '/cronometro', '/rutina', '/setup', '/eliminar-cuenta'];
+const HIDDEN = ['/asistente', '/admin/asistente', '/entrenador', '/admin/mensajes', '/cronometro', '/rutina', '/admin/video', '/setup', '/eliminar-cuenta'];
 
 /** Pantallas de pago: solo el ícono, para no tapar «Subir foto del SINPE». */
 const SMALL = ['/mensualidad', '/completar-pago'];

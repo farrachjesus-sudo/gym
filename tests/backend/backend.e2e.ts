@@ -238,6 +238,58 @@ test('música: solo el administrador sube audio y cualquiera lo escucha', { skip
   assert.ok((await admin.storage.from('music').upload(`x-${Date.now()}.html`, new TextEncoder().encode('<b>x</b>'), { contentType: 'text/html' })).error);
 });
 
+test('videos oficiales: solo se publica lo aprobado y solo lo ven clientes activos', { skip: process.env.TEST_STORAGE !== '1' && 'TEST_STORAGE=1 para probar el almacenamiento' }, async () => {
+  const { c } = await newClient(admin, 'videos');
+  const mp4 = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109]);
+  const box = (x: typeof admin) => x.storage.from('tecnica');
+  const ex = 'bx-guardia';
+  assert.equal((await admin.from('exercises').upsert({ id: ex, name: 'Guardia', area: 'boxeo' })).error, null);
+  const put = async () => { const p = `${ex}/${Date.now()}${Math.floor(Math.random() * 900 + 100)}.mp4`; assert.equal((await box(admin).upload(p, mp4, { contentType: 'video/mp4' })).error, null); return p; };
+  const reg = (x: typeof admin, p: string, w = 1080, h = 1920) => x.rpc('register_exercise_video', { p_exercise_id: ex, p_path: p, p_width: w, p_height: h, p_duration: 30 });
+  const full = Object.fromEntries(['identidad', 'original', 'calidad', 'contenido', 'precision', 'validacion', 'compatibilidad', 'asociacion'].map((k) => [k, true]));
+  const approve = (x: typeof admin, id: string, list: object, by = 'Farrach') => x.rpc('approve_exercise_video', { p_id: id, p_checklist: list, p_validated_by: by, p_notes: '' });
+  const live = (x: typeof admin, id: string, on = true) => x.rpc('set_exercise_video_live', { p_id: id, p_live: on });
+  // Un cliente no puede subir, registrar, aprobar ni publicar.
+  assert.ok((await box(c).upload(`${ex}/1234567890123.mp4`, mp4, { contentType: 'video/mp4' })).error);
+  const p1 = await put();
+  assert.ok((await reg(c, p1)).error);
+  assert.ok((await box(admin).upload(`${ex}/1234567890124.mp4`, mp4, { contentType: 'text/html' })).error);
+  assert.ok((await reg(admin, `${ex}/no-existe.mp4`)).error);
+  const r1 = await reg(admin, p1); assert.equal(r1.error, null);
+  const v1 = r1.data as string;
+  assert.ok((await approve(c, v1, full)).error);
+  assert.ok((await live(admin, v1)).error, 'sin aprobar no se publica');
+  for (const k of Object.keys(full)) assert.match((await approve(admin, v1, { ...full, [k]: false })).error?.message ?? '', new RegExp(k));
+  assert.ok((await approve(admin, v1, { ...full, original: 'true' })).error);
+  assert.ok((await approve(admin, v1, full, ' ')).error, 'exige quién validó');
+  assert.ok((await admin.from('exercise_videos').update({ status: 'publicado' }).eq('id', v1)).error, 'ni el administrador se salta la revisión');
+  assert.equal((await approve(admin, v1, full)).error, null);
+  // Aprobado pero no publicado: el cliente no lo ve ni puede abrir el archivo.
+  assert.equal((await c.from('exercise_videos').select('id').eq('id', v1)).data?.length, 0);
+  assert.ok((await box(c).createSignedUrl(p1, 60)).error);
+  assert.ok((await live(c, v1)).error);
+  assert.equal((await live(admin, v1)).error, null);
+  assert.equal((await c.from('exercise_videos').select('code').eq('id', v1)).data?.length, 1);
+  const url = (await box(c).createSignedUrl(p1, 60)).data!.signedUrl;
+  assert.equal((await fetch(url)).status, 200);
+  // Versión nueva: reemplaza a la anterior, que deja de verse.
+  const p2 = await put(); const v2 = (await reg(admin, p2)).data as string;
+  assert.equal((await approve(admin, v2, full)).error, null); assert.equal((await live(admin, v2)).error, null);
+  const seen = (await c.from('exercise_videos').select('id, code').eq('exercise_id', ex)).data!;
+  assert.deepEqual(seen.map((x) => x.id), [v2]);
+  assert.match(seen[0].code, /^FP-BX-GUARDIA-V\d+$/);
+  assert.ok((await box(c).createSignedUrl(p1, 60)).error);
+  // Horizontal o de baja resolución: no se aprueba.
+  const v3 = (await reg(admin, await put(), 1920, 1080)).data as string; assert.ok((await approve(admin, v3, full)).error);
+  const v4 = (await reg(admin, await put(), 720, 1280)).data as string; assert.ok((await approve(admin, v4, full)).error);
+  // Sin sesión: tampoco.
+  assert.equal((await anon.from('exercise_videos').select('id')).data ?? null, null);
+  assert.ok((await admin.rpc('delete_exercise_video', { p_id: v2 })).error, 'publicado: primero se retira');
+  assert.equal((await live(admin, v2, false)).error, null);
+  assert.equal((await c.from('exercise_videos').select('id').eq('exercise_id', ex)).data?.length, 0);
+  assert.equal((await admin.rpc('delete_exercise_video', { p_id: v2 })).data, p2);
+});
+
 test('ranking: cada cliente ve solo su lugar y la regla coincide con la app', async () => {
   // La sesión empieza en 2 h (no se puede reservar una pasada); el entrenador marca la asistencia.
   const start = new Date(Date.now() + 2 * 3600e3);

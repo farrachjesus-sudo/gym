@@ -1,32 +1,15 @@
 import React, { memo, useEffect } from 'react';
-import { BackHandler, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Exercise } from '../../domain/models';
+import type { Exercise, ExerciseVideo } from '../../domain/models';
 import type { DockAction, DockState, DockTab } from '../../domain/technique';
-import { parseVideoLink } from '../../domain/video';
 import { AudioEngine } from '../../services/audio/AudioEngine';
 import { colors, radius, spacing, type } from '../../theme';
 import { Button } from '../ui';
-import { FilePlayer } from './FilePlayer';
-import { YouTubePlayer } from './YouTubePlayer';
+import { TechniquePlayer } from './TechniquePlayer';
 
-export interface DockItem { label: string; exercise?: Exercise }
-
-/** El video se crea aquí y solo existe mientras el panel está abierto o minimizado. */
-const Media = memo(function Media({ url, compact }: { url?: string; compact: boolean }) {
-  const v = url ? parseVideoLink(url) : null;
-  if (v?.kind === 'youtube') return <YouTubePlayer key={v.id} id={v.id} />;
-  if (v?.kind === 'file') return <FilePlayer key={v.url} url={v.url} compact={compact} />;
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: compact ? 0 : spacing.md, gap: 6 }}>
-      <Ionicons name="videocam-outline" size={compact ? 22 : 30} color={colors.gold} />
-      {compact ? null : v
-        ? <Button small variant="outline" label="Abrir demostración" onPress={() => Linking.openURL(v.url)} />
-        : <Text style={[type.small, { textAlign: 'center' }]}>Este ejercicio aún no tiene video.</Text>}
-    </View>
-  );
-});
+export interface DockItem { label: string; exercise?: Exercise; video?: ExerciseVideo }
 
 function IconBtn({ icon, label, onPress }: { icon: 'close' | 'chevron-up'; label: string; onPress: () => void }) {
   return (
@@ -44,7 +27,7 @@ export const TechniqueDock = memo(function TechniqueDock({ state, dispatch, curr
   state: DockState; dispatch: (a: DockAction) => void; current: DockItem; next?: DockItem;
 }) {
   const insets = useSafeAreaInsets();
-  const { height, width } = useWindowDimensions();
+  const { height } = useWindowDimensions();
   const visible = state.view !== 'closed';
   const open = state.view === 'open';
 
@@ -74,13 +57,37 @@ export const TechniqueDock = memo(function TechniqueDock({ state, dispatch, curr
   return (
     <View testID="panel-tecnica" style={{ backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.gold, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, overflow: 'hidden', paddingBottom: insets.bottom, height: open ? height * 0.56 : undefined }}>
       {open ? <View style={{ flexDirection: 'row' }}>{tab('current', 'AHORA', current)}{next ? tab('next', 'SIGUIENTE', next) : null}</View> : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View pointerEvents={open ? 'auto' : 'none'} style={open ? { width: '100%', height: Math.min(width * 9 / 16, height * 0.25), backgroundColor: '#000' } : { width: 112, height: 63, backgroundColor: '#000' }}>
-          <Media url={e?.demoUrl} compact={!open} />
-        </View>
-        {open ? null : (
+      {/* Video vertical a un lado y la técnica al otro. El reproductor ocupa el mismo lugar del árbol al minimizar: no se reinicia. */}
+      <View style={{ flexDirection: 'row', alignItems: open ? 'stretch' : 'center', flex: open ? 1 : undefined }}>
+        {item.video ? (
+          <View key="video" pointerEvents={open ? 'auto' : 'none'} style={open ? { height: '100%', aspectRatio: 9 / 16, maxWidth: '50%', backgroundColor: '#000' } : { width: 45, height: 80, backgroundColor: '#000' }}>
+            <TechniquePlayer key={item.video.id} video={item.video} compact={!open} />
+          </View>
+        ) : null}
+        {open ? (
+          <ScrollView key={e?.id ?? item.label} style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.md }}>
+            <Text style={[type.subtitle, { marginBottom: 6 }]}>{e?.name ?? item.label}</Text>
+            {e && !item.video ? <Text style={[type.small, { color: colors.gold, marginBottom: 8 }]}>Video oficial en producción.</Text> : null}
+            {e ? (
+              <>
+                {e.instructions.map((s, i) => (
+                  <View key={i} style={{ flexDirection: 'row', gap: 8, marginBottom: 6 }}>
+                    <Text style={{ color: colors.gold, fontWeight: '900', width: 14 }}>{i + 1}</Text>
+                    <Text style={[type.body, { flex: 1 }, item.video && { fontSize: 13, lineHeight: 19 }]}>{s}</Text>
+                  </View>
+                ))}
+                {e.safety.map((s, i) => (
+                  <View key={`s${i}`} style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+                    <Ionicons name="shield-checkmark" size={16} color={colors.gold} />
+                    <Text style={[type.small, { flex: 1 }]}>{s}</Text>
+                  </View>
+                ))}
+              </>
+            ) : <Text style={type.small}>Este ejercicio no está en la biblioteca, por eso no tiene técnica guardada.</Text>}
+          </ScrollView>
+        ) : (
           <>
-            <Pressable accessibilityRole="button" accessibilityLabel="Ampliar técnica" onPress={() => dispatch({ type: 'open' })} style={{ flex: 1, paddingHorizontal: 12 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Ampliar técnica" onPress={() => dispatch({ type: 'open' })} style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 14 }}>
               <Text style={type.overline}>TÉCNICA</Text>
               <Text style={[type.body, { fontWeight: '700' }]} numberOfLines={1}>{e?.name ?? item.label}</Text>
             </Pressable>
@@ -89,27 +96,6 @@ export const TechniqueDock = memo(function TechniqueDock({ state, dispatch, curr
           </>
         )}
       </View>
-      {open ? (
-        <ScrollView key={e?.id ?? item.label} style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.md }}>
-          <Text style={[type.subtitle, { marginBottom: 6 }]}>{e?.name ?? item.label}</Text>
-          {e ? (
-            <>
-              {e.instructions.map((s, i) => (
-                <View key={i} style={{ flexDirection: 'row', gap: 10, marginBottom: 6 }}>
-                  <Text style={{ color: colors.gold, fontWeight: '900', width: 16 }}>{i + 1}</Text>
-                  <Text style={[type.body, { flex: 1 }]}>{s}</Text>
-                </View>
-              ))}
-              {e.safety.map((s, i) => (
-                <View key={`s${i}`} style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-                  <Ionicons name="shield-checkmark" size={16} color={colors.gold} />
-                  <Text style={[type.small, { flex: 1 }]}>{s}</Text>
-                </View>
-              ))}
-            </>
-          ) : <Text style={type.small}>Este ejercicio no está en la biblioteca, por eso no tiene técnica guardada.</Text>}
-        </ScrollView>
-      ) : null}
       {open ? (
         <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.sm, borderTopWidth: 1, borderColor: colors.border }}>
           <Button small variant="outline" icon="chevron-down" label="Minimizar" style={{ flex: 1 }} onPress={() => dispatch({ type: 'minimize' })} />

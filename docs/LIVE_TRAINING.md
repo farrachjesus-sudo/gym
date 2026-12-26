@@ -3,6 +3,7 @@
 Consulta del video y la técnica durante el entrenamiento, sin tocar el cronómetro.
 
 - **Dónde:** cronómetro (`src/app/cronometro.tsx`) y rutina (`src/app/rutina/[id].tsx`).
+- **Video:** solo el publicado en el repositorio oficial (`exercise_videos` y carpeta privada `tecnica`; ver `VIDEOS.md`).
 - **Panel:** `src/components/live/`. Abierto, minimizado (el video sigue) o cerrado (el video se libera).
 - **Ejercicio activo:** `findExercise` (`src/domain/technique.ts`) busca en la biblioteca el nombre escrito en el
   cronómetro. Si hay duda, no muestra ninguno. En Panel → Cronómetros se ve qué técnica se asocia a cada nombre.
@@ -32,4 +33,6 @@ minimizar, cerrar, cambio de ejercicio, siguiente, rondas/descansos y 8,5 s susp
 a 0,02–0,04 s de lo programado en ambos. El único cambio que cayó durante la suspensión se mostró al volver, en la
 fase correcta, y los siguientes siguieron en su hora.
 
-Pendiente: repetirla en un teléfono real y con videos reales de YouTube.
+Se repitió con el panel vertical y videos 1080 × 1920 del repositorio oficial: desvío máximo de 0,06 s por fase.
+
+Pendiente: repetirla en un teléfono real y con los videos definitivos.

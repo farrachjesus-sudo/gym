@@ -12,13 +12,14 @@ import { AppState } from 'react-native';
 import type { RealtimeChannel, User as AuthUser } from '@supabase/supabase-js';
 import { DEFAULT_MUSIC } from '../domain/models';
 import type {
-  AccountStatus, Ambience, Booking, BookingStatus, CardOrder, ClaimKind, PaymentClaim, PaymentMethod, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
+  AccountStatus, Ambience, Booking, BookingStatus, CardOrder, ClaimKind, PaymentClaim, PaymentMethod, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise, ExerciseVideo,
   Measurement, Message, MusicSettings, Payment, PaymentInfo, Preferences, PriceItem, Routine, TimerPreset, TrainingSession, User, WorkoutLog,
 } from '../domain/models';
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
+import { checkVideo, type VideoChecklist } from '../domain/videos';
 import { CARD_FUNCTION_URL, PAYPAL_FUNCTION_URL, PUBLIC_KEY, supabase } from './backend';
-import { AppError, checkAudioPick, checkPhotoPick, fail, type AudioPick, type PhotoPick, type MyRank, type PodiumRow, type RegisterInput, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
+import { AppError, checkAudioPick, checkPhotoPick, fail, type AudioPick, type PhotoPick, type VideoPick, type MyRank, type PodiumRow, type RegisterInput, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
 import { EXERCISES, ROUTINE_TEMPLATES, TIMER_PRESETS } from './seed';
 import { getDb, initMemoryStore, mutate, replaceDb, resetCache } from './store';
 
@@ -91,11 +92,11 @@ const toPayment = (r: Row): Payment => ({
 const toPrice = (r: Row): PriceItem => ({ id: r.id, name: r.name, description: r.description, amountCRC: r.amount_crc, active: r.active });
 const toExercise = (r: Row): Exercise => ({
   id: r.id, name: r.name, area: r.area, category: r.category, level: r.level, equipment: r.equipment, muscles: r.muscles,
-  instructions: r.instructions ?? [], safety: r.safety ?? [], demoUrl: opt(r.demo_url),
+  instructions: r.instructions ?? [], safety: r.safety ?? [],
 });
 const fromExercise = (e: Exercise) => ({
   id: e.id, name: sanitize(e.name, 120), area: e.area, category: e.category, level: e.level, equipment: e.equipment,
-  muscles: e.muscles, instructions: e.instructions, safety: e.safety, demo_url: e.demoUrl ?? null,
+  muscles: e.muscles, instructions: e.instructions, safety: e.safety,
 });
 const toPreset = (r: Row): TimerPreset => ({
   id: r.id, name: r.name, prepSec: r.prep_sec, workSec: r.work_sec, restSec: r.rest_sec, cycles: r.cycles,
@@ -142,9 +143,9 @@ const toMusic = (r: Row): MusicSettings => ({
 
 // ======================= SINCRONIZACIÓN =======================
 type Table = 'profiles' | 'enrollments' | 'payments' | 'prices' | 'exercises' | 'timer_presets' | 'routines' | 'posts'
-  | 'sessions' | 'bookings' | 'workout_logs' | 'measurements' | 'messages' | 'preferences' | 'music' | 'card_orders' | 'payment_claims' | 'billing';
+  | 'sessions' | 'bookings' | 'workout_logs' | 'measurements' | 'messages' | 'preferences' | 'music' | 'card_orders' | 'payment_claims' | 'billing' | 'exercise_videos';
 const ALL: Table[] = ['profiles', 'enrollments', 'payments', 'prices', 'exercises', 'timer_presets', 'routines', 'posts',
-  'sessions', 'bookings', 'workout_logs', 'measurements', 'messages', 'preferences', 'music', 'card_orders', 'payment_claims', 'billing'];
+  'sessions', 'bookings', 'workout_logs', 'measurements', 'messages', 'preferences', 'music', 'card_orders', 'payment_claims', 'billing', 'exercise_videos'];
 
 let me: User | null = null;
 let adminExists = false;
@@ -214,6 +215,15 @@ async function load(table: Table): Promise<Partial<Database>> {
         })) };
       } catch { return { paymentClaims: [] }; } // servidor sin la migración del aviso de pago
     }
+    case 'exercise_videos': {
+      try {
+        return { exerciseVideos: (await fetchAll('exercise_videos')).map((x): ExerciseVideo => ({
+          id: x.id, code: x.code, exerciseId: x.exercise_id, version: x.version, path: x.path, width: x.width, height: x.height,
+          durationSec: Number(x.duration_sec), sizeBytes: Number(x.size_bytes), status: x.status, checklist: x.checklist ?? {}, validatedBy: x.validated_by,
+          notes: x.notes, createdAt: iso(x.created_at), approvedAt: x.approved_at ? iso(x.approved_at) : undefined,
+        })).sort((a, b) => b.version - a.version) };
+      } catch { return { exerciseVideos: [] }; } // servidor sin la migración de los videos oficiales
+    }
     case 'billing': {
       try { return { monthlyFeeCRC: (await fetchAll('billing_settings'))[0]?.monthly_fee_crc ?? null }; }
       catch { return { monthlyFeeCRC: null }; } // servidor sin la migración de la mensualidad
@@ -251,7 +261,7 @@ const pending = new Set<Table>();
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 const TABLE_OF: Record<string, Table> = {
   profiles: 'profiles', enrollments: 'enrollments', payments: 'payments', sessions: 'sessions', bookings: 'bookings',
-  messages: 'messages', routines: 'routines', routine_assignments: 'routines', posts: 'posts', prices: 'prices', music_settings: 'music', card_orders: 'card_orders', payment_claims: 'payment_claims', billing_settings: 'billing',
+  messages: 'messages', routines: 'routines', routine_assignments: 'routines', posts: 'posts', prices: 'prices', music_settings: 'music', card_orders: 'card_orders', payment_claims: 'payment_claims', billing_settings: 'billing', exercise_videos: 'exercise_videos',
 };
 
 function schedule(t: Table) {
@@ -716,8 +726,48 @@ export async function addCatalogExercises(actor: User): Promise<number> {
 export async function deleteExercise(actor: User, id: string) {
   requireAdmin(actor);
   if (getDb().routines.some((r) => r.items.some((i) => i.exerciseId === id))) fail('El ejercicio está en uso en alguna rutina.');
+  const files = (getDb().exerciseVideos ?? []).filter((v) => v.exerciseId === id).map((v) => v.path);
   await q(db().from('exercises').delete().eq('id', id));
-  await refresh(['exercises']);
+  if (files.length) await supabase().storage.from(TECHNIQUE).remove(files);
+  await refresh(['exercises', 'exercise_videos']);
+}
+
+// ======================= VIDEOS OFICIALES DE TÉCNICA =======================
+const TECHNIQUE = 'tecnica';
+/** Sube una versión nueva. Queda en revisión: nadie más la ve hasta que se aprueba y se publica. */
+export async function uploadExerciseVideo(actor: User, exerciseId: string, pick: VideoPick): Promise<void> {
+  requireAdmin(actor);
+  const { errors } = checkVideo({ ...pick, sizeBytes: pick.size });
+  if (errors.length) fail(errors.join(' '));
+  const path = `${exerciseId}/${Date.now()}.mp4`;
+  const box = supabase().storage.from(TECHNIQUE);
+  const body = pick.file ?? await (await fetch(pick.uri)).arrayBuffer();
+  await call(box.upload(path, body, { contentType: 'video/mp4', upsert: false, cacheControl: '31536000' }) as unknown as PromiseLike<{ data: unknown; error: ServerError }>);
+  try {
+    await rpc('register_exercise_video', { p_exercise_id: exerciseId, p_path: path, p_width: Math.round(pick.width), p_height: Math.round(pick.height), p_duration: Math.round(pick.durationSec * 10) / 10 });
+  } catch (e) { await box.remove([path]); throw e; }
+  await refresh(['exercise_videos']);
+}
+export async function approveExerciseVideo(actor: User, id: string, checklist: VideoChecklist, validatedBy: string, notes: string): Promise<void> {
+  requireAdmin(actor);
+  await rpc('approve_exercise_video', { p_id: id, p_checklist: checklist, p_validated_by: sanitize(validatedBy, 80), p_notes: sanitize(notes, 500) });
+  await refresh(['exercise_videos']);
+}
+export async function setExerciseVideoLive(actor: User, id: string, live: boolean): Promise<void> {
+  requireAdmin(actor);
+  await rpc('set_exercise_video_live', { p_id: id, p_live: live });
+  await refresh(['exercise_videos']);
+}
+export async function deleteExerciseVideo(actor: User, id: string): Promise<void> {
+  requireAdmin(actor);
+  const path = await rpc<string>('delete_exercise_video', { p_id: id });
+  await supabase().storage.from(TECHNIQUE).remove([path]);
+  await refresh(['exercise_videos']);
+}
+/** Enlace temporal (3 horas). La APK y la web piden el mismo archivo. */
+export async function exerciseVideoUrl(path: string): Promise<string> {
+  const d = await call<{ signedUrl: string }>(supabase().storage.from(TECHNIQUE).createSignedUrl(path, 10800) as unknown as PromiseLike<{ data: { signedUrl: string }; error: ServerError }>);
+  return d.signedUrl;
 }
 export async function upsertRoutine(actor: User, r: Routine) {
   requireAdmin(actor);

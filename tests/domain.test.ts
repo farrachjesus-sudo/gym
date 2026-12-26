@@ -139,18 +139,6 @@ test('pago con tarjeta: referencia y enlace de pago', () => {
   assert.throws(() => R.normalizePaymentInfo({ cardPaymentUrl: 'https://x.com/' + 'a'.repeat(500) }), /largo/);
 });
 
-test('videos: enlaces de YouTube, archivos y otros', async () => {
-  const { parseVideoLink } = await import('../src/domain/video');
-  for (const u of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ', 'https://youtube.com/shorts/dQw4w9WgXcQ', 'https://m.youtube.com/watch?feature=x&v=dQw4w9WgXcQ']) {
-    const v = parseVideoLink(u);
-    assert.equal(v.kind, 'youtube', u);
-    assert.equal(v.kind === 'youtube' && v.id, 'dQw4w9WgXcQ');
-  }
-  assert.equal(parseVideoLink('https://cdn.ejemplo.cr/jab.mp4').kind, 'file');
-  assert.equal(parseVideoLink('https://cdn.ejemplo.cr/jab.MOV?token=1').kind, 'file');
-  assert.equal(parseVideoLink('https://drive.google.com/file/d/abc/view').kind, 'other');
-});
-
 test('música del entrenador: fuentes válidas y no válidas', () => {
   const m = (source: string, title = 'Mi pista') => ({ enabled: true, tracks: { preparacion: { title, source }, entrenamiento: { title: '', source: '' }, finalizacion: { title: '', source: '' } } });
   assert.deepEqual(R.normalizeMusicSettings(m(' https://audio.ejemplo.com/a.mp3 ', '  Mi   pista '), { allowFile: false }).tracks.preparacion, { title: 'Mi pista', source: 'https://audio.ejemplo.com/a.mp3' });
@@ -310,4 +298,18 @@ test('LIVE TRAINING: 20.000 acciones de video al azar no mueven ni un milisegund
   for (const f of files) assert.doesNotMatch(readFileSync(f, 'utf8'), /from '.*(timerEngine|useIntervalTimer|clock)'/, f);
   for (const f of ['src/domain/timerEngine.ts', 'src/hooks/useIntervalTimer.ts']) assert.doesNotMatch(readFileSync(f, 'utf8'), /technique|video|components\/live/i, f);
   assert.doesNotMatch(readFileSync('src/hooks/useIntervalTimer.ts', 'utf8').replace(/saveRun\(run, monotonicNow\(\), Date\.now\(\)\)|restoreRun\(saved\.saved, Date\.now\(\)\)/g, ''), /Date\.now/);
+});
+
+test('videos oficiales: estándar 1080p vertical, MP4 y criterios completos', async () => {
+  const { checkVideo, missingCriteria, officialVideo, VIDEO_CRITERIA } = await import('../src/domain/videos');
+  const ok = { width: 1080, height: 1920, durationSec: 40, sizeBytes: 8e6, mimeType: 'video/mp4' };
+  assert.deepEqual(checkVideo(ok), { errors: [], warnings: [] });
+  assert.equal(checkVideo({ ...ok, width: 1920, height: 1080 }).errors.length, 1);
+  assert.equal(checkVideo({ ...ok, width: 720, height: 1280 }).errors.length, 1);
+  assert.equal(checkVideo({ ...ok, mimeType: 'video/quicktime' }).errors.length, 1);
+  assert.equal(checkVideo({ ...ok, sizeBytes: 60e6 }).errors.length, 1);
+  assert.equal(checkVideo({ ...ok, durationSec: 90 }).warnings.length, 1);
+  assert.equal(missingCriteria({}).length, VIDEO_CRITERIA.length);
+  const v = { id: '1', exerciseId: 'a', status: 'aprobado' } as never;
+  assert.equal(officialVideo([v], 'a'), undefined);
 });

@@ -44,6 +44,9 @@ export function checkAudioPick(p: AudioPick): string {
   return ext;
 }
 
+/** Video de técnica elegido por el entrenador. */
+export interface VideoPick { uri: string; width: number; height: number; durationSec: number; mimeType?: string | null; size?: number | null; file?: Blob }
+
 /** Foto del SINPE elegida por el cliente. */
 export interface PhotoPick { uri: string; mimeType?: string | null; size?: number | null; file?: Blob }
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;

@@ -12,6 +12,7 @@ import { useDb } from '../../data/store';
 import type { SetLog } from '../../domain/models';
 import { AREA_LABEL } from '../../domain/models';
 import { DOCK_CLOSED, dockReducer } from '../../domain/technique';
+import { officialVideo } from '../../domain/videos';
 import { monotonicNow } from '../../services/clock';
 import { colors, radius, spacing, type } from '../../theme';
 
@@ -33,7 +34,7 @@ function RutinaRun() {
   const dockItem = (i: number) => {
     const it = routine?.items[i];
     const exercise = it && db.exercises.find((e) => e.id === it.exerciseId);
-    return it ? { label: exercise?.name ?? 'Ejercicio', exercise } : undefined;
+    return it ? { label: exercise?.name ?? 'Ejercicio', exercise, video: officialVideo(db.exerciseVideos, exercise?.id) } : undefined;
   };
   const total = useMemo(() => (routine?.items ?? []).reduce((s, i) => s + i.sets, 0), [routine]);
   const completed = Object.values(done).flat().filter(Boolean).length;

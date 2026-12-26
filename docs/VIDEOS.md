@@ -22,40 +22,53 @@ La app tiene dos tipos de video:
 Para reemplazarlos por un video grabado por ti (por ejemplo, tú explicando la app), guarda tu archivo con el
 mismo nombre en `assets/videos/` (MP4, vertical, menos de 15 MB) y vuelve a compilar.
 
-## 2. Videos de demostración de ejercicios
+## 2. Videos oficiales de técnica
 
-Cada ejercicio tiene un campo **«Video de demostración»** en **Panel → Ejercicios**. El cliente lo ve en la
-ficha del ejercicio, junto a las instrucciones y los puntos de seguridad.
+Todos son **producciones propias de Farrach Performance**. No se usan videos de stock, de redes ni de otros
+entrenadores: la app ya no acepta enlaces externos. La inteligencia artificial puede ayudar con guion, edición,
+subtítulos y gráficos, pero **no** genera ni modifica el movimiento.
 
-Durante el entrenamiento, el botón **VER TÉCNICA** muestra estos videos sin salir del cronómetro (YouTube y
-`.mp4`; ver `LIVE_TRAINING.md`).
+### Publicar un video
 
-| Enlace que pegas | Cómo lo ve el cliente |
+**FARRACH COACH → Panel → Videos de técnica → ejercicio**
+
+1. **Subir video.** Queda *En revisión*; solo lo ve el administrador. Recibe un código único: `FP-BX-JAB-V1`.
+2. **Revisar.** Se marcan los 8 criterios y se escribe quién validó la técnica.
+3. **Aprobar** y después **Publicar.** Aparece en la APK y en la web, que leen el mismo archivo.
+4. **Actualizar** = subir una versión nueva. Al publicarla, la anterior se retira sola.
+
+El servidor rechaza publicar un video sin aprobar, horizontal, menor de 1080 × 1920 o sin validación.
+
+### Estándar
+
+| | |
 |---|---|
-| YouTube (`youtube.com/watch?v=…`, `youtu.be/…`, `youtube.com/shorts/…`) | Miniatura del video; al tocarla se abre en YouTube |
-| Archivo `.mp4`, `.mov` o `.webm` en `https://` | Se reproduce dentro de la app, con pantalla completa |
-| Otro enlace (Google Drive, Vimeo…) | Botón «Ver demostración» que abre el enlace |
+| Formato | MP4 (H.264 + AAC), vertical 9:16, 1080 × 1920 o más |
+| Duración | 20 a 60 segundos |
+| Peso | Máximo 50 MB. Ideal: menos de 12 MB (unos 2 Mbps), para datos móviles y espacio del servidor |
+| Imagen | Trípode, luz suave de frente y un contraluz lateral, fondo negro o gris muy oscuro sin objetos |
+| Color | Negro (fondo), dorado `#C9A66B` (títulos, flechas), blanco (texto). Nada más |
+| Ropa | Negra o gris oscuro lisa, que contraste con el fondo y deje ver articulaciones |
+| Sonido | Voz cercana y sin eco. Sin música comercial |
 
-**Recomendado: YouTube como «No listado».** Es gratis, no ocupa espacio en la app y solo lo ve quien tiene el
-enlace. En YouTube: *Crear → Subir video → Visibilidad: No listado* y copia el enlace.
+### Guion de 45 segundos
 
-### Cómo grabarlos
+| Tiempo | Toma | En pantalla |
+|---|---|---|
+| 0–3 s | Plano medio, quieto en posición | Logo y nombre del ejercicio |
+| 3–9 s | Frontal, cuerpo completo | Posición inicial: pies, espalda, manos |
+| 9–17 s | Lateral, 2 repeticiones lentas | Fases numeradas 1 · 2 · 3 |
+| 17–23 s | Frontal, 2 repeticiones a ritmo normal | Respiración: cuándo inhalar y exhalar |
+| 23–29 s | Ángulo de 45° o detalle | Lo que no se ve en las otras tomas |
+| 29–38 s | Error frecuente ✗ y corrección ✓ | Una frase por error (máximo 2) |
+| 38–43 s | Lateral, 1 repetición correcta | Punto clave de seguridad |
+| 43–45 s | Fondo negro | Logo |
 
-- **Duración:** 20–45 segundos por ejercicio. Uno por video.
-- **Formato:** vertical (9:16), 1080p, buena luz de frente, fondo ordenado. Con el logo de FARRACH
-  PERFORMANCE de fondo, mejor.
-- **Estructura:**
-  1. Nombre del ejercicio en pantalla (2 s).
-  2. Una repetición **lenta**, de **frente**.
-  3. Una repetición lenta de **perfil** (lateral).
-  4. 3–5 repeticiones a ritmo normal.
-  5. **El error más común** y cómo corregirlo (una frase).
-- **Voz:** frases cortas que coincidan con las instrucciones de la app («Desde la guardia, extiende el brazo
-  adelantado…»).
-- **Música:** solo la de la app o pistas con licencia comercial. Las canciones comerciales hacen que YouTube
-  bloquee o silencie el video.
-- **Personas:** si aparece un cliente, pide su autorización por escrito (Ley 8968). Los menores, solo con
-  permiso de su madre, padre o tutor.
+Las instrucciones y la seguridad de cada ejercicio ya están en la app: sirven de base para la voz. La
+respiración y los errores frecuentes los define el entrenador que valida la técnica.
+
+**Personas:** si aparece un cliente, pide su autorización por escrito (Ley 8968). Los menores, solo con permiso de
+su madre, padre o tutor.
 
 ### Lista de ejercicios para grabar (84)
 
