@@ -173,9 +173,9 @@ test('cada cliente solo accede a sus propios datos', async () => {
   await expectError(a.c.from('messages').insert({ from_id: a.id, to_id: b.id, body: 'Hola Sofía' }));
   await expectError(a.c.from('messages').insert({ from_id: b.id, to_id: adminId, body: 'Suplantación' }));
   assert.equal((await admin.from('messages').insert({ from_id: adminId, to_id: b.id, body: 'Privado para Sofía' })).error, null);
-  assert.equal((await admin.from('messages').insert({ from_id: adminId, to_id: null, body: 'Comunicado' })).error, null);
+  await expectError(admin.from('messages').insert({ from_id: adminId, to_id: null, body: 'Comunicado' })); // sin mensajes a todos
   const aMsgs = (await a.c.from('messages').select('body')).data!.map((m) => m.body).sort();
-  assert.deepEqual(aMsgs, ['Comunicado', 'Hola coach']);
+  assert.deepEqual(aMsgs, ['Hola coach']);
 
   // Suspensión: el cliente pierde el acceso a los datos del gimnasio inmediatamente.
   assert.equal((await admin.from('profiles').update({ status: 'suspended' }).eq('id', b.id)).error, null);
@@ -493,7 +493,7 @@ test('mensualidad: vence, cierra el acceso, se renueva y solo el entrenador conf
   assert.equal((await until()).getTime(), first.getTime());
   await expectError(c.c.rpc('confirm_month', { p_client_id: c.id, p_amount: 1, p_method: 'sinpe_movil', p_reference: '' }), /administrador/);
   await c.c.from('billing_settings').update({ monthly_fee_crc: 1 }).eq('id', true);
-  assert.equal((await admin.from('billing_settings').select('*').single()).data!.monthly_fee_crc, null);
+  assert.equal((await admin.from('billing_settings').select('*').single()).data!.monthly_fee_crc, 2500);
   assert.equal((await admin.from('billing_settings').update({ monthly_fee_crc: 15000 }).eq('id', true).select()).data!.length, 1);
   // Pagar antes de vencer suma al final.
   assert.equal((await admin.rpc('confirm_month', { p_client_id: c.id, p_amount: 15000, p_method: 'sinpe_movil', p_reference: 'MES' })).error, null);
@@ -519,16 +519,16 @@ test('mensualidad: vence, cierra el acceso, se renueva y solo el entrenador conf
   assert.equal((await admin.from('payment_claims').select('status').eq('user_id', c.id).eq('kind', 'mensualidad')).data![0].status, 'atendido');
 });
 
-test('recordatorio: un solo mensaje cuando faltan 3 días o menos', async () => {
+test('recordatorio: un solo mensaje cuando faltan 2 días o menos', async () => {
   const c = await newClient(admin, 'recuerda');
   const mine = async () => (await c.c.from('messages').select('body').eq('to_id', c.id)).data!.filter((m) => /mensualidad/.test(m.body));
   const due = (n: number) => admin.from('profiles').update({ paid_until: new Date(Date.now() + n * 86400e3).toISOString() }).eq('id', c.id);
-  await due(5); await c.c.rpc('check_due_reminders');
-  assert.equal((await mine()).length, 0, 'a 5 días todavía no');
-  await due(3); await c.c.rpc('check_due_reminders'); await c.c.rpc('check_due_reminders');
+  await due(3); await c.c.rpc('check_due_reminders');
+  assert.equal((await mine()).length, 0, 'a 3 días todavía no');
+  await due(2); await c.c.rpc('check_due_reminders'); await c.c.rpc('check_due_reminders');
   const got = await mine();
   assert.equal(got.length, 1);
-  assert.match(got[0].body, /en 3 días.*₡15\.000.*7192 2679/);
+  assert.match(got[0].body, /en 2 días.*₡15\.000.*7192 2679/);
   await expectError(anon.rpc('check_due_reminders'));
 });
 
@@ -552,6 +552,69 @@ test('foto del SINPE: privada, solo la ven su dueño y el entrenador', async () 
   assert.equal((await admin.from('payment_claims').update({ status: 'rechazado' }).eq('id', claim.id).select()).data!.length, 1);
   assert.equal((await a.c.from('payment_claims').select('status')).data![0].status, 'rechazado');
   assert.equal((await b.c.from('payment_claims').select('id').eq('user_id', a.id)).data!.length, 0);
+});
+
+test('nombre de usuario: único, sirve para entrar y no revela nada', async () => {
+  const self = (n: string, username: string) => signUp(mail(n), { self_signup: '1', full_name: `Persona ${n}`, consent: '1', username });
+  const u = `ana.${run}`.slice(0, 20);
+  assert.equal((await anon.rpc('username_status', { p_username: u })).data, 'ok');
+  for (const bad of ['ab', 'con espacio', '12345', 'ñandu', 'x'.repeat(21)]) assert.equal((await anon.rpc('username_status', { p_username: bad })).data, 'invalid', bad);
+  assert.equal((await anon.rpc('username_status', { p_username: 'farrach' })).data, 'taken', 'nadie se hace pasar por el negocio');
+  const a = await self('usr1', u.toUpperCase());
+  assert.equal(a.error, null);
+  assert.equal((await a.c.from('profiles').select('username').eq('id', a.data.user!.id).single()).data!.username, u);
+  assert.ok((await self('usr2', u)).error, 'usuario repetido');
+  // Entrar con el usuario: solo con la contraseña correcta se conoce el correo.
+  assert.equal((await anon.rpc('username_email', { p_username: u, p_password: PW })).data, mail('usr1'));
+  assert.equal((await anon.rpc('username_email', { p_username: u, p_password: 'otra' })).data, null);
+  assert.equal((await anon.rpc('username_email', { p_username: 'no.existe', p_password: 'otra' })).data, null);
+  for (let i = 0; i < 10; i++) await anon.rpc('username_email', { p_username: u, p_password: 'otra' });
+  assert.equal((await anon.rpc('username_email', { p_username: u, p_password: PW })).data, 'limit', 'frena a quien prueba contraseñas');
+  // Cliente anterior sin usuario: lo elige al entrar. No puede ponerse el de otro ni escribir la columna directamente.
+  const old = await newClient(admin, 'antiguo');
+  await expectError(old.c.rpc('complete_account', { p_username: u, p_full_name: 'Cliente Antiguo', p_consent: true }), /ocupado/);
+  await expectError(old.c.rpc('complete_account', { p_username: 'antiguo.1', p_full_name: 'Cliente Antiguo', p_consent: false }), /privacidad/);
+  assert.equal((await old.c.rpc('complete_account', { p_username: 'Antiguo.1', p_full_name: 'Cliente Antiguo', p_consent: true })).error, null);
+  await old.c.from('profiles').update({ username: 'hackeado', role: 'admin' }).eq('id', old.id);
+  const row = (await old.c.from('profiles').select('username, role').eq('id', old.id).single()).data!;
+  assert.deepEqual(row, { username: 'antiguo.1', role: 'client' });
+  await expectError(anon.rpc('complete_account', { p_username: 'x.y.z', p_full_name: 'A B', p_consent: true }));
+});
+
+test('fisioterapia: cuenta propia y conversación privada, ni el entrenador la lee', async () => {
+  const c = await newClient(admin, 'lesion'); const other = await newClient(admin, 'curioso');
+  await expectError(c.c.rpc('physio_send', { p_body: 'Me duele', p_consent: true }), /Todavía no hay/);
+  await expectError(c.c.rpc('create_physio_invite', { p_email: mail('fisio') }), /administrador/);
+  const { data: code } = await admin.rpc('create_physio_invite', { p_email: mail('fisio') });
+  assert.equal((await anon.rpc('check_physio_code', { p_email: mail('fisio'), p_code: 'AAAAA-AAAAA' })).data, false);
+  assert.ok((await signUp(mail('otro-fisio'), { physio_code: code, full_name: 'Falso Fisio' })).error, 'el código es de un solo correo');
+  const f = await signUp(mail('fisio'), { physio_code: code, full_name: 'Laura Fisio' });
+  assert.equal(f.error, null);
+  assert.ok((await admin.rpc('create_physio_invite', { p_email: mail('f2') })).error, 'uno a la vez');
+  // Consentimiento obligatorio y privacidad.
+  await expectError(c.c.rpc('physio_send', { p_body: 'Me duele el hombro' }), /Acepta/);
+  assert.equal((await c.c.rpc('physio_send', { p_body: 'Me duele el hombro', p_consent: true })).error, null);
+  assert.equal((await c.c.rpc('physio_name')).data, 'Laura Fisio');
+  const count = async (x: SupabaseClient) => (await x.from('physio_messages').select('id')).data?.length ?? 0;
+  assert.equal(await count(f.c), 1); assert.equal(await count(c.c), 1);
+  assert.equal(await count(other.c), 0); assert.equal(await count(admin), 0, 'el entrenador no lee datos de salud'); assert.equal(await count(anon), 0);
+  await expectError(other.c.from('physio_messages').insert({ client_id: c.id, sender: 'physio', body: 'falso' }));
+  const th = (await f.c.rpc('physio_threads')).data!;
+  assert.equal(th.length, 1); assert.deepEqual([th[0].name, th[0].unread], ['Cliente lesion', 1]);
+  assert.equal((await other.c.rpc('physio_threads')).data!.length, 0);
+  await expectError(f.c.rpc('physio_send', { p_body: 'Hola', p_client_id: other.id }), /no encontrada/);
+  assert.equal((await f.c.rpc('physio_send', { p_body: 'Aplica hielo', p_client_id: c.id })).error, null);
+  await f.c.rpc('physio_mark_read', { p_client_id: c.id });
+  assert.equal((await f.c.rpc('physio_threads')).data![0].unread, 0);
+  // El fisioterapeuta no ve correos, pagos, inscripciones ni entrena.
+  for (const t of ['payments', 'enrollments', 'payment_claims', 'workout_logs', 'measurements', 'messages']) assert.equal((await f.c.from(t).select('*')).data?.length ?? 0, 0, t);
+  assert.ok(!(await f.c.from('profiles').select('role')).data!.some((p) => p.role === 'client'));
+  await expectError(f.c.rpc('confirm_month', { p_client_id: c.id, p_amount: null, p_method: 'otro', p_reference: '' }));
+  // El cliente borra su conversación; el entrenador quita al fisioterapeuta.
+  assert.equal((await c.c.rpc('physio_delete_chat')).error, null);
+  assert.equal(await count(f.c), 0);
+  assert.equal((await admin.rpc('remove_physio')).error, null);
+  assert.ok((await client().auth.signInWithPassword({ email: mail('fisio'), password: PW })).error);
 });
 
 test('restablecer contraseña con código del entrenador', async () => {

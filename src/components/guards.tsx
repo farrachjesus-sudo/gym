@@ -12,6 +12,7 @@ export function RequireRole({ role, children, allowExpired }: { role: Role | 'an
   const now = useNow();
   if (!user) return <Redirect href={VARIANT === 'entrenador' ? '/login' : '/welcome'} />;
   if (role !== 'any' && user.role !== role) return <Redirect href="/" />;
+  if (user.incomplete) return <Redirect href="/completar-cuenta" />;
   if (user.role === 'client' && user.status === 'pending') return <Redirect href="/completar-pago" />;
   // Mensualidad vencida: solo puede ver su cuenta y pagar (o eliminar su cuenta). El servidor también bloquea los datos.
   if (user.role === 'client' && !allowExpired && membership(user.paidUntil, now).state === 'vencida') return <Redirect href="/mensualidad" />;

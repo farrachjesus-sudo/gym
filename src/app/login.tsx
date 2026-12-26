@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Logo, Tagline, Wordmark } from '../components/brand';
 import { Button, Field, Header, Screen } from '../components/ui';
+import { SocialButtons } from '../components/SocialButtons';
 import { notify } from '../components/feedback';
 import { useAuth } from '../context/AuthContext';
 import { MODE, errorMessage } from '../data/api';
@@ -37,13 +38,15 @@ export default function Login() {
         <Wordmark compact />
       </View>
       <Text style={[type.title, { marginBottom: spacing.lg }]}>{VARIANT === 'entrenador' ? 'Panel del entrenador' : 'Ingresar'}</Text>
-      <Field label="Correo electrónico" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+      {VARIANT !== 'entrenador' ? <SocialButtons /> : null}
+      <Field label={MODE === 'remote' && VARIANT !== 'entrenador' ? 'Usuario o correo' : 'Correo electrónico'} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="username" />
       <Field label="Contraseña" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" onSubmitEditing={submit} />
       <Button label="Ingresar" loading={busy} onPress={submit} />
       {MODE === 'remote' && VARIANT !== 'entrenador' ? (
         <View style={{ marginTop: spacing.md, gap: spacing.xs }}>
           <Button variant="ghost" label="Activar mi cuenta (primera vez)" onPress={() => router.push('/activar')} />
           <Button variant="ghost" label="Tengo un código para restablecer" onPress={() => router.push('/restablecer')} />
+          <Button variant="ghost" label="Soy el fisioterapeuta · Tengo un código" onPress={() => router.push('/fisio-registro')} />
         </View>
       ) : null}
       <Text style={[type.small, { textAlign: 'center', marginTop: spacing.lg }]}>

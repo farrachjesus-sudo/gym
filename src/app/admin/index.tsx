@@ -27,6 +27,7 @@ const MENU: { label: string; icon: IconName; href: string }[] = [
   { label: 'Instagram y Flow', icon: 'logo-instagram', href: '/admin/redes' },
   { label: 'Cronómetros', icon: 'timer-outline', href: '/admin/cronometros' },
   { label: 'Mensajes', icon: 'chatbubbles-outline', href: '/admin/mensajes' },
+  { label: 'Fisioterapia', icon: 'medkit-outline', href: '/admin/fisioterapia' },
   { label: 'Contenidos', icon: 'newspaper-outline', href: '/admin/contenidos' },
   { label: 'Precios · Pagos', icon: 'pricetags-outline', href: '/admin/precios' },
   { label: 'Música', icon: 'musical-notes-outline', href: '/admin/musica' },

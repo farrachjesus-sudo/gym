@@ -8,14 +8,14 @@ import { Logo } from '../components/brand';
 import { Button, Header } from '../components/ui';
 import { METHOD_LABEL } from '../components/PaymentForm';
 import { SinpeBadge, sinpeInternational } from '../components/SinpeBadge';
-import { ReceiptUpload } from '../components/Membership';
+import { ReceiptUpload, useReceiptPick } from '../components/Membership';
 import { useAuth } from '../context/AuthContext';
 import * as api from '../data/api';
 import { useDb } from '../data/store';
 import { ENROLLMENT_FEE_CRC, formatCRC } from '../domain/money';
 import type { ClaimKind } from '../domain/models';
 import { useNow } from '../hooks/useNow';
-import { enrollmentReference, membership } from '../domain/rules';
+import { enrollmentReference, membership, REMINDER_DAYS } from '../domain/rules';
 import { colors, radius, spacing, type } from '../theme';
 import { fmtDate, fmtDue } from '../utils/dates';
 
@@ -69,6 +69,7 @@ export default function Asistente() {
   const month = membership(user?.paidUntil, now);
   // Los primeros días se muestra el código aunque el cliente no tuviera la app abierta cuando se confirmó su pago.
   const justPaid = !!pago || (!!enrollment?.confirmedAt && now - new Date(enrollment.confirmedAt).getTime() < 3 * 86400_000);
+  const receipt = useReceiptPick(confirmed ? 'mensualidad' : 'inscripcion');
   const first = (user?.name ?? '').split(' ')[0];
 
   const reply = (t: Topic): Msg[] => {
@@ -76,27 +77,27 @@ export default function Asistente() {
     // Sin sesión: no se puede saber de quién es el pago, así que primero crea su cuenta o ingresa.
     if (!user && t !== 'pagar' && t !== 'sinpe') {
       return [{ from: 'bot', join: true, text: t === 'entrenador'
-        ? 'Para hablar con tu entrenador dentro de la app, crea tu cuenta y completa tu inscripción.'
+        ? 'Para hablar con tu entrenador dentro de la app, crea tu cuenta y paga tu primer mes.'
         : 'Para revisar tu pago y darte tu código necesito saber quién eres. Crea tu cuenta, o ingresa si ya tienes una, y vuelve a tocar «Asistente».' }];
     }
     switch (t) {
       case 'estado':
         if (confirmed) {
           const p = paid[0];
-          const how = enrollment?.free ? 'Tu inscripción es una cortesía de tu entrenador.'
+          const how = enrollment?.free ? 'Tu primer mes es una cortesía de tu entrenador.'
             : p ? `Recibí tu pago de ${formatCRC(p.amountCRC)} por ${METHOD_LABEL[p.method]} el ${fmtDate(p.paidAt)}.` : 'Tu pago está confirmado.';
-          return [{ from: 'bot', text: `✅ ¡Listo, ${first}! ${how} Tu inscripción quedó confirmada.` }, ...reply('codigo')];
+          return [{ from: 'bot', text: `✅ ¡Listo, ${first}! ${how} Tu cuenta está activa.` }, ...reply('codigo')];
         }
         return [{ from: 'bot', text: `Todavía no veo tu pago confirmado. Cuando pagues ${formatCRC(ENROLLMENT_FEE_CRC)} por SINPE Móvil, toca «Ya pagué»: le aviso a tu entrenador, él revisa su banco y, cuando lo confirme, te doy aquí tu código.${ref ? ` Escribe ${ref} en la descripción del SINPE.` : ''}`, sinpe: true }];
       case 'codigo':
         if (confirmed) {
           const code = enrollment?.confirmationCode;
-          return [{ from: 'bot', text: code ? 'Este es tu código de acceso. Guárdalo: es el comprobante de tu inscripción. Para entrar usa tu correo y tu contraseña.'
+          return [{ from: 'bot', text: code ? 'Este es tu código de acceso. Guárdalo: es el comprobante de tu primer pago. Para entrar usa tu usuario o correo y tu contraseña.'
             : 'Tu cuenta ya está activa. Entra con tu correo y tu contraseña.', code, enter: true }];
         }
         return [{ from: 'bot', text: 'Tu código de acceso te llega aquí en cuanto se confirme tu pago. Si ya pagaste, toca «¿Ya recibieron mi pago?» en un momento.' }];
       case 'pagar':
-        return [{ from: 'bot', text: `La inscripción cuesta ${formatCRC(ENROLLMENT_FEE_CRC)}. Abre la app de tu banco → SINPE Móvil → paga al ${sinpeInternational()}${ref ? ` y escribe ${ref} en la descripción` : ''}.`, sinpe: true }];
+        return [{ from: 'bot', text: `Son ${formatCRC(ENROLLMENT_FEE_CRC)} al mes. Abre la app de tu banco → SINPE Móvil → paga al ${sinpeInternational()}${ref ? ` y escribe ${ref} en la descripción` : ''}.`, sinpe: true }];
       case 'sinpe':
         return [{ from: 'bot', text: `El SINPE Móvil de FARRACH PERFORMANCE es ${sinpeInternational()}. Toca la tarjeta para copiarlo.`, sinpe: true }];
       case 'yapague':
@@ -105,11 +106,11 @@ export default function Asistente() {
         return [{ from: 'bot', text: 'Elige la captura o la foto de tu SINPE. Le llega a tu entrenador, que la revisa con su banco antes de confirmar.', upload: confirmed ? 'mensualidad' : 'inscripcion' }];
       case 'mes': {
         const fee = db.monthlyFeeCRC ? ` Son ${formatCRC(db.monthlyFeeCRC)} al mes.` : '';
-        if (!confirmed) return [{ from: 'bot', text: `La inscripción incluye tu primer mes. Después pagas la mensualidad.${fee}` }];
+        if (!confirmed) return [{ from: 'bot', text: `Se paga cada mes.${fee} Tu primer pago activa tu primer mes.` }];
         if (month.state === 'sin_vencimiento') return [{ from: 'bot', text: 'Tu cuenta no tiene fecha de vencimiento.' }];
         return [{ from: 'bot', month: true, text: month.state === 'vencida'
           ? `Tu mensualidad venció el ${fmtDue(user!.paidUntil!)} y tu acceso está en pausa.${fee} Paga por SINPE, sube la foto y, cuando tu entrenador confirme, vuelves a entrar. Tus datos siguen guardados.`
-          : `Tu mensualidad vence el ${fmtDue(user!.paidUntil!)}${month.days <= 3 ? ` (${month.days === 0 ? 'hoy' : month.days === 1 ? 'mañana' : `en ${month.days} días`})` : ''}.${fee} Te recuerdo la fecha 3 días antes.` }];
+          : `Tu mensualidad vence el ${fmtDue(user!.paidUntil!)}${month.days <= REMINDER_DAYS ? ` (${month.days === 0 ? 'hoy' : month.days === 1 ? 'mañana' : `en ${month.days} días`})` : ''}.${fee} Te recuerdo la fecha 2 días antes.` }];
       }
       case 'entrenador':
         return [{ from: 'bot', text: confirmed ? 'Puedes escribirle en «Mi entrenador» dentro de la app.' : 'Tu entrenador revisa tu pago en su panel. En cuanto lo confirme, te aviso aquí mismo con tu código de acceso.' }];
@@ -122,7 +123,7 @@ export default function Asistente() {
     { from: 'bot', text: `¡Hola, ${first}! Soy el asistente de FARRACH PERFORMANCE. Te aviso cuando recibimos tu pago y te doy tu código de acceso.` },
     ...(confirmed && pago ? [{ from: 'bot' as const, text: '🔔 ¡Acabo de recibir la confirmación de tu pago!' }] : []),
     ...reply(confirmed && !justPaid && month.state !== 'sin_vencimiento' ? 'mes' : 'estado'),
-  ] : [{ from: 'bot', join: true, text: `¡Hola! Soy el asistente de FARRACH PERFORMANCE. 1) Crea tu cuenta. 2) Paga la inscripción de ${formatCRC(ENROLLMENT_FEE_CRC)} por SINPE Móvil. 3) Toca «Ya pagué» en este chat: tu entrenador revisa el pago y te doy tu código de acceso.` }];
+  ] : [{ from: 'bot', join: true, text: `¡Hola! Soy el asistente de FARRACH PERFORMANCE. 1) Crea tu cuenta. 2) Paga ${formatCRC(ENROLLMENT_FEE_CRC)} de tu primer mes por SINPE Móvil. 3) Toca «Ya pagué» en este chat: tu entrenador revisa el pago y te doy tu código de acceso.` }];
   useEffect(() => {
     if (confirmed) return;
     const t = setInterval(() => { api.refresh().catch(() => {}); }, 15000);
@@ -130,7 +131,8 @@ export default function Asistente() {
   }, [confirmed]);
   useEffect(() => { setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 60); }, [log.length]);
 
-  if (user && user.role !== 'client') return <Redirect href="/admin/asistente" />;
+  if (user && user.role !== 'client') return <Redirect href={user.role === 'admin' ? '/admin/asistente' : '/'} />;
+  if (user?.incomplete) return <Redirect href="/completar-cuenta" />;
 
   /** Avisa al entrenador (servidor). No paga nada: el entrenador revisa su banco y confirma. */
   const sendClaim = async (receipt: string) => {
@@ -218,6 +220,16 @@ export default function Asistente() {
         ))}
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.md, borderTopWidth: 1, borderColor: colors.border }}>
+        {user ? (
+          <Pressable disabled={receipt.busy} accessibilityRole="button" accessibilityLabel="Enviar la foto del SINPE" style={{ borderWidth: 1, borderColor: colors.gold, borderRadius: radius.md, paddingHorizontal: 12, justifyContent: 'center', opacity: receipt.busy ? 0.5 : 1 }}
+            onPress={async () => {
+              if (!(await receipt.pick())) return;
+              setAskReceipt(false);
+              setLog((l) => [...l, { from: 'me', text: '📷 Foto del SINPE' }, { from: 'bot', text: '📨 Le envié tu foto a tu entrenador. Él revisa que el SINPE haya llegado a su banco y, cuando lo confirme, te aviso aquí.' }]);
+            }}>
+            <Ionicons name="camera" size={20} color={colors.gold} />
+          </Pressable>
+        ) : null}
         <TextInput value={text} onChangeText={setText} onSubmitEditing={send} placeholder={askReceipt ? 'N.º de comprobante (o «no»)' : 'Escribe tu pregunta…'} placeholderTextColor={colors.textDim}
           style={{ flex: 1, color: colors.white, backgroundColor: colors.graphite, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10, fontSize: 15 }} />
         <Pressable onPress={send} accessibilityRole="button" accessibilityLabel="Enviar"

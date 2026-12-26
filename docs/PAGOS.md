@@ -2,7 +2,7 @@
 
 ## Precios
 
-- **Inscripción: ₡2.500** (`ENROLLMENT_FEE_CRC` en `src/domain/money.ts`). Es el único precio fijado por la marca.
+- **₡2.500 cada mes.** El primer pago, al crear la cuenta, activa el primer mes (`ENROLLMENT_FEE_CRC` en `src/domain/money.ts`).
 - Los precios de sesiones, paquetes y planes los define el administrador en **Panel → Precios**. La app
   no trae ninguno predefinido.
 - Los importes se guardan como **enteros en colones** y se muestran como `₡2.500`.
@@ -153,7 +153,7 @@ Para que se confirme solo con el proveedor elegido:
 
 ## Mensualidad, cierre de acceso y foto del SINPE
 
-- El precio lo pone el entrenador en **Panel → Precios · Pagos → Mensualidad**. La inscripción incluye el primer mes.
+- El precio lo pone el entrenador en **Panel → Precios · Pagos → Mensualidad**. Está en ₡2.500. El primer pago incluye el primer mes.
 - Al vencer, el **servidor** cierra el acceso (`is_active_client`). El cliente solo ve su pantalla para pagar; sus datos se conservan.
 - Tres días antes recibe un mensaje dentro de la app (tarea diaria `farrach-recordatorios`, 8:00 a. m.) y, en Android, una
   notificación en el teléfono.

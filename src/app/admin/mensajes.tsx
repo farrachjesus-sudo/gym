@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { Button, Card, Chip, Empty, Field, Header, Screen } from '../../components/ui';
 import { attempt } from '../../components/feedback';
 import { useMe } from '../../context/AuthContext';
@@ -13,10 +14,12 @@ export default function Mensajes() {
   const db = useDb();
   const clients = db.users.filter((u) => u.role === 'client');
   const unreadFrom = (id: string) => db.messages.filter((m) => m.fromId === id && m.toId === me.id && !m.readBy.includes(me.id)).length;
-  const [to, setTo] = useState<string>('all');
+  const { cliente } = useLocalSearchParams<{ cliente?: string }>();
+  const [picked, setTo] = useState<string | null>(cliente ?? null);
+  const to = picked ?? clients.find((c) => unreadFrom(c.id))?.id ?? clients[0]?.id ?? '';
   const [text, setText] = useState('');
   const thread = db.messages
-    .filter((m) => (to === 'all' ? m.toId === 'all' : (m.fromId === to && m.toId === me.id) || (m.fromId === me.id && m.toId === to)))
+    .filter((m) => (m.fromId === to && m.toId === me.id) || (m.fromId === me.id && m.toId === to))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const unreadIds = thread.filter((m) => !m.readBy.includes(me.id)).map((m) => m.id);
   const unreadKey = unreadIds.join(',');
@@ -26,7 +29,6 @@ export default function Mensajes() {
     <Screen>
       <Header overline="COMUNICACIÓN" title="Mensajes" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.md }}>
-        <Chip label="Comunicado a todos" active={to === 'all'} onPress={() => setTo('all')} />
         {clients.map((c) => <Chip key={c.id} label={`${c.name}${unreadFrom(c.id) ? ` (${unreadFrom(c.id)})` : ''}`} active={to === c.id} onPress={() => setTo(c.id)} />)}
       </ScrollView>
       <Card>
@@ -40,10 +42,10 @@ export default function Mensajes() {
               <Text style={[type.small, { fontSize: 10, alignSelf: mine ? 'flex-end' : 'flex-start' }]}>{fmtDateTime(m.createdAt)}</Text>
             </View>
           );
-        }) : <Empty icon="chatbubbles-outline" title="Sin mensajes" />}
+        }) : <Empty icon="chatbubbles-outline" title={clients.length ? 'Sin mensajes' : 'Todavía no tienes clientes'} />}
       </Card>
-      <Field label={to === 'all' ? 'Comunicado para todos los clientes' : 'Mensaje'} value={text} onChangeText={setText} multiline />
-      <Button icon="send" label="Enviar" onPress={async () => { if (await attempt(() => api.sendMessage(me, to, text))) setText(''); }} />
+      <Field label={`Mensaje para ${clients.find((c) => c.id === to)?.name ?? 'tu cliente'}`} value={text} onChangeText={setText} multiline />
+      <Button icon="send" label="Enviar" disabled={!to || !text.trim()} onPress={async () => { if (await attempt(() => api.sendMessage(me, to, text))) setText(''); }} />
     </Screen>
   );
 }

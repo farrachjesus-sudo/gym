@@ -126,7 +126,7 @@ export default function ClienteDetalle() {
         <>
           <SectionTitle title="Entrenamientos" />
           {logs.length ? logs.slice(0, 20).map((l) => (
-            <ListRow key={l.id} icon="checkmark-done-outline" title={l.title} subtitle={`${fmtDate(l.date)} · ${l.entries.map((e) => `${db.exercises.find((x) => x.id === e.exerciseId)?.name ?? ''}: ${e.sets.map((s) => `${s.reps}×${s.loadKg}kg`).join(', ')}`).join(' | ') || 'Intervalos'}${l.rpe ? ` · RPE ${l.rpe}` : ''}${l.notes ? ` · “${l.notes}”` : ''}`} />
+            <ListRow key={l.id} icon="checkmark-done-outline" title={l.title} subtitle={`${fmtDate(l.date)} · ${l.entries.map((e) => `${db.exercises.find((x) => x.id === e.exerciseId)?.name ?? ''}: ${e.sets.map((s) => `${s.reps}×${s.loadKg}kg`).join(', ')}`).join(' | ') || 'Intervalos'}${l.rpe ? ` · esfuerzo ${l.rpe}/10` : ''}${l.notes ? ` · “${l.notes}”` : ''}`} />
           )) : <Empty title="Sin registros" />}
           <SectionTitle title="Medidas" />
           {ms.length ? ms.map((m) => (

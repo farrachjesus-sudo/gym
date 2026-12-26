@@ -37,7 +37,7 @@ export default function Welcome() {
       </Text>
 
       <Button label="Crear mi cuenta" icon="person-add-outline" onPress={() => router.push(MODE === 'remote' ? '/registro' : '/inscripcion')} />
-      <Text style={[type.small, { textAlign: 'center', marginTop: 8 }]}>Inscripción {formatCRC(ENROLLMENT_FEE_CRC)} CRC</Text>
+      <Text style={[type.small, { textAlign: 'center', marginTop: 8 }]}>{formatCRC(ENROLLMENT_FEE_CRC)} al mes</Text>
       <SinpeBadge compact />
       <Button label="Ya tengo cuenta · Ingresar" variant="outline" style={{ marginTop: spacing.md }} onPress={() => router.push('/login')} />
       {MODE === 'remote' ? (

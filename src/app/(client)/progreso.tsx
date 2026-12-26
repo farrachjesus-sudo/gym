@@ -58,8 +58,10 @@ export default function Progreso() {
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
         <Stat label="Entrenos" value={logs.length} icon="checkmark-done-outline" />
         <Stat label="Minutos" value={minutes} icon="time-outline" />
-        <Stat label="Volumen kg" value={Math.round(volume).toLocaleString('es-CR')} icon="barbell-outline" />
+        <Stat label="Kilos en total" value={Math.round(volume).toLocaleString('es-CR')} icon="barbell-outline" />
       </View>
+
+      <Text style={[type.small, { marginTop: spacing.sm }]}>«Kilos en total» es la suma de todo el peso que has levantado: carga × repeticiones de cada serie.</Text>
 
       <SectionTitle overline="COMPOSICIÓN" title="Peso corporal" />
       <Card>
@@ -96,6 +98,7 @@ export default function Progreso() {
       ) : <Button variant="outline" icon="add" label="Registrar medidas" onPress={() => setOpen(true)} />}
 
       <SectionTitle overline="FUERZA" title="Mejores marcas" />
+      <Text style={[type.small, { marginBottom: spacing.sm }]}>El mayor peso que has registrado en cada ejercicio.</Text>
       {prs.size ? [...prs.entries()].map(([id, kg]) => (
         <View key={id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
           <Text style={type.body}>{db.exercises.find((e) => e.id === id)?.name ?? 'Ejercicio'}</Text>

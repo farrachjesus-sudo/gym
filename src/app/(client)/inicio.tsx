@@ -21,6 +21,9 @@ const SHORTCUTS: { label: string; icon: IconName; href: string }[] = [
   { label: 'Preparación', icon: 'pulse-outline', href: '/area/preparacion' },
   { label: 'Funcional', icon: 'flash-outline', href: '/area/funcional' },
   { label: 'Mi entrenador', icon: 'chatbubbles-outline', href: '/entrenador' },
+  { label: 'Fisioterapia', icon: 'medkit-outline', href: '/fisioterapia' },
+  { label: 'Aprende', icon: 'school-outline', href: '/aprende' },
+  { label: 'Mi mensualidad', icon: 'card-outline', href: '/mensualidad' },
 ];
 
 export default function Inicio() {
@@ -45,6 +48,7 @@ export default function Inicio() {
         <View style={{ flex: 1 }}>
           <Text style={type.overline}>{greeting().toUpperCase()}</Text>
           <Text style={type.title}>{me.name.split(' ')[0]}</Text>
+          {me.username ? <Text style={type.small} onPress={() => router.push('/perfil')}>@{me.username} · ¿No eres tú?</Text> : null}
         </View>
         <Pressable onPress={() => router.push('/entrenador')} accessibilityLabel="Mensajes" style={{ marginRight: spacing.md }}>
           <Ionicons name="notifications-outline" size={24} color={colors.white} />

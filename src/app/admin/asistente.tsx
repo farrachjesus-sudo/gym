@@ -33,11 +33,11 @@ export default function AsistenteAdmin() {
       <Header overline="ASISTENTE" title="Pagos" />
       <Bubble>{`¡Hola, ${me.name.split(' ')[0]}! Yo atiendo a tus clientes y te aviso cuando alguien dice que ya pagó. Nunca doy el código de acceso hasta que tú confirmas el pago.`}</Bubble>
       <Bubble>
-        {claimed.length ? `🔔 ${names} ${claimed.length === 1 ? 'dice que ya pagó' : 'dicen que ya pagaron'}. Revisa tu banco y, si el SINPE llegó, toca «Confirmar SINPE»: yo le doy su código al instante.`
-          : waiting.length ? `Hay ${waiting.length} ${waiting.length === 1 ? 'cliente registrado que todavía no ha avisado' : 'clientes registrados que todavía no han avisado'} su pago. Si ya viste el SINPE en tu banco, puedes confirmarlo.`
-          : months ? 'No hay inscripciones por revisar.' : '✅ No hay pagos por revisar.'}
+        {claimed.length ? `🔔 ${names} ${claimed.length === 1 ? 'dice que ya pagó' : 'dicen que ya pagaron'}. Revisa tu banco y respóndeme aquí abajo si te llegó. Si tocas «Sí, llegó», le doy su código al instante.`
+          : waiting.length ? `Hay ${waiting.length} ${waiting.length === 1 ? 'cliente registrado que todavía no ha avisado' : 'clientes registrados que todavía no han avisado'} su pago. ¿Ya te llegó el SINPE de alguno?`
+          : months ? 'No hay cuentas nuevas por revisar.' : '✅ No hay pagos por revisar.'}
       </Bubble>
-      {months ? <Bubble>{`💳 ${months} ${months === 1 ? 'cliente dice que pagó' : 'clientes dicen que pagaron'} su mensualidad. Revisa la foto y tu banco, y toca «Confirmar mes»: su acceso se extiende un mes.`}</Bubble> : null}
+      {months ? <Bubble>{`💳 ${months} ${months === 1 ? 'cliente dice que pagó' : 'clientes dicen que pagaron'} su mensualidad. ¿Te llegó? Mira la foto y tu banco, y toca «Sí, llegó»: su acceso se extiende un mes.`}</Bubble> : null}
       <PendingPayments />
       <Button variant="outline" icon="refresh" label="Revisar de nuevo" onPress={() => { api.refresh().catch(() => {}); }} style={{ marginTop: spacing.md }} />
       <Button variant="ghost" label="Ver todos los pagos" onPress={() => router.push('/admin/pagos')} />

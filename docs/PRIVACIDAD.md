@@ -1,6 +1,6 @@
 # Política de privacidad · FARRACH PERFORMANCE
 
-**Vigente desde:** 17 de diciembre de 2026
+**Vigente desde:** 17 de diciembre de 2026 · **Actualizada:** 26 de diciembre de 2026
 
 FARRACH PERFORMANCE ("nosotros") ofrece la aplicación móvil FARRACH PERFORMANCE para gestionar el
 entrenamiento personal: inscripciones, rutinas, reservas, progreso y comunicación con el entrenador.
@@ -14,18 +14,22 @@ a la Ley N.º 8968 de Protección de la Persona frente al Tratamiento de sus Dat
 | Dato | Para qué se usa |
 |---|---|
 | Nombre, correo electrónico y teléfono | Identificarte, gestionar tu inscripción y contactarte |
+| Nombre de usuario, único para cada persona | Entrar a tu cuenta y que nadie se confunda |
 | Objetivo deportivo, experiencia y modalidad | Personalizar tu entrenamiento |
 | Información relevante de salud, lesiones o preferencias (**opcional, solo con tu consentimiento**) | Adaptar los ejercicios y cuidar tu seguridad |
 | Rutinas, cargas, repeticiones, esfuerzo percibido y medidas corporales que registras | Mostrar tu progreso y ajustar tu plan |
 | Reservas y asistencia | Organizar las sesiones (grupos de máximo 6 personas) |
 | Pagos (importe en colones, fecha, método y referencia) | Llevar el control de la inscripción y los pagos |
 | Mensajes con el entrenador | Comunicación sobre tu entrenamiento |
+| Chat de fisioterapia: zona, dolor, señales de alarma y lo que escribas (**dato de salud, solo con tu consentimiento**) | Que el fisioterapeuta te responda |
 | Preferencias de música, sonido y vibración | Configurar la aplicación |
 
 La contraseña se guarda **cifrada con una función irreversible**; nadie puede leerla.
 
 **Foto del comprobante SINPE** (solo si decides subirla): se guarda en una carpeta privada que únicamente ven tú y
 tu entrenador, sirve para comprobar tu pago y se borra al eliminar tu cuenta. La app solo recibe la foto que eliges.
+
+**Entrar con Google o Apple** (opcional): recibimos de ellos solo tu nombre y tu correo. No recibimos tu contraseña.
 
 **No** recopilamos tu ubicación, tus contactos, el resto de tus fotos, micrófono ni identificadores publicitarios.
 **No** usamos publicidad, analítica de terceros ni seguimiento. La aplicación no realiza cobros.
@@ -44,7 +48,9 @@ Depende de cómo esté configurada la aplicación:
 
 ## 3. Con quién se comparten
 
-Solo con el entrenador responsable de FARRACH PERFORMANCE, que es el administrador de la aplicación.
+Con el entrenador responsable de FARRACH PERFORMANCE, que es el administrador de la aplicación. Si usas el chat de
+fisioterapia, lo que escribes ahí lo ve el **fisioterapeuta**, que solo ve además tu nombre. Ese chat no aparece en el
+panel del entrenador (que administra el servidor donde se guarda) y puedes borrarlo cuando quieras desde el mismo chat.
 **No vendemos ni cedemos tus datos a terceros.** Solo se comunicarían a una autoridad cuando una ley lo exija.
 
 ## 4. Conservación

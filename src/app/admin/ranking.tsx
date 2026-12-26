@@ -1,10 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, Card, Empty, Header, Screen, SectionTitle, Stat } from '../../components/ui';
-import { attempt, confirm } from '../../components/feedback';
-import { useMe } from '../../context/AuthContext';
-import * as api from '../../data/api';
+import { Card, Empty, Header, Screen, SectionTitle, Stat } from '../../components/ui';
 import { useDb } from '../../data/store';
 import { monthKey, monthLabel, monthlyRanking, POINTS, shiftMonth, shortName, type RankingRow } from '../../domain/ranking';
 import { colors, radius, spacing, type } from '../../theme';
@@ -29,7 +26,6 @@ function Podium({ row, i }: { row?: RankingRow; i: number }) {
 
 /** Ranking mensual de esfuerzo: 1.º, 2.º y 3.er lugar de cada mes, y la tabla completa. Solo el administrador la ve. */
 export default function Ranking() {
-  const me = useMe();
   const db = useDb();
   const current = monthKey(new Date());
   const [month, setMonth] = useState(current);
@@ -39,15 +35,6 @@ export default function Ranking() {
   const withPoints = rows.filter((r) => r.points > 0);
   const top = withPoints.slice(0, 3);
   const totalClients = db.users.filter((u) => u.role === 'client').length;
-
-  const announce = async () => {
-    if (!top.length) return;
-    const lines = top.map((r) => `${r.place === 1 ? '🥇' : r.place === 2 ? '🥈' : '🥉'} ${r.place}.º ${shortName(r.name)} · ${r.points} pts`);
-    const text = `🏆 RANKING FARRACH PERFORMANCE · ${monthLabel(month).toUpperCase()}\n${lines.join('\n')}\n¡Felicidades por su esfuerzo! El próximo mes puede ser el tuyo.`;
-    if (await confirm('Anunciar el podio', `Se enviará a todos tus clientes con el nombre y la inicial del apellido:\n\n${text}`, 'Enviar')) {
-      await attempt(() => api.sendMessage(me, 'all', text), 'Podio anunciado');
-    }
-  };
 
   return (
     <Screen>
@@ -80,7 +67,7 @@ export default function Ranking() {
             <Podium row={top[0]} i={0} />
             <Podium row={top[2]} i={2} />
           </View>
-          <Button icon="megaphone-outline" variant="outline" label="Anunciar el podio a los clientes" onPress={announce} />
+          <Text style={[type.small, { textAlign: 'center' }]}>Tus clientes ven este podio en su Inicio y en Progreso.</Text>
         </>
       ) : <Empty icon="trophy-outline" title="Aún sin puntos este mes" text="Los puntos llegan con asistencias, entrenamientos completados, series registradas y medidas." />}
 
@@ -112,7 +99,7 @@ export default function Ranking() {
           `${POINTS.measurementDay} pts por registrar medidas, hasta ${POINTS.maxMeasurementDays} veces al mes.`,
           'Desempate: más asistencias y luego más días entrenados. Cada mes empieza de cero (hora de Costa Rica).',
         ].map((t) => <Text key={t} style={[type.body, { marginTop: 6 }]}>• {t}</Text>)}
-        <Text style={[type.small, { marginTop: spacing.sm }]}>Cada cliente ve solo su propio lugar y sus puntos, nunca los de los demás.</Text>
+        <Text style={[type.small, { marginTop: spacing.sm }]}>Tus clientes ven los 3 primeros lugares (nombre e inicial) y su propio lugar. Esta tabla completa solo la ves tú.</Text>
       </Card>
     </Screen>
   );

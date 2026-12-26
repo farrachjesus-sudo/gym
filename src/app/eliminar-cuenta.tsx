@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Card, Field, Header, Screen } from '../components/ui';
@@ -15,6 +15,8 @@ function EliminarCuenta() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const isAdmin = me.role === 'admin';
+  const [noPassword, setNoPassword] = useState(false);
+  useEffect(() => { let on = true; api.hasPassword().then((v) => { if (on) setNoPassword(!v); }); return () => { on = false; }; }, []);
 
   const run = async () => {
     const ok = await confirm(
@@ -56,7 +58,7 @@ function EliminarCuenta() {
           </Text>
         ) : null}
       </Card>
-      <Field label="Confirma con tu contraseña" value={password} onChangeText={setPassword} secureTextEntry />
+      <Field label={noPassword ? 'Escribe ELIMINAR para confirmar' : 'Confirma con tu contraseña'} value={password} onChangeText={setPassword} secureTextEntry={!noPassword} autoCapitalize={noPassword ? 'characters' : 'none'} />
       <Button variant="danger" icon="trash-outline" label="Eliminar definitivamente" loading={busy} disabled={!password} onPress={run} />
     </Screen>
   );

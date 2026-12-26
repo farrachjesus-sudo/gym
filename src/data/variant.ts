@@ -14,11 +14,9 @@ export const VARIANT: Variant = raw === 'cliente' || raw === 'entrenador' ? raw 
 export const CLIENT_APP_NAME = 'FARRACH PERFORMANCE';
 export const COACH_APP_NAME = 'FARRACH COACH';
 
-/** Rol que puede usar esta app (null = cualquiera). */
-export const ALLOWED_ROLE: Role | null = VARIANT === 'cliente' ? 'client' : VARIANT === 'entrenador' ? 'admin' : null;
-
+/** ¿Este rol puede usar esta app? */
 export function roleAllowed(role: Role): boolean {
-  return ALLOWED_ROLE == null || role === ALLOWED_ROLE;
+  return VARIANT === 'completa' || (VARIANT === 'entrenador') === (role === 'admin'); // el fisioterapeuta usa la app de clientes
 }
 
 export function wrongAppMessage(role: Role): string {

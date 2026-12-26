@@ -50,13 +50,13 @@ export function PendingPayments() {
   return (
     <>
     <Card highlight>
-      <Text style={type.overline}>PAGOS POR REVISAR · {waiting.length}{claimed ? ` · 🔔 ${claimed} DICEN QUE YA PAGARON` : ''}</Text>
+      <Text style={type.overline}>PAGOS POR REVISAR · {waiting.length}{claimed ? ` · 🔔 ${claimed} ${claimed === 1 ? 'DICE QUE YA PAGÓ' : 'DICEN QUE YA PAGARON'}` : ''}</Text>
       <Text style={[type.small, { marginTop: 4, marginBottom: spacing.sm }]}>
-        Revisa en tu banco el SINPE de cada cliente (la descripción trae su referencia) y confírmalo. Su cuenta se activa al instante.
+        Mira en tu banco si el SINPE llegó (la descripción trae su referencia) y responde. Si dices que sí, su cuenta se activa al instante.
       </Text>
       {waiting.map((e) => (
         <View key={e.id} style={{ paddingVertical: spacing.sm, borderTopWidth: 1, borderColor: colors.border }}>
-          <Text style={type.subtitle}>{e.fullName}</Text>
+          <Text style={type.subtitle}>¿Te llegó el SINPE de {e.fullName} por {formatCRC(e.feeCRC)}?</Text>
           <Text style={type.small}>{e.email} · desde {fmtDateTime(e.createdAt)}</Text>
           <Text style={[type.small, { color: colors.gold }]}>Referencia {enrollmentReference(e.id)} · {formatCRC(e.feeCRC)}</Text>
           {lastClaim(e.id) ? (
@@ -69,7 +69,14 @@ export function PendingPayments() {
             </View>
           ) : null}
           <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
-            <Button small style={{ flex: 1 }} icon="checkmark" label="Confirmar SINPE" loading={busy === e.id} disabled={busy != null} onPress={() => confirmSinpe(e.id)} />
+            <Button small style={{ flex: 1 }} icon="checkmark" label="Sí, llegó" loading={busy === e.id} disabled={busy != null} onPress={() => confirmSinpe(e.id)} />
+            {lastClaim(e.id) ? (
+              <Button small variant="outline" label="No llegó" disabled={busy != null} onPress={async () => {
+                if (await confirm('Pago no encontrado', `Se le avisará a ${e.fullName} que no encontraste su pago para que lo revise y suba otra foto.`, 'Avisarle', true)) {
+                  await attempt(async () => { for (const c of claims.filter((x) => x.enrollmentId === e.id)) await api.rejectClaim(me, c.id); });
+                }
+              }} />
+            ) : null}
             <Button small variant="outline" label="Ver" onPress={() => router.push(`/admin/inscripcion/${e.id}`)} />
           </View>
         </View>

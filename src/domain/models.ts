@@ -1,6 +1,6 @@
 /** Modelos de dominio de FARRACH PERFORMANCE. Todos los importes en colones costarricenses (CRC), enteros. */
 
-export type Role = 'admin' | 'client';
+export type Role = 'admin' | 'client' | 'physio';
 export type AccountStatus = 'pending' | 'active' | 'suspended';
 export type Modality = 'personal' | 'grupo';
 export type Area = 'boxeo' | 'fuerza' | 'preparacion' | 'funcional';
@@ -32,6 +32,10 @@ export interface User {
   profile?: ClientProfile;
   /** Hasta cuándo tiene acceso (mensualidad). Lo decide el servidor; vacío = sin vencimiento. */
   paidUntil?: string;
+  /** Nombre de usuario único (modo en línea). */
+  username?: string;
+  /** Falta elegir usuario o aceptar la política (cuentas de Google/Apple y clientes anteriores). */
+  incomplete?: boolean;
 }
 
 /**
@@ -247,7 +251,7 @@ export interface Measurement {
 export interface Message {
   id: string;
   fromId: string;
-  /** id del cliente, o 'all' para comunicados a todos los clientes activos. */
+  /** id de quien lo recibe. */
   toId: string;
   body: string;
   createdAt: string;

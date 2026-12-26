@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { Button, Card, Field, Header, Screen } from '../components/ui';
@@ -11,6 +11,8 @@ export default function CambiarClave() {
   const { user } = useAuth();
   const [f, setF] = useState({ current: '', next: '', confirm: '' });
   const [busy, setBusy] = useState(false);
+  const [noPassword, setNoPassword] = useState(false);
+  useEffect(() => { let on = true; api.hasPassword().then((v) => { if (on) setNoPassword(!v); }); return () => { on = false; }; }, []);
   if (!user) return <Redirect href="/welcome" />;
 
   const submit = async () => {
@@ -23,6 +25,15 @@ export default function CambiarClave() {
     setBusy(false);
     if (ok) router.replace('/');
   };
+
+  if (noPassword) {
+    return (
+      <Screen>
+        <Header overline="SEGURIDAD" title="Tu cuenta" />
+        <Card><Text style={type.body}>Entras con Google o Apple, así que no tienes una contraseña que cambiar aquí. Tu acceso lo proteges en esa cuenta.</Text></Card>
+      </Screen>
+    );
+  }
 
   return (
     <Screen>

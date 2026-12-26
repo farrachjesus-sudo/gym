@@ -21,7 +21,7 @@ import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
 import type { VideoChecklist } from '../domain/videos';
 import { monthlyRanking, shortName } from '../domain/ranking';
-import { canSeeMessage, checkAudioPick, fail, type AudioPick, type PhotoPick, type VideoPick, type MyRank, type PodiumRow, type RegisterInput, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
+import { canSeeMessage, checkAudioPick, fail, type AudioPick, type PhotoPick, type VideoPick, type MyRank, type PodiumRow, type RegisterInput, type SocialProvider, type PhysioMessage, type PhysioThread, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
 import { EXERCISES } from './seed';
 import { getDb, initStore, mutate, wipeStore } from './store';
 
@@ -356,6 +356,20 @@ export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void>
 
 // ======================= AVISO DE PAGO (ASISTENTE) =======================
 const ONLINE = 'Esta función necesita el servidor en línea.';
+export const socialProviders = async (): Promise<SocialProvider[]> => [];
+export async function startSocial(_p: SocialProvider): Promise<void> { fail(ONLINE); }
+export async function finishSocial(_c: string): Promise<User> { return fail(ONLINE); }
+export const hasPassword = async (): Promise<boolean> => true;
+export async function completeAccount(_f: { username: string; fullName: string; consent: boolean }): Promise<void> { fail(ONLINE); }
+export const physioName = async (): Promise<string | null> => null;
+export async function physioChat(_id: string): Promise<PhysioMessage[]> { return []; }
+export async function physioThreads(): Promise<PhysioThread[]> { return []; }
+export async function physioSend(_b: string, _id?: string, _c = false): Promise<void> { fail(ONLINE); }
+export async function physioMarkRead(_id?: string): Promise<void> {}
+export async function physioDeleteChat(): Promise<void> { fail(ONLINE); }
+export async function createPhysioInvite(_a: User, _e: string): Promise<string> { return fail(ONLINE); }
+export async function removePhysio(_a: User): Promise<void> { fail(ONLINE); }
+export async function registerPhysio(_f: { fullName: string; email: string; code: string; password: string }): Promise<User> { return fail(ONLINE); }
 export async function reportPayment(_p: { receipt?: string; photo?: string; kind: ClaimKind }): Promise<'avisado' | 'ya_confirmado'> { return fail(ONLINE); }
 export async function uploadReceipt(_actor: User, _pick: PhotoPick): Promise<string> { return fail(ONLINE); }
 export async function receiptUrl(_path: string): Promise<string> { return fail(ONLINE); }
@@ -549,7 +563,7 @@ export async function sendMessage(actor: User, toId: string, body: string) {
   if (u.role === 'client') {
     const admin = db.users.find((x) => x.role === 'admin');
     if (!admin || toId !== admin.id) fail('Solo puedes escribir a tu entrenador.');
-  } else if (toId !== 'all' && !db.users.some((x) => x.id === toId && x.role === 'client')) fail('Destinatario no válido.');
+  } else if (!db.users.some((x) => x.id === toId && x.role === 'client')) fail('Destinatario no válido.');
   const msg: Message = { id: newId(), fromId: u.id, toId, body: text, createdAt: now(), readBy: [u.id] };
   mutate((d) => { d.messages.push(msg); });
 }

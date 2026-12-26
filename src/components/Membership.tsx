@@ -21,7 +21,7 @@ export function MembershipBadge({ paidUntil }: { paidUntil?: string }) {
     : <Badge label={`Vence ${fmtDue(paidUntil!)}`} tone={m.state === 'por_vencer' ? 'warning' : 'success'} />;
 }
 
-/** Aviso en Inicio cuando faltan 3 días o menos. */
+/** Aviso en Inicio cuando faltan 2 días o menos. */
 export function DueSoonBanner() {
   const me = useMe();
   const m = membership(me.paidUntil, useNow());
@@ -34,25 +34,34 @@ export function DueSoonBanner() {
   );
 }
 
-/** Botón del cliente para subir la foto del SINPE. Avisa al entrenador; no marca nada como pagado. */
-export function ReceiptUpload({ kind, compact }: { kind: ClaimKind; compact?: boolean }) {
+/** Elige la foto del SINPE, la sube y avisa al entrenador. Devuelve true si se envió. No marca nada como pagado. */
+export function useReceiptPick(kind: ClaimKind) {
   const { user } = useAuth();
-  const db = useDb();
   const [busy, setBusy] = useState(false);
-  if (!user || api.MODE !== 'remote') return null;
-  const last = (db.paymentClaims ?? []).filter((c) => c.userId === user.id && c.kind === kind).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  const pick = async () => {
+  const pick = async (): Promise<boolean> => {
+    if (!user) return false;
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6, allowsMultipleSelection: false });
-    if (r.canceled || !r.assets[0]) return;
+    if (r.canceled || !r.assets[0]) return false;
     const a = r.assets[0];
     setBusy(true);
-    await attempt(async () => {
+    const sent = await attempt(async () => {
       const photo = await api.uploadReceipt(user, { uri: a.uri, mimeType: a.mimeType, size: a.fileSize, file: a.file });
       const res = await api.reportPayment({ photo, kind });
       if (res === 'ya_confirmado') await api.refresh();
     }, 'Foto enviada. Tu entrenador la revisará y confirmará tu pago.');
     setBusy(false);
+    return sent;
   };
+  return { pick, busy };
+}
+
+/** Botón del cliente para subir la foto del SINPE. */
+export function ReceiptUpload({ kind, compact }: { kind: ClaimKind; compact?: boolean }) {
+  const { user } = useAuth();
+  const db = useDb();
+  const { pick, busy } = useReceiptPick(kind);
+  if (!user || api.MODE !== 'remote') return null;
+  const last = (db.paymentClaims ?? []).filter((c) => c.userId === user.id && c.kind === kind).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   const status = last?.status === 'pendiente'
     ? { c: colors.gold, t: `${last.photo ? '📷 Foto enviada' : '📨 Aviso enviado'} el ${fmtDateTime(last.createdAt)}. Tu entrenador la está revisando.` }
     : last?.status === 'rechazado' ? { c: colors.danger, t: 'Tu entrenador no encontró este pago. Revisa tu SINPE y vuelve a subir la foto.' } : null;
@@ -123,18 +132,18 @@ export function PendingMonths() {
   if (!rows.length) return null;
   return (
     <Card highlight>
-      <Text style={type.overline}>MENSUALIDADES POR REVISAR · {rows.length}</Text>
+      <Text style={type.overline}>MENSUALIDADES · {rows.length}</Text>
       {rows.map(({ client, mine }) => {
         const photo = mine.find((c) => c.photo)?.photo;
         return (
           <View key={client!.id} style={{ paddingVertical: spacing.sm, borderTopWidth: 1, borderColor: colors.border, marginTop: spacing.sm }}>
-            <Text style={type.subtitle}>{client!.name}</Text>
+            <Text style={type.subtitle}>¿Te llegó el SINPE de {client!.name}{db.monthlyFeeCRC ? ` por ${formatCRC(db.monthlyFeeCRC)}` : ''}?</Text>
             <Text style={type.small}>Avisó el {fmtDateTime(mine[0].createdAt)}{mine[0].receipt ? ` · comprobante ${mine[0].receipt}` : ''}</Text>
             <Text style={[type.small, { color: colors.gold }]}>Referencia {monthlyReference(client!.id)}{db.monthlyFeeCRC ? ` · ${formatCRC(db.monthlyFeeCRC)}` : ''}{client!.paidUntil ? ` · vence ${fmtDue(client!.paidUntil)}` : ''}</Text>
             {photo ? <ReceiptPhoto path={photo} /> : null}
             <Text style={type.small}>Revisa tu banco antes de confirmar: la foto no es un pago.</Text>
             <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
-              <Button small style={{ flex: 1 }} icon="checkmark" label="Confirmar mes" loading={busy} disabled={busy} onPress={() => run(client!, 'sinpe_movil', mine[0].receipt)} />
+              <Button small style={{ flex: 1 }} icon="checkmark" label="Sí, llegó" loading={busy} disabled={busy} onPress={() => run(client!, 'sinpe_movil', mine[0].receipt)} />
               <Button small variant="outline" label="No llegó" disabled={busy} onPress={async () => {
                 if (await confirm('Pago no encontrado', `Se le avisará a ${client!.name} que no encontraste su pago para que suba otra foto.`, 'Avisarle', true)) {
                   await attempt(async () => { for (const c of mine) await api.rejectClaim(me, c.id); });
@@ -182,7 +191,7 @@ export function MonthlyFeeCard() {
     <Card highlight>
       <Text style={type.overline}>MENSUALIDAD</Text>
       <Text style={{ color: colors.gold, fontSize: 28, fontWeight: '900' }}>{fee ? formatCRC(fee) : 'Sin definir'}</Text>
-      <Text style={[type.small, { marginBottom: spacing.md }]}>Lo que paga cada cliente por mes. La inscripción incluye el primer mes.</Text>
+      <Text style={[type.small, { marginBottom: spacing.md }]}>Lo que paga cada cliente por mes. El primer pago, al crear la cuenta, es de ₡2.500 e incluye el primer mes.</Text>
       <Field label="Precio por mes (₡ CRC)" keyboardType="number-pad" value={value} onChangeText={setText} hint={parsed ? formatCRC(parsed) : undefined} />
       <Button small label="Guardar mensualidad" disabled={!parsed || parsed === fee} onPress={async () => {
         if (parsed && await attempt(() => api.setMonthlyFee(me, parsed), 'Mensualidad guardada')) setText(null);

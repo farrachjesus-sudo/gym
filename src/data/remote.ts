@@ -8,7 +8,8 @@
  * La app sigue leyendo de la base en memoria (store.ts) con useDb(): aquí se llena esa base con lo que
  * el servidor deja ver al usuario y se actualiza tras cada cambio, al volver a la app y en tiempo real.
  */
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import * as Linking from 'expo-linking';
 import type { RealtimeChannel, User as AuthUser } from '@supabase/supabase-js';
 import { DEFAULT_MUSIC } from '../domain/models';
 import type {
@@ -19,8 +20,8 @@ import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import { parseInstagram } from '../domain/instagram';
 import * as Rules from '../domain/rules';
 import { checkVideo, type VideoChecklist } from '../domain/videos';
-import { CARD_FUNCTION_URL, PAYPAL_FUNCTION_URL, PUBLIC_KEY, supabase } from './backend';
-import { AppError, checkAudioPick, checkPhotoPick, fail, type AudioPick, type PhotoPick, type VideoPick, type MyRank, type PodiumRow, type RegisterInput, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
+import { AUTH_SETTINGS_URL, CARD_FUNCTION_URL, PAYPAL_FUNCTION_URL, PUBLIC_KEY, supabase } from './backend';
+import { AppError, checkAudioPick, checkPhotoPick, fail, type AudioPick, type PhotoPick, type VideoPick, type MyRank, type PodiumRow, type RegisterInput, type SocialProvider, type PhysioMessage, type PhysioThread, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
 import { EXERCISES, ROUTINE_TEMPLATES, TIMER_PRESETS } from './seed';
 import { getDb, initMemoryStore, mutate, replaceDb, resetCache } from './store';
 
@@ -75,6 +76,8 @@ const toUser = (r: Row): User => ({
     consentGiven: !!r.consent_given, consentAt: r.consent_at ? iso(r.consent_at) : undefined,
   } : undefined,
   paidUntil: r.role === 'client' && r.paid_until ? iso(r.paid_until) : undefined,
+  username: r.username ?? undefined,
+  incomplete: r.role === 'client' && 'username' in r && (!r.username || !r.consent_given), // sin la columna: servidor sin actualizar
 });
 const toEnrollment = (r: Row): Enrollment => ({
   id: r.id, fullName: r.full_name, email: r.email, phone: r.phone, goal: r.goal, experience: r.experience,
@@ -202,8 +205,8 @@ async function load(table: Table): Promise<Partial<Database>> {
     case 'messages': {
       const [ms, reads] = await Promise.all([fetchAll('messages', '*', 'created_at'), fetchAll('message_reads')]);
       return {
-        messages: ms.map((m): Message => ({
-          id: m.id, fromId: m.from_id, toId: m.to_id ?? 'all', body: m.body, createdAt: iso(m.created_at),
+        messages: ms.filter((m) => m.to_id).map((m): Message => ({
+          id: m.id, fromId: m.from_id, toId: m.to_id, body: m.body, createdAt: iso(m.created_at),
           readBy: [m.from_id, ...reads.filter((r) => r.message_id === m.id).map((r) => r.user_id)],
         })),
       };
@@ -346,8 +349,16 @@ export async function restoreSession(): Promise<User | null> {
   try { return await enter(data.session.user); } catch { clearLocal(); return null; }
 }
 
-export async function login(email: string, password: string): Promise<User> {
-  const res = await supabase().auth.signInWithPassword({ email: norm(email), password });
+export async function login(id: string, password: string): Promise<User> {
+  let email = norm(id).replace(/^@/, '');
+  if (email && !email.includes('@')) {
+    // Con nombre de usuario: el servidor solo devuelve el correo si la contraseña es correcta.
+    const found = await rpc<string | null>('username_email', { p_username: email, p_password: password });
+    if (found === 'limit') fail('Demasiados intentos. Espera 15 minutos o entra con tu correo.');
+    if (!found) fail('Usuario o contraseña incorrectos.');
+    email = found!;
+  }
+  const res = await supabase().auth.signInWithPassword({ email, password });
   if (res.error) throw toAppError(res.error);
   return enter(res.data.user);
 }
@@ -376,7 +387,85 @@ export async function registerAccount(f: RegisterInput): Promise<User> {
   const pwErr = Rules.passwordProblems(f.password);
   if (pwErr) fail(pwErr);
   if (!f.consent) fail('Acepta la política de privacidad para crear tu cuenta.');
-  return signUp(f.email, f.password, { self_signup: '1', full_name: fullName, consent: '1' });
+  const username = await freeUsername(f.username);
+  return signUp(f.email, f.password, { self_signup: '1', full_name: fullName, consent: '1', username });
+}
+
+/** Comprueba el formato y que nadie más use ese nombre de usuario. */
+async function freeUsername(raw: string): Promise<string> {
+  const username = Rules.cleanUsername(raw);
+  const st = Rules.isUsername(username) ? await rpc<string>('username_status', { p_username: username }) : 'invalid';
+  if (st === 'invalid') fail(Rules.USERNAME_HELP);
+  if (st === 'taken') fail(`El usuario «${username}» ya está ocupado. Prueba con otro.`);
+  return username;
+}
+
+/** Elige el nombre de usuario (clientes anteriores y cuentas de Google o Apple). */
+export async function completeAccount(f: { username: string; fullName: string; consent: boolean }): Promise<void> {
+  const username = Rules.cleanUsername(f.username);
+  if (!Rules.isUsername(username)) fail(Rules.USERNAME_HELP);
+  await rpc('complete_account', { p_username: username, p_full_name: sanitize(f.fullName, 120), p_consent: f.consent });
+  await refresh(['profiles', 'enrollments']);
+}
+
+// ----- Google y Apple -----
+let social: Promise<SocialProvider[]> | null = null;
+/** Solo los que están activados en Supabase: así nunca se muestra un botón que no funciona. */
+export function socialProviders(): Promise<SocialProvider[]> {
+  social ??= fetch(AUTH_SETTINGS_URL, { headers: { apikey: PUBLIC_KEY } }).then((r) => r.json())
+    .then((j) => (['google', 'apple'] as const).filter((p) => j?.external?.[p] === true)).catch(() => { social = null; return []; });
+  return social;
+}
+export async function startSocial(provider: SocialProvider): Promise<void> {
+  const redirectTo = Platform.OS === 'web' ? `${window.location.origin}${process.env.EXPO_BASE_URL ?? ''}/entrar` : Linking.createURL('/entrar');
+  const res = await supabase().auth.signInWithOAuth({ provider, options: { redirectTo, skipBrowserRedirect: true, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined } });
+  if (res.error || !res.data.url) return fail('No se pudo abrir el inicio de sesión. Inténtalo de nuevo.');
+  if (Platform.OS === 'web') window.location.assign(res.data.url);
+  else await Linking.openURL(res.data.url);
+}
+/** Termina la entrada con Google o Apple al volver a la app. El código solo sirve en el dispositivo que lo pidió. */
+export async function finishSocial(code: string): Promise<User> {
+  const res = await supabase().auth.exchangeCodeForSession(code);
+  if (res.error) return fail('El inicio de sesión venció o se abrió en otro navegador. Vuelve a intentarlo.');
+  return enter(res.data.user);
+}
+/** Las cuentas creadas con Google o Apple no tienen contraseña. */
+export const hasPassword = () => rpc<boolean>('has_password').then((v) => v !== false).catch(() => true);
+
+// ======================= FISIOTERAPIA =======================
+const toPhysioMsg = (r: Row): PhysioMessage => ({ id: r.id, sender: r.sender, body: r.body, createdAt: iso(r.created_at), read: !!r.read_at });
+/** Nombre del fisioterapeuta, o null si todavía no hay (o el servidor no está actualizado). */
+export const physioName = () => rpc<string | null>('physio_name').catch(() => null);
+export async function physioChat(clientId: string): Promise<PhysioMessage[]> {
+  const rows = await call<Row[]>(supabase().from('physio_messages').select('*').eq('client_id', clientId).order('created_at', { ascending: false }).limit(300) as unknown as PromiseLike<{ data: Row[]; error: ServerError }>);
+  return rows.map(toPhysioMsg).reverse();
+}
+export async function physioThreads(): Promise<PhysioThread[]> {
+  return ((await rpc<Row[]>('physio_threads')) ?? []).map((r) => ({ clientId: r.client_id, name: r.name, lastBody: r.last_body, lastAt: iso(r.last_at), unread: r.unread }));
+}
+export async function physioSend(body: string, clientId?: string, consent = false): Promise<void> {
+  await rpc('physio_send', { p_body: sanitize(body, 2000), p_client_id: clientId ?? null, p_consent: consent });
+}
+export async function physioMarkRead(clientId?: string): Promise<void> { await rpc('physio_mark_read', { p_client_id: clientId ?? null }); }
+export async function physioDeleteChat(): Promise<void> { await rpc('physio_delete_chat'); }
+export async function createPhysioInvite(actor: User, email: string): Promise<string> {
+  if (actor.role !== 'admin') fail('Acceso restringido al administrador.');
+  if (!Rules.isEmail(email)) fail('Correo no válido.');
+  return rpc<string>('create_physio_invite', { p_email: norm(email) });
+}
+export async function removePhysio(actor: User): Promise<void> {
+  if (actor.role !== 'admin') fail('Acceso restringido al administrador.');
+  await rpc('remove_physio');
+  await refresh(['profiles']);
+}
+/** El fisioterapeuta crea su cuenta con el código que le dio el entrenador. */
+export async function registerPhysio(f: { fullName: string; email: string; code: string; password: string }): Promise<User> {
+  if (sanitize(f.fullName).length < 3) fail('Escribe tu nombre completo.');
+  if (!Rules.isEmail(f.email)) fail('Correo no válido.');
+  const pwErr = Rules.passwordProblems(f.password);
+  if (pwErr) fail(pwErr);
+  if (!(await rpc<boolean>('check_physio_code', { p_email: norm(f.email), p_code: f.code }))) fail('Código no válido o vencido para este correo. Pide uno nuevo al entrenador.');
+  return signUp(f.email, f.password, { physio_code: f.code, full_name: sanitize(f.fullName, 120) });
 }
 
 /** Podio del mes: los 3 primeros (nombre e inicial del apellido y lo logrado). Solo clientes activos y el admin. */
@@ -894,7 +983,7 @@ export async function sendMessage(actor: User, toId: string, body: string) {
     const admin = getDb().users.find((x) => x.role === 'admin');
     if (!admin || toId !== admin.id) fail('Solo puedes escribir a tu entrenador.');
   }
-  await q(db().from('messages').insert({ id: newId(), from_id: actor.id, to_id: toId === 'all' ? null : toId, body: text }));
+  await q(db().from('messages').insert({ id: newId(), from_id: actor.id, to_id: toId, body: text }));
   await refresh(['messages']);
 }
 export async function markRead(actor: User, ids: string[]) {

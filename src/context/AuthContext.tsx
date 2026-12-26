@@ -14,6 +14,8 @@ interface AuthValue {
   prefs: Preferences;
   signIn: (email: string, password: string) => Promise<User>;
   register: (f: api.RegisterInput) => Promise<User>;
+  /** Termina la entrada con Google o Apple. */
+  socialIn: (code: string) => Promise<User>;
   signOut: () => Promise<void>;
   setUser: (u: User | null) => void;
   updatePrefs: (p: Partial<Preferences>) => Promise<void>;
@@ -79,6 +81,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUserId(u.id);
     return u;
   }, []);
+  const socialIn = useCallback(async (code: string) => {
+    const u = await api.finishSocial(code);
+    if (!roleAllowed(u.role)) { await api.logout(); throw new api.AppError(wrongAppMessage(u.role)); }
+    setUserId(u.id);
+    return u;
+  }, []);
   const register = useCallback(async (f: api.RegisterInput) => {
     const u = await api.registerAccount(f);
     setUserId(u.id);
@@ -92,8 +100,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const setUser = useCallback((u: User | null) => setUserId(u?.id ?? null), []);
   const updatePrefs = useCallback(async (p: Partial<Preferences>) => { if (user) await api.setPreferences(user, p); }, [user]);
 
-  const value = useMemo(() => ({ ready, startError, retry, user, prefs, signIn, register, signOut, setUser, updatePrefs }),
-    [ready, startError, retry, user, prefs, signIn, register, signOut, setUser, updatePrefs]);
+  const value = useMemo(() => ({ ready, startError, retry, user, prefs, signIn, socialIn, register, signOut, setUser, updatePrefs }),
+    [ready, startError, retry, user, prefs, signIn, socialIn, register, signOut, setUser, updatePrefs]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

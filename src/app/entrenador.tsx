@@ -40,7 +40,6 @@ function MiEntrenador() {
             return (
               <View key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', marginBottom: spacing.sm }}>
                 <View style={{ backgroundColor: mine ? colors.gold : colors.graphite, borderRadius: radius.lg, padding: 12, borderWidth: mine ? 0 : 1, borderColor: colors.border }}>
-                  {m.toId === 'all' ? <Text style={[type.overline, { fontSize: 9 }]}>COMUNICADO</Text> : null}
                   <Text style={{ color: mine ? colors.black : colors.white, fontSize: 15 }}>{m.body}</Text>
                 </View>
                 <Text style={[type.small, { fontSize: 10, alignSelf: mine ? 'flex-end' : 'flex-start' }]}>{fmtDateTime(m.createdAt)}</Text>

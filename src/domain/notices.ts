@@ -16,7 +16,7 @@ export function buildNotices(s: NoticeSource): Notice[] {
   const out: Notice[] = [
     ...s.enrollments.filter((e) => e.fullName !== 'Cliente eliminado').map((e): Notice => ({
       id: `ins-${e.id}`, at: e.createdAt, kind: 'suscripcion', title: '🥊 Nueva suscripción',
-      body: `${e.fullName} se suscribió a FARRACH PERFORMANCE. Inscripción: ${formatCRC(e.feeCRC)}.`, href: `/admin/inscripcion/${e.id}`,
+      body: `${e.fullName} se suscribió a FARRACH PERFORMANCE. Primer mes: ${formatCRC(e.feeCRC)}.`, href: `/admin/inscripcion/${e.id}`,
     })),
     ...s.claims.map((c): Notice => ({
       id: `avi-${c.id}`, at: c.createdAt, kind: 'pago', title: c.kind === 'mensualidad' ? '💳 Renovación de mensualidad' : '💳 Pago de inscripción',

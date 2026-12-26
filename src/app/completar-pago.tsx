@@ -28,6 +28,7 @@ export default function CompletarPago() {
   }, []);
   if (!user) return <Redirect href="/welcome" />;
   if (user.role !== 'client') return <Redirect href="/" />;
+  if (user.incomplete) return <Redirect href="/completar-cuenta" />;
   // Pago confirmado: el asistente le avisa y le da su código de acceso.
   if (user.status === 'active') return <Redirect href={{ pathname: '/asistente', params: { pago: '1' } }} />;
   const check = async () => { setChecking(true); try { await api.refresh(); } finally { setChecking(false); } };
@@ -38,12 +39,12 @@ export default function CompletarPago() {
         <Ionicons name="lock-closed-outline" size={64} color={colors.gold} />
         <Text style={[type.title, { textAlign: 'center' }]}>HOLA, {first.toUpperCase()}</Text>
         <Text style={[type.body, { textAlign: 'center', color: '#DADADA' }]}>
-          Tu cuenta está creada. Paga la inscripción para entrar a tus entrenamientos, ejercicios, reservas y al ranking.
+          Tu cuenta está creada. Paga tu primer mes para entrar a tus entrenamientos, ejercicios, reservas y al ranking.
         </Text>
       </View>
       <View style={{ marginTop: spacing.xl }}>
         {enrollment ? <CardPaymentCard reference={enrollmentReference(enrollment.id)} enrollmentId={enrollment.id} /> : (
-          <Card><Text style={type.body}>Estamos preparando tu inscripción… toca «Ya pagué · revisar».</Text></Card>
+          <Card><Text style={type.body}>Estamos preparando tu cuenta… toca «Ya pagué · revisar».</Text></Card>
         )}
       </View>
       <ReceiptUpload kind="inscripcion" />

@@ -29,11 +29,11 @@ entrenamiento funcional.
 
 | Área | Funcionalidad |
 |---|---|
-| **Inscripción** | Pantalla premium "COMIENZA TU ENTRENAMIENTO" · **₡2.500 CRC** · formulario con consentimiento (Ley 8968) |
+| **Inscripción** | Pantalla premium "COMIENZA TU ENTRENAMIENTO" · **₡2.500 CRC al mes** · formulario con consentimiento (Ley 8968) |
 | **Panel admin (solo el propietario)** | Registrar clientes · activar/suspender · rutinas · ejercicios · cronómetros · **ranking del mes** · **música de la app (subir tus pistas o enlaces, activar/desactivar)** · sesiones y reservas · asistencia · inscripciones · pagos · mensajes · contenidos · precios |
 | **Pagos** | **SINPE Móvil 7192-2679**: el cliente ve el número, el monto y su referencia con botones para copiarlos · **tarjeta** opcional con el enlace de tu proveedor (la app nunca ve datos de tarjetas) · registro manual (tarjeta, efectivo, transferencia, SINPE Móvil) · confirmación · historial · confirmación de inscripción compartible. **Una inscripción nunca pasa a "pagada" por un botón del cliente**: exige un pago confirmado por el admin que cubra ₡2.500 |
 | **Ejercicios** | Biblioteca de **84 ejercicios** con instrucciones y seguridad: boxeo, piernas, brazos, tren superior e inferior, y trabajo con mancuernas, barra, kettlebell, saco de arena, balón medicinal, bandas y cuerdas de batalla. El entrenador crea, edita y elimina los suyos |
-| **Registro propio** | El cliente crea su cuenta con **nombre completo, correo y contraseña** (Android y iPhone). Queda pendiente y **entra al pagar** la inscripción: con tarjeta o PayPal se activa sola; por SINPE, al confirmarla el entrenador |
+| **Registro propio** | El cliente crea su cuenta con **nombre completo, usuario único, correo y contraseña** (Android y iPhone). Queda pendiente y **entra al pagar** la inscripción: con tarjeta o PayPal se activa sola; por SINPE, al confirmarla el entrenador |
 | **Asistente** | Chat del cliente que le dice si ya se recibió su pago (según el servidor), cuánto, por qué medio y cuándo, y le da su **código de acceso** al confirmarse. Con **«Ya pagué»** el cliente avisa (con su comprobante) y el aviso llega a tu panel: el asistente solo da el código cuando tú confirmas el pago |
 | **Pagos por revisar** | En el panel: los clientes registrados que esperan confirmación; un toque confirma su SINPE y su cuenta se activa al instante |
 | **Ranking del mes** | Podio de 1.º, 2.º y 3.er lugar de cada mes por esfuerzo (asistencias, días entrenados, series y medidas) · tabla completa y cuántos clientes tienes · anuncio del podio · **todos los clientes ven el podio** (1.º, 2.º y 3.er lugar con nombre e inicial y lo logrado) y su propio lugar |

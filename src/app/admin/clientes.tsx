@@ -30,10 +30,10 @@ export default function Clientes() {
       </ScrollView>
       <Button variant="outline" icon="person-add-outline" label="Registrar cliente" onPress={() => router.push('/admin/registrar')} style={{ marginBottom: spacing.md }} />
       {list.length ? list.map((u) => (
-        <ListRow key={u.id} icon="person-outline" title={u.name} subtitle={`${u.email} · ${u.profile ? MODALITY_LABEL[u.profile.modality] : ''}`}
+        <ListRow key={u.id} icon="person-outline" title={u.name} subtitle={`${u.username ? `@${u.username} · ` : ''}${u.email} · ${u.profile ? MODALITY_LABEL[u.profile.modality] : ''}`}
           right={u.status === 'active' && u.paidUntil ? <MembershipBadge paidUntil={u.paidUntil} /> : <View><Badge label={LABEL[u.status]} tone={u.status === 'active' ? 'success' : u.status === 'pending' ? 'warning' : 'danger'} /></View>}
           onPress={() => router.push(`/admin/cliente/${u.id}`)} />
-      )) : <Empty icon="people-outline" title="Sin clientes" text="Los clientes aparecen al confirmar su inscripción." />}
+      )) : <Empty icon="people-outline" title="Sin clientes" text="Los clientes aparecen cuando crean su cuenta." />}
     </Screen>
   );
 }

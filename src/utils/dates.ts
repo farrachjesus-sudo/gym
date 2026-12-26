@@ -9,6 +9,14 @@ export const fmtDue = (iso: string) => { const d = new Date(new Date(iso).getTim
 export const fmtTime = (iso: string) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 export const fmtDateTime = (iso: string) => `${dayShort(new Date(iso))} ${fmtDate(iso)} · ${fmtTime(iso)}`;
 export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const monthTitle = (d: Date) => `${['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'][d.getMonth()]} ${d.getFullYear()}`;
+/** Semanas del mes, de lunes a domingo; null = día de otro mes. */
+export function monthGrid(year: number, month: number): (Date | null)[] {
+  const lead = (new Date(year, month, 1).getDay() + 6) % 7;
+  const count = new Date(year, month + 1, 0).getDate();
+  const cells = [...Array<null>(lead).fill(null), ...Array.from({ length: count }, (_, i) => new Date(year, month, i + 1))];
+  return [...cells, ...Array<null>((7 - (cells.length % 7)) % 7).fill(null)];
+}
 export const sameDay = (a: Date, b: Date) => ymd(a) === ymd(b);
 
 /** "2026-12-20" + "18:30" → ISO local. null si no es válido. */

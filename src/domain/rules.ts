@@ -158,8 +158,13 @@ export function normalizeMusicSettings(m: MusicSettings, opts: { allowFile: bool
   return { enabled: m.enabled !== false, tracks };
 }
 
+// ======================= NOMBRE DE USUARIO =======================
+export const USERNAME_HELP = 'El usuario lleva de 3 a 20 letras sin tilde, números, punto o guion bajo. Ejemplo: ana.rojas';
+export const cleanUsername = (s: string) => s.trim().toLowerCase().replace(/^@/, '');
+export const isUsername = (s: string) => /^[a-z0-9._]{3,20}$/.test(s) && /[a-z]/.test(s);
+
 // ======================= MENSUALIDAD =======================
-export const REMINDER_DAYS = 3;
+export const REMINDER_DAYS = 2;
 export type MembershipState = 'sin_vencimiento' | 'al_dia' | 'por_vencer' | 'vencida';
 /** Día calendario en Costa Rica (UTC-6, sin horario de verano). */
 const crDay = (ms: number) => Math.floor((ms - 6 * 3600e3) / 86400e3);

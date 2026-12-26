@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Logo, Wordmark } from '../components/brand';
 import { Button, Card, Field, Header, Screen } from '../components/ui';
+import { SocialButtons } from '../components/SocialButtons';
 import { notify } from '../components/feedback';
 import { useAuth } from '../context/AuthContext';
 import { errorMessage } from '../data/api';
@@ -13,7 +14,7 @@ import { colors, spacing, type } from '../theme';
 /** Crear cuenta: nombre completo, correo y contraseña. Se entra al pagar la inscripción. */
 export default function Registro() {
   const { register } = useAuth();
-  const [f, setF] = useState({ fullName: '', email: '', password: '', confirm: '', consent: false });
+  const [f, setF] = useState({ username: '', fullName: '', email: '', password: '', confirm: '', consent: false });
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
@@ -21,7 +22,7 @@ export default function Registro() {
     if (f.password !== f.confirm) { notify('Revisa tu contraseña', 'Las contraseñas no coinciden.'); return; }
     setBusy(true);
     try {
-      await register({ fullName: f.fullName, email: f.email, password: f.password, consent: f.consent });
+      await register({ username: f.username, fullName: f.fullName, email: f.email, password: f.password, consent: f.consent });
       router.replace('/completar-pago');
     } catch (e) {
       notify('No se pudo crear tu cuenta', errorMessage(e));
@@ -32,12 +33,14 @@ export default function Registro() {
 
   return (
     <Screen>
-      <Header overline={`INSCRIPCIÓN · ${formatCRC(ENROLLMENT_FEE_CRC)}`} title="Crea tu cuenta" />
+      <Header overline={`${formatCRC(ENROLLMENT_FEE_CRC)} AL MES`} title="Crea tu cuenta" />
       <View style={{ alignItems: 'center', gap: spacing.sm, marginBottom: spacing.lg }}>
         <Logo size={132} />
         <Wordmark compact />
       </View>
+      <SocialButtons />
       <Field label="Nombre completo" value={f.fullName} onChangeText={(v) => set('fullName', v)} autoComplete="name" textContentType="name" placeholder="Nombre y apellido" />
+      <Field label="Nombre de usuario" value={f.username} onChangeText={(v) => set('username', v)} autoCapitalize="none" autoCorrect={false} placeholder="ana.rojas" hint="Es solo tuyo: nadie más puede tener el mismo. Letras sin tilde, números, punto o guion bajo." />
       <Field label="Correo electrónico" value={f.email} onChangeText={(v) => set('email', v)} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
       <Field label="Contraseña" value={f.password} onChangeText={(v) => set('password', v)} secureTextEntry autoComplete="new-password" textContentType="newPassword" hint="Mínimo 10 caracteres, con letras y números." />
       <Field label="Confirmar contraseña" value={f.confirm} onChangeText={(v) => set('confirm', v)} secureTextEntry autoComplete="new-password" textContentType="newPassword" />
@@ -52,7 +55,7 @@ export default function Registro() {
       <Button label="Crear mi cuenta" icon="person-add-outline" loading={busy} disabled={busy} onPress={submit} />
       <Card style={{ marginTop: spacing.lg }}>
         <Text style={type.overline}>¿CÓMO SIGUE?</Text>
-        {[`Pagas la inscripción (${formatCRC(ENROLLMENT_FEE_CRC)}) con tarjeta, PayPal o SINPE Móvil.`, 'Cuando el pago se confirma, tu cuenta se activa sola.', 'Entras con tu correo y tu contraseña.'].map((t, i) => (
+        {[`Pagas tu primer mes (${formatCRC(ENROLLMENT_FEE_CRC)}) con tarjeta, PayPal o SINPE Móvil.`, 'Cuando el pago se confirma, tu cuenta se activa sola.', 'Entras con tu correo y tu contraseña.'].map((t, i) => (
           <Text key={t} style={[type.body, { marginTop: 6 }]}>{i + 1}. {t}</Text>
         ))}
       </Card>

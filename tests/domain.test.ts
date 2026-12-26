@@ -6,6 +6,9 @@ import { monthKey, monthlyRanking, shiftMonth, shortName } from '../src/domain/r
 import { EXERCISES } from '../src/data/seed';
 import { formatCRC, parseCRC, ENROLLMENT_FEE_CRC } from '../src/domain/money';
 import type { Booking, Enrollment, Payment, TrainingSession, User } from '../src/domain/models';
+import { cleanUsername, isUsername } from '../src/domain/rules';
+import { advice, intakeText, RED_FLAGS } from '../src/domain/physio';
+import { monthGrid } from '../src/utils/dates';
 
 const cfg: T.TimerConfig = { prepSec: 10, workSec: 60, restSec: 30, cycles: 3, exercises: ['JAB-CROSS', 'SENTADILLAS'] };
 
@@ -214,7 +217,8 @@ test('mensualidad: estado según la fecha de Costa Rica', async () => {
   const now = Date.parse('2026-12-26T15:00:00Z'); // 9:00 a. m. en Costa Rica
   assert.deepEqual(membership(undefined, now), { state: 'sin_vencimiento', days: 0 });
   assert.deepEqual(membership('2026-12-31T05:59:59Z', now), { state: 'al_dia', days: 4 });
-  assert.deepEqual(membership('2026-12-30T05:59:59Z', now), { state: 'por_vencer', days: 3 });
+  assert.deepEqual(membership('2026-12-30T05:59:59Z', now), { state: 'al_dia', days: 3 });
+  assert.deepEqual(membership('2026-12-29T05:59:59Z', now), { state: 'por_vencer', days: 2 });
   assert.deepEqual(membership('2026-12-27T05:59:59Z', now), { state: 'por_vencer', days: 0 });
   assert.equal(membership('2026-12-26T05:59:59Z', now).state, 'vencida');
   assert.equal(monthlyReference('ab12cd34-0000-4000-8000-000000000000'), 'MES-AB12CD');
@@ -326,4 +330,25 @@ test('videos: al convertir nunca baja de 1080 × 1920 ni amplía', async () => {
     const got = targetHeight(w, h); assert.equal(got, want);
     assert.ok(got >= 1920 && (w * got) / h >= 1079.5 && got <= h);
   }
+});
+
+test('nombre de usuario: formato', () => {
+  assert.equal(cleanUsername(' @Ana.Rojas '), 'ana.rojas');
+  for (const ok of ['ana.rojas', 'abc', 'j_2']) assert.ok(isUsername(ok), ok);
+  for (const bad of ['ab', '123', 'con espacio', 'niño', 'x'.repeat(21)]) assert.ok(!isUsername(bad), bad);
+});
+
+test('fisioterapia: las señales de alarma mandan a emergencias o al médico', () => {
+  assert.equal(advice({ level: 2, flags: [RED_FLAGS[0]] }), 'urgente');
+  assert.equal(advice({ level: 2, flags: [RED_FLAGS[2]] }), 'medico');
+  assert.equal(advice({ level: 9, flags: [] }), 'medico');
+  assert.equal(advice({ level: 4, flags: [] }), 'normal');
+  assert.match(intakeText({ zone: 'Hombro', since: 'Hoy', level: 4, flags: [], note: '' }), /Zona: Hombro\nDesde: hoy\nDolor: 4 de 10\nSeñales de alarma: ninguna$/);
+});
+
+test('calendario: semanas completas de lunes a domingo', () => {
+  const g = monthGrid(2027, 1); // febrero de 2027 empieza lunes y tiene 28 días
+  assert.equal(g.length, 28); assert.equal(g[0]!.getDate(), 1);
+  const e = monthGrid(2027, 0); // enero de 2027 empieza viernes
+  assert.equal(e.findIndex(Boolean), 4); assert.equal(e.length % 7, 0);
 });

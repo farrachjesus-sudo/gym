@@ -23,7 +23,7 @@ export default function Tarjetas() {
     <Screen>
       <Header overline="TILOPAY · PAYPAL" title="Pagos en línea" />
       <View style={{ flexDirection: 'row', gap: spacing.md, marginBottom: spacing.md }}>
-        <Stat label="Inscripciones cobradas" value={formatCRC(approved.reduce((a, o) => a + o.amountCRC, 0))} icon="card-outline" />
+        <Stat label="Cobrado en línea" value={formatCRC(approved.reduce((a, o) => a + o.amountCRC, 0))} icon="card-outline" />
         <Stat label="Aprobadas" value={approved.length} icon="checkmark-circle-outline" />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.md }}>

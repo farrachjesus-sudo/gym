@@ -102,7 +102,7 @@ function RutinaRun() {
         );
       })}
 
-      <Segmented label="Esfuerzo percibido (RPE)" value={rpe} onChange={setRpe} options={['5', '6', '7', '8', '9', '10'].map((v) => ({ value: v, label: v }))} />
+      <Segmented label="¿Qué tan duro se sintió? (10 = lo máximo)" value={rpe} onChange={setRpe} options={['5', '6', '7', '8', '9', '10'].map((v) => ({ value: v, label: v }))} />
       <Field label="Notas para tu entrenador" value={notes} onChangeText={setNotes} multiline />
       <Button label="Finalizar entrenamiento" icon="trophy-outline" onPress={finish} disabled={completed === 0} />
     </Screen>

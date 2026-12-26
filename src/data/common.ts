@@ -63,7 +63,11 @@ export function checkPhotoPick(p: PhotoPick): { ext: string; type: string } {
 export interface MyRank { place: number; points: number; participants: number; attendances: number; workoutDays: number; sets: number; measurementDays: number }
 
 /** Registro propio de un cliente: queda pendiente hasta pagar la inscripción. */
-export interface RegisterInput { fullName: string; email: string; password: string; consent: boolean }
+export interface RegisterInput { username: string; fullName: string; email: string; password: string; consent: boolean }
+
+export type SocialProvider = 'google' | 'apple';
+export interface PhysioMessage { id: string; sender: 'client' | 'physio'; body: string; createdAt: string; read: boolean }
+export interface PhysioThread { clientId: string; name: string; lastBody: string; lastAt: string; unread: number }
 
 export interface PodiumRow { place: number; name: string; points: number; attendances: number; workoutDays: number; sets: number }
 
@@ -91,7 +95,7 @@ export function getPreferences(userId: string | undefined): Preferences {
 /** Un cliente solo ve lo suyo. El admin lo ve todo. */
 export function canSeeMessage(u: User, m: Message) {
   if (u.role === 'admin') return true;
-  return m.fromId === u.id || m.toId === u.id || m.toId === 'all';
+  return m.fromId === u.id || m.toId === u.id;
 }
 
 export const scoped = {

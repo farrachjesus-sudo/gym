@@ -78,7 +78,7 @@ export function CardPaymentCard({ reference, enrollmentId }: { reference: string
   };
   return (
     <Card highlight>
-      <Text style={type.overline}>PAGA TU INSCRIPCIÓN POR SINPE MÓVIL</Text>
+      <Text style={type.overline}>PAGA TU PRIMER MES POR SINPE MÓVIL</Text>
       <CopyLine label="Monto" value={formatCRC(ENROLLMENT_FEE_CRC)} copy={String(ENROLLMENT_FEE_CRC)} big />
       <SinpeBadge />
       <CopyLine label="Descripción del pago (escríbela tal cual)" value={reference} copy={reference} />
@@ -87,7 +87,7 @@ export function CardPaymentCard({ reference, enrollmentId }: { reference: string
           'Abre la app de tu banco y entra en SINPE Móvil.',
           `Paga ${formatCRC(ENROLLMENT_FEE_CRC)} al SINPE Móvil ${sinpeInternational()}.`,
           `En la descripción escribe ${reference}.`,
-          'Tu entrenador verifica el depósito y confirma tu inscripción.',
+          'Tu entrenador verifica el depósito y activa tu mes.',
         ].map((t, i) => <Text key={t} style={type.body}>{i + 1}. {t}</Text>)}
       </View>
       {pp && enrollmentId ? (
