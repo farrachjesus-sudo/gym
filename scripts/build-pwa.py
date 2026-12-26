@@ -1,7 +1,8 @@
 """
 Convierte la exportación web (npx expo export --platform web) en una app web INSTALABLE (PWA) para iPhone:
 ícono en la pantalla de inicio, pantalla completa sin barra del navegador y nombre de la app.
-Uso: python3 scripts/build-pwa.py <carpeta_exportada> <ruta_base, p. ej. /gym>
+Uso: python3 scripts/build-pwa.py <carpeta_exportada> <ruta_base>
+  /gym → GitHub Pages (rama gh-pages) · / → dirección propia en Cloudflare Pages (rama web)
 """
 import json, os, shutil, sys
 from PIL import Image
@@ -58,6 +59,21 @@ if 'Content-Security-Policy' not in html:
     assert 'Content-Security-Policy' in html
 html = html.replace('<html lang="en">', '<html lang="es-CR">').replace('You need to enable JavaScript to run this app.', 'Activa JavaScript para usar la app.')
 open(p, 'w', encoding='utf-8').write(html)
-shutil.copy(p, os.path.join(out, '404.html'))      # GitHub Pages: las rutas internas abren la app
-open(os.path.join(out, '.nojekyll'), 'w').close()  # GitHub Pages: publica también la carpeta _expo
+if base:
+    shutil.copy(p, os.path.join(out, '404.html'))      # GitHub Pages: las rutas internas abren la app
+    open(os.path.join(out, '.nojekyll'), 'w').close()  # GitHub Pages: publica también la carpeta _expo
+else:
+    # Cloudflare Pages: sin 404.html las rutas internas abren la app. No sube carpetas llamadas node_modules (tipos de letra
+    # e íconos), así que se les cambia el nombre en los archivos y en el código.
+    src = os.path.join(out, 'assets', 'node_modules')
+    if os.path.isdir(src):
+        shutil.rmtree(os.path.join(out, 'assets', 'paquetes'), ignore_errors=True)
+        os.rename(src, os.path.join(out, 'assets', 'paquetes'))
+    for folder, _, files in os.walk(out):
+        for f in files:
+            if f.endswith(('.js', '.html', '.css', '.json')):
+                q = os.path.join(folder, f); t = open(q, encoding='utf-8').read()
+                if 'assets/node_modules/' in t:
+                    open(q, 'w', encoding='utf-8').write(t.replace('assets/node_modules/', 'assets/paquetes/'))
+    open(os.path.join(out, '_headers'), 'w').write("/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  ! Access-Control-Allow-Origin\n")
 print('PWA lista en', out)
