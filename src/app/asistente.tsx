@@ -67,6 +67,8 @@ export default function Asistente() {
     .sort((a, b) => b.paidAt.localeCompare(a.paidAt)), [db.payments, enrollment?.id, user?.id]);
   const confirmed = user?.status === 'active' && (!enrollment || enrollment.status === 'confirmada');
   const month = membership(user?.paidUntil, now);
+  // Los primeros días se muestra el código aunque el cliente no tuviera la app abierta cuando se confirmó su pago.
+  const justPaid = !!pago || (!!enrollment?.confirmedAt && now - new Date(enrollment.confirmedAt).getTime() < 3 * 86400_000);
   const first = (user?.name ?? '').split(' ')[0];
 
   const reply = (t: Topic): Msg[] => {
@@ -119,7 +121,7 @@ export default function Asistente() {
   const intro: Msg[] = user ? [
     { from: 'bot', text: `¡Hola, ${first}! Soy el asistente de FARRACH PERFORMANCE. Te aviso cuando recibimos tu pago y te doy tu código de acceso.` },
     ...(confirmed && pago ? [{ from: 'bot' as const, text: '🔔 ¡Acabo de recibir la confirmación de tu pago!' }] : []),
-    ...reply(confirmed && !pago && month.state !== 'sin_vencimiento' ? 'mes' : 'estado'),
+    ...reply(confirmed && !justPaid && month.state !== 'sin_vencimiento' ? 'mes' : 'estado'),
   ] : [{ from: 'bot', join: true, text: `¡Hola! Soy el asistente de FARRACH PERFORMANCE. 1) Crea tu cuenta. 2) Paga la inscripción de ${formatCRC(ENROLLMENT_FEE_CRC)} por SINPE Móvil. 3) Toca «Ya pagué» en este chat: tu entrenador revisa el pago y te doy tu código de acceso.` }];
   useEffect(() => {
     if (confirmed) return;

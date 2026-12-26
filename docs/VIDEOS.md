@@ -45,7 +45,7 @@ El servidor rechaza publicar un video sin aprobar, horizontal, menor de 1080 × 
 |---|---|
 | Formato | MP4 (H.264 + AAC), vertical 9:16, 1080 × 1920 o más |
 | Duración | 20 a 60 segundos |
-| Peso | Máximo 50 MB. Ideal: menos de 12 MB (unos 2 Mbps), para datos móviles y espacio del servidor |
+| Peso | FARRACH COACH convierte el video del teléfono a MP4 H.264 de unos 2,5 Mbps (45 s ≈ 15 MB) antes de subirlo. Máximo final: 50 MB |
 | Imagen | Trípode, luz suave de frente y un contraluz lateral, fondo negro o gris muy oscuro sin objetos |
 | Color | Negro (fondo), dorado `#C9A66B` (títulos, flechas), blanco (texto). Nada más |
 | Ropa | Negra o gris oscuro lisa, que contraste con el fondo y deje ver articulaciones |

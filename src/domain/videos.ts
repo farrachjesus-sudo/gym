@@ -15,6 +15,9 @@ export type VideoCriterion = (typeof VIDEO_CRITERIA)[number]['key'];
 export type VideoChecklist = Partial<Record<VideoCriterion, boolean>>;
 
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+export const VIDEO_BITRATE = 2_500_000;
+/** Alto al convertir: reduce 4K hasta el mínimo de 1080 × 1920 sin deformar ni ampliar. Siempre par, como pide H.264. */
+export const targetHeight = (w: number, h: number) => Math.ceil((h * Math.min(1, Math.max(1080 / w, 1920 / h))) / 2) * 2;
 
 export interface VideoInfo { width: number; height: number; durationSec: number; sizeBytes?: number | null; mimeType?: string | null }
 /** Problemas que impiden usar el video, y avisos que solo se recomiendan corregir. */
@@ -24,9 +27,9 @@ export function checkVideo(v: VideoInfo): { errors: string[]; warnings: string[]
   if (v.width >= v.height) errors.push('Debe ser vertical (9:16).');
   else if (v.width < 1080 || v.height < 1920) errors.push(`La resolución es ${v.width} × ${v.height}. El mínimo es 1080 × 1920.`);
   if (!(v.durationSec > 0)) errors.push('No se pudo leer la duración del video.');
-  if (v.sizeBytes != null && v.sizeBytes > MAX_VIDEO_BYTES) errors.push('Supera los 50 MB. Expórtalo a 1080p con menos calidad (bitrate).');
+  if (v.sizeBytes != null && v.sizeBytes > MAX_VIDEO_BYTES) errors.push('Supera los 50 MB. Grábalo más corto o expórtalo a 1080p con menos calidad.');
   if (v.durationSec > 0 && (v.durationSec < 20 || v.durationSec > 60)) warnings.push(`Dura ${Math.round(v.durationSec)} s. Lo recomendado es de 20 a 60 s.`);
-  if (v.sizeBytes != null && v.sizeBytes > 12 * 1024 * 1024 && v.sizeBytes <= MAX_VIDEO_BYTES) warnings.push('Pesa más de 12 MB: tardará más en cargar con datos móviles.');
+  if (v.sizeBytes != null && v.sizeBytes > 20 * 1024 * 1024 && v.sizeBytes <= MAX_VIDEO_BYTES) warnings.push('Pesa más de 20 MB: tardará más en cargar con datos móviles.');
   return { errors, warnings };
 }
 

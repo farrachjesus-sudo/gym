@@ -319,3 +319,11 @@ test('Instagram: acepta usuario, @usuario o enlace, y rechaza lo demás', async 
   for (const x of ['@Farrach.Fit', 'farrach.fit', 'https://www.instagram.com/farrach.fit/?hl=es', 'instagram.com/farrach.fit']) assert.equal(parseInstagram(x), 'farrach.fit');
   for (const x of ['', 'a b', 'javascript:alert(1)', 'https://otro.com/x', '.mal', 'a..b', 'ñandú']) assert.equal(parseInstagram(x), null, x);
 });
+
+test('videos: al convertir nunca baja de 1080 × 1920 ni amplía', async () => {
+  const { targetHeight } = await import('../src/domain/videos');
+  for (const [w, h, want] of [[1080, 1920, 1920], [2160, 3840, 1920], [1080, 2400, 2400], [1440, 1920, 1920], [1440, 3200, 2400]]) {
+    const got = targetHeight(w, h); assert.equal(got, want);
+    assert.ok(got >= 1920 && (w * got) / h >= 1079.5 && got <= h);
+  }
+});

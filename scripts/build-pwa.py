@@ -30,6 +30,17 @@ manifest = {
 }
 json.dump(manifest, open(os.path.join(out, 'manifest.webmanifest'), 'w'), ensure_ascii=False, indent=2)
 
+# GitHub Pages no permite cabeceras propias: la política de seguridad va en el HTML. Solo se ejecuta código de este sitio
+# y solo se conecta con el servidor de la app.
+api = json.load(open(os.path.join(root, 'eas.json')))['build']['cliente-apk']['env']['EXPO_PUBLIC_SUPABASE_URL'].rstrip('/')
+csp = '; '.join([
+    "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "font-src 'self' data:",
+    f"img-src 'self' data: blob: {api}", "media-src 'self' data: blob: https:",
+    f"connect-src 'self' {api} {api.replace('https:', 'wss:')}", "manifest-src 'self'", "base-uri 'none'", "form-action 'none'",
+])
+# Otra página no puede mostrar la app dentro de un marco para engañar al cliente.
+open(os.path.join(out, 'marco.js'), 'w').write("if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location = window.self.location.href; } catch (e) {} }\n")
+
 head = f'''<link rel="manifest" href="{base}/manifest.webmanifest"/>
 <link rel="apple-touch-icon" href="{base}/apple-touch-icon.png"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
@@ -42,6 +53,10 @@ head = f'''<link rel="manifest" href="{base}/manifest.webmanifest"/>
 p = os.path.join(out, 'index.html'); html = open(p, encoding='utf-8').read()
 if 'manifest.webmanifest' not in html:
     html = html.replace('</head>', head + '</head>', 1)
+if 'Content-Security-Policy' not in html:
+    html = html.replace('<meta charset="utf-8" />', f'<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="{csp}"/>\n    <script src="{base}/marco.js"></script>', 1)
+    assert 'Content-Security-Policy' in html
+html = html.replace('<html lang="en">', '<html lang="es-CR">').replace('You need to enable JavaScript to run this app.', 'Activa JavaScript para usar la app.')
 open(p, 'w', encoding='utf-8').write(html)
 shutil.copy(p, os.path.join(out, '404.html'))      # GitHub Pages: las rutas internas abren la app
 open(os.path.join(out, '.nojekyll'), 'w').close()  # GitHub Pages: publica también la carpeta _expo

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Hero, Logo } from '../components/brand';
 import { Button, Card, Field, Header, Screen, Segmented } from '../components/ui';
@@ -12,7 +12,12 @@ import { colors, spacing, type } from '../theme';
 
 const EXPERIENCE = ['Ninguna', 'Principiante', 'Intermedia', 'Avanzada'];
 
+/** Con servidor, el cliente crea su propia cuenta (/registro). Este formulario solo se usa en el modo local. */
 export default function Inscripcion() {
+  return api.MODE === 'remote' ? <Redirect href="/registro" /> : <Formulario />;
+}
+
+function Formulario() {
   const [step, setStep] = useState<'intro' | 'form'>('intro');
   const [f, setF] = useState<api.EnrollmentForm>({
     fullName: '', email: '', phone: '', goal: '', experience: 'Principiante', modality: 'personal', relevantInfo: '', consentGiven: false,

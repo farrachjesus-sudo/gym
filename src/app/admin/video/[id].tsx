@@ -11,6 +11,7 @@ import { styleNotes } from '../../../data/boxingStyle';
 import { useDb } from '../../../data/store';
 import type { ExerciseVideo } from '../../../domain/models';
 import { checkVideo, missingCriteria, VIDEO_CRITERIA, VIDEO_STATUS_LABEL, type VideoChecklist } from '../../../domain/videos';
+import { canConvert, convertVideo } from '../../../services/convertVideo';
 import { shareVideo } from '../../../services/shareVideo';
 import { colors, radius, spacing, type } from '../../../theme';
 import { fmtDateTime } from '../../../utils/dates';
@@ -21,6 +22,7 @@ export default function VideoDeEjercicio() {
   const me = useMe();
   const db = useDb();
   const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState('');
   const e = db.exercises.find((x) => x.id === id);
   if (!e) return <Screen><Header title="Video" /><Empty title="Ejercicio no encontrado" /></Screen>;
   const videos = (db.exerciseVideos ?? []).filter((v) => v.exerciseId === id);
@@ -31,11 +33,26 @@ export default function VideoDeEjercicio() {
     if (!a) return;
     const pick = { uri: a.uri, width: a.width, height: a.height, durationSec: Platform.OS === 'web' ? a.duration ?? 0 : (a.duration ?? 0) / 1000, // la web da segundos; el teléfono, milisegundos
       mimeType: a.mimeType ?? (/\.mp4$/i.test(a.fileName ?? a.uri) ? 'video/mp4' : null), size: a.fileSize, file: a.file };
-    const { errors, warnings } = checkVideo({ ...pick, sizeBytes: pick.size });
+    // En Android la app convierte el video, así que aquí no importan el peso ni el formato original.
+    const { errors, warnings } = checkVideo(canConvert ? { ...pick, mimeType: null } : { ...pick, sizeBytes: pick.size });
     if (errors.length) { notify('Este video no cumple el estándar', errors.join('\n')); return; }
     if (warnings.length && !(await confirm('Antes de subirlo', warnings.join('\n'), 'Subir igual'))) return;
     setBusy(true);
-    await attempt(() => api.uploadExerciseVideo(me, id, pick), 'Video subido. Revísalo y apruébalo para poder publicarlo.');
+    await attempt(async () => {
+      let ready: api.VideoPick = pick;
+      if (canConvert) {
+        setStep('Preparando el video… no cierres la app');
+        try { ready = await convertVideo(pick); } catch (err) {
+          // Si el teléfono no puede convertirlo, se usa el original cuando ya cumple.
+          const { errors: e2 } = checkVideo({ ...pick, sizeBytes: pick.size });
+          if (e2.length) throw new api.AppError(`Tu teléfono no pudo preparar el video. ${e2.join(' ')}`);
+          console.warn('Conversión de video', err);
+        }
+      }
+      setStep('Subiendo el video…');
+      await api.uploadExerciseVideo(me, id, ready);
+    }, 'Video subido. Revísalo y apruébalo para poder publicarlo.');
+    setStep('');
     setBusy(false);
   };
 
@@ -43,7 +60,8 @@ export default function VideoDeEjercicio() {
     <Screen>
       <Header overline="VIDEO OFICIAL" title={e.name} />
       <Button icon="cloud-upload-outline" label={videos.length ? 'Subir versión nueva' : 'Subir video'} loading={busy} disabled={busy} onPress={upload} />
-      <Text style={[type.small, { marginVertical: spacing.md }]}>MP4 vertical de 1080 × 1920 o más, de 20 a 60 segundos y hasta 50 MB (ideal: menos de 12 MB). Solo producciones propias de Farrach Performance.</Text>
+      {step ? <Text style={[type.small, { color: colors.gold, marginTop: spacing.sm }]}>{step}</Text> : null}
+      <Text style={[type.small, { marginVertical: spacing.md }]}>Video vertical de 1080 × 1920 o más, de 20 a 60 segundos. La app reduce el peso antes de subirlo. Solo producciones propias de Farrach Performance.</Text>
       {e.area === 'boxeo' ? (
         <Card>
           <Text style={type.overline}>ESTILO DE REFERENCIA</Text>

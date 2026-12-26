@@ -36,7 +36,7 @@ async function signUp(email: string, data: Record<string, string>, password = PW
 /** Inscribe, paga, confirma y activa a un cliente. Devuelve su cliente autenticado. */
 async function newClient(admin: SupabaseClient, name: string, modality = 'grupo') {
   const email = mail(name);
-  const { data: enrollmentId, error } = await anon.rpc('submit_enrollment', {
+  const { data: enrollmentId, error } = await admin.rpc('submit_enrollment', {
     p: { fullName: `Cliente ${name}`, email, phone: '8888-8888', goal: 'Fuerza', experience: '', modality, relevantInfo: '', consentGiven: false },
   });
   assert.equal(error, null);
@@ -83,18 +83,18 @@ test('visitantes sin sesión: solo pueden solicitar inscripción', async () => {
   await expectError(anon.from('enrollments').insert({ full_name: 'Hack', email: 'h@x.com', modality: 'grupo', status: 'pagada' }));
   await expectError(anon.from('payments').select('*'));
   await expectError(anon.rpc('confirm_payment', { p_id: 'x' }));
-  await expectError(anon.rpc('submit_enrollment', { p: { fullName: 'A', email: 'mal', phone: '1' } }), /nombre/);
-  await expectError(anon.rpc('submit_enrollment', {
+  await expectError(admin.rpc('submit_enrollment', { p: { fullName: 'A', email: 'mal', phone: '1' } }), /nombre/);
+  await expectError(admin.rpc('submit_enrollment', {
     p: { fullName: 'Sin Consentimiento', email: mail('nc'), phone: '8888-8888', goal: 'x', relevantInfo: 'lesión', consentGiven: false },
   }), /consentimiento/);
 });
 
 test('inscripción: solo pasa a pagada con pagos CONFIRMADOS que cubran ₡2.500', async () => {
   const email = mail('ana');
-  const { data: id } = await anon.rpc('submit_enrollment', {
+  const { data: id } = await admin.rpc('submit_enrollment', {
     p: { fullName: 'Ana Rodríguez', email, phone: '8888-8888', goal: 'Boxeo', experience: 'Ninguna', modality: 'grupo', relevantInfo: 'Rodilla', consentGiven: true },
   });
-  await expectError(anon.rpc('submit_enrollment', { p: { fullName: 'Ana R', email, phone: '8888-8888', goal: 'x', modality: 'grupo' } }), /en curso/);
+  await expectError(admin.rpc('submit_enrollment', { p: { fullName: 'Ana R', email, phone: '8888-8888', goal: 'x', modality: 'grupo' } }), /en curso/);
 
   // Saltarse el pago: rechazado por la regla de transición y por el trigger.
   await expectError(admin.rpc('set_enrollment_status', { p_id: id, p_to: 'pagada' }));
@@ -300,6 +300,23 @@ test('Instagram: lo cambia el administrador, lo lee el cliente y el servidor val
   assert.equal((await set(admin, '')).error, null);
 });
 
+test('seguridad: registrarse con el correo de otra persona no da sus datos ni su pago', async () => {
+  const email = mail('victima');
+  const p = { fullName: 'Persona Real', email, phone: '8888-8888', goal: 'x', modality: 'personal', relevantInfo: 'dato privado', consentGiven: true };
+  assert.ok((await anon.rpc('submit_enrollment', { p })).error, 'un visitante no puede crear solicitudes');
+  const { c } = await newClient(admin, 'sin-permiso');
+  assert.ok((await c.rpc('submit_enrollment', { p })).error, 'un cliente tampoco');
+  const { data: id } = await admin.rpc('submit_enrollment', { p });
+  const pay = await admin.rpc('record_payment', { p: { enrollmentId: id, payerName: 'x', concept: 'inscripcion', amountCRC: 2500, method: 'sinpe_movil', reference: 'X', paidAt: new Date().toISOString(), notes: '' } });
+  const x = await signUp(email, { self_signup: '1', full_name: 'Otra Persona', consent: '1' });
+  assert.equal(x.error, null);
+  const seen = (await x.c.from('enrollments').select('id, full_name, relevant_info')).data!;
+  assert.deepEqual(seen.map((e) => [e.full_name, e.relevant_info]), [['Otra Persona', '']]);
+  assert.equal((await admin.rpc('confirm_payment', { p_id: pay.data })).error, null);
+  assert.equal((await x.c.from('payments').select('id')).data?.length, 0);
+  assert.equal((await admin.from('profiles').select('status').eq('email', email).single()).data?.status, 'pending', 'el pago de otra persona no activa la cuenta');
+});
+
 test('ranking: cada cliente ve solo su lugar y la regla coincide con la app', async () => {
   // La sesión empieza en 2 h (no se puede reservar una pasada); el entrenador marca la asistencia.
   const start = new Date(Date.now() + 2 * 3600e3);
@@ -333,7 +350,7 @@ test('ranking: cada cliente ve solo su lugar y la regla coincide con la app', as
 
 test('inscripción gratuita: solo el administrador la da y luego genera el código', async () => {
   const email = mail('gratis');
-  const { data: id } = await anon.rpc('submit_enrollment', {
+  const { data: id } = await admin.rpc('submit_enrollment', {
     p: { fullName: 'Cliente Gratis', email, phone: '8888-8888', goal: 'Fuerza', experience: '', modality: 'grupo', relevantInfo: '', consentGiven: false },
   });
   // Ni un visitante ni un cliente pueden darla, ni marcar "free" a mano.
