@@ -402,6 +402,79 @@ test('podio del mes: lo ven los clientes activos con nombre e inicial', async ()
   await expectError(client().rpc('monthly_podium', { p_month: month }));
 });
 
+test('mensualidad: vence, cierra el acceso, se renueva y solo el entrenador confirma', async () => {
+  const c = await newClient(admin, 'mes');
+  const until = async () => new Date((await admin.from('profiles').select('paid_until').eq('id', c.id).single()).data!.paid_until);
+  const days = (d: Date) => Math.round((d.getTime() - Date.now()) / 86400e3);
+  const first = await until();
+  assert.ok(days(first) >= 28 && days(first) <= 32, `primer mes: ${days(first)}`);
+  assert.equal((await c.c.from('exercises').select('id').limit(1)).data!.length, 1);
+  // El cliente no puede extenderse, fijar el precio, ni confirmarse el mes.
+  await c.c.from('profiles').update({ paid_until: '2099-01-01T00:00:00Z' }).eq('id', c.id);
+  assert.equal((await until()).getTime(), first.getTime());
+  await expectError(c.c.rpc('confirm_month', { p_client_id: c.id, p_amount: 1, p_method: 'sinpe_movil', p_reference: '' }), /administrador/);
+  await c.c.from('billing_settings').update({ monthly_fee_crc: 1 }).eq('id', true);
+  assert.equal((await admin.from('billing_settings').select('*').single()).data!.monthly_fee_crc, null);
+  assert.equal((await admin.from('billing_settings').update({ monthly_fee_crc: 15000 }).eq('id', true).select()).data!.length, 1);
+  // Pagar antes de vencer suma al final.
+  assert.equal((await admin.rpc('confirm_month', { p_client_id: c.id, p_amount: 15000, p_method: 'sinpe_movil', p_reference: 'MES' })).error, null);
+  assert.ok(days(await until()) >= 58, 'no pierde días');
+  await expectError(admin.rpc('confirm_month', { p_client_id: c.id, p_amount: 15000, p_method: 'sinpe_movil', p_reference: 'MES' }), /2 minutos/);
+  // Anular el pago quita ese mes.
+  const pay = (await admin.from('payments').select('*').eq('client_id', c.id).eq('concept', 'mensualidad').single()).data!;
+  assert.equal((await admin.rpc('void_payment', { p_id: pay.id })).error, null);
+  assert.ok(days(await until()) <= 32);
+  // Vencida: el servidor cierra el acceso, pero puede ver su cuenta y avisar que pagó.
+  assert.equal((await admin.from('profiles').update({ paid_until: new Date(Date.now() - 3600e3).toISOString() }).eq('id', c.id).select()).error, null);
+  assert.equal((await c.c.from('exercises').select('id').limit(1)).data!.length, 0, 'sin ejercicios');
+  assert.ok((await c.c.from('workout_logs').insert({ client_id: c.id, title: 'x', entries: [] })).error, 'no registra');
+  await expectError(c.c.rpc('monthly_podium', { p_month: '2026-12' }), /restringido/);
+  const seen = (await c.c.from('profiles').select('id, role')).data!;
+  assert.ok(seen.every((r) => r.id === c.id || r.role === 'admin'), 'solo su perfil y el del entrenador');
+  assert.equal((await c.c.rpc('report_payment', { p_receipt: '123', p_kind: 'mensualidad' })).data, 'avisado');
+  assert.equal((await c.c.from('exercises').select('id').limit(1)).data!.length, 0, 'avisar no abre nada');
+  // Pago tardío: cuenta desde hoy y cierra el aviso.
+  assert.equal((await admin.rpc('confirm_month', { p_client_id: c.id, p_amount: null, p_method: 'otro', p_reference: '' })).error, null);
+  assert.ok(days(await until()) >= 28);
+  assert.equal((await c.c.from('exercises').select('id').limit(1)).data!.length, 1, 'vuelve a entrar');
+  assert.equal((await admin.from('payment_claims').select('status').eq('user_id', c.id).eq('kind', 'mensualidad')).data![0].status, 'atendido');
+});
+
+test('recordatorio: un solo mensaje cuando faltan 3 días o menos', async () => {
+  const c = await newClient(admin, 'recuerda');
+  const mine = async () => (await c.c.from('messages').select('body').eq('to_id', c.id)).data!.filter((m) => /mensualidad/.test(m.body));
+  const due = (n: number) => admin.from('profiles').update({ paid_until: new Date(Date.now() + n * 86400e3).toISOString() }).eq('id', c.id);
+  await due(5); await c.c.rpc('check_due_reminders');
+  assert.equal((await mine()).length, 0, 'a 5 días todavía no');
+  await due(3); await c.c.rpc('check_due_reminders'); await c.c.rpc('check_due_reminders');
+  const got = await mine();
+  assert.equal(got.length, 1);
+  assert.match(got[0].body, /en 3 días.*₡15\.000.*7192 2679/);
+  await expectError(anon.rpc('check_due_reminders'));
+});
+
+test('foto del SINPE: privada, solo la ven su dueño y el entrenador', async () => {
+  const a = await newClient(admin, 'foto-a'); const b = await newClient(admin, 'foto-b');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const box = (c: SupabaseClient) => c.storage.from('comprobantes'); const o = { contentType: 'image/png' };
+  const path = `${a.id}/sinpe-1.png`;
+  assert.equal((await box(a.c).upload(path, png, o)).error, null);
+  assert.ok((await box(a.c).upload(`${b.id}/x.png`, png, o)).error, 'carpeta ajena');
+  assert.ok((await box(a.c).upload(`${a.id}/x.html`, Buffer.from('<b>'), { contentType: 'text/html' })).error, 'solo imágenes');
+  assert.ok((await box(anon).upload(`${a.id}/y.png`, png, o)).error, 'visitante');
+  assert.ok((await box(b.c).download(path)).error && (await box(anon).download(path)).error, 'otros no la ven');
+  assert.equal((await fetch(`${URL}/storage/v1/object/public/comprobantes/${path}`)).ok, false, 'no es pública');
+  await expectError(b.c.rpc('report_payment', { p_receipt: '', p_photo: path, p_kind: 'mensualidad' }), /foto/);
+  assert.equal((await a.c.rpc('report_payment', { p_receipt: '', p_photo: path, p_kind: 'mensualidad' })).data, 'avisado');
+  const claim = (await admin.from('payment_claims').select('*').eq('user_id', a.id).single()).data!;
+  assert.equal(claim.photo, path);
+  const signed = (await box(admin).createSignedUrl(path, 60)).data!.signedUrl;
+  assert.equal((await fetch(signed)).status, 200, 'el entrenador la ve');
+  assert.equal((await admin.from('payment_claims').update({ status: 'rechazado' }).eq('id', claim.id).select()).data!.length, 1);
+  assert.equal((await a.c.from('payment_claims').select('status')).data![0].status, 'rechazado');
+  assert.equal((await b.c.from('payment_claims').select('id').eq('user_id', a.id)).data!.length, 0);
+});
+
 test('restablecer contraseña con código del entrenador', async () => {
   const c = await newClient(admin, 'reset');
   const { data: code } = await admin.rpc('create_reset_code', { p_client_id: c.id });

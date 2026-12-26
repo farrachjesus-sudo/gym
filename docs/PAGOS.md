@@ -150,3 +150,13 @@ Para que se confirme solo con el proveedor elegido:
 3. **La app nunca maneja números de tarjeta.** Se usa la página o el SDK del proveedor.
 4. **Google Play:** las sesiones de entrenamiento presencial son servicios físicos, por lo que en general
    no requieren el sistema de facturación de Google Play. Confirma la política vigente antes de publicar.
+
+## Mensualidad, cierre de acceso y foto del SINPE
+
+- El precio lo pone el entrenador en **Panel → Precios · Pagos → Mensualidad**. La inscripción incluye el primer mes.
+- Al vencer, el **servidor** cierra el acceso (`is_active_client`). El cliente solo ve su pantalla para pagar; sus datos se conservan.
+- Tres días antes recibe un mensaje dentro de la app (tarea diaria `farrach-recordatorios`, 8:00 a. m.) y, en Android, una
+  notificación en el teléfono.
+- El cliente sube la foto del SINPE (carpeta privada `comprobantes`). La foto **no** paga nada: el entrenador revisa su
+  banco y toca **Confirmar mes**. Pagar antes suma al final; pagar tarde cuenta desde el día de la confirmación.
+- Anular una mensualidad confirmada quita ese mes. **Regalar un mes** lo agrega sin pago.

@@ -11,6 +11,7 @@ import { AREA_LABEL } from '../../domain/models';
 import { colors, radius, spacing, type } from '../../theme';
 import { fmtDateTime, greeting } from '../../utils/dates';
 import { useNow } from '../../hooks/useNow';
+import { DueSoonBanner } from '../../components/Membership';
 import { Podium } from '../../components/Podium';
 
 const SHORTCUTS: { label: string; icon: IconName; href: string }[] = [
@@ -52,6 +53,7 @@ export default function Inicio() {
         <Logo size={40} />
       </View>
 
+      <DueSoonBanner />
       <Hero slot="hero" height={210} overline="TU PRÓXIMA SESIÓN" title={nextBooking ? nextBooking.s.title : 'Sin reservas'}
         subtitle={nextBooking ? `${fmtDateTime(nextBooking.s.startsAt)} · ${nextBooking.s.location || 'FARRACH PERFORMANCE'}` : 'Reserva tu próximo entrenamiento en el calendario.'}>
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md }}>

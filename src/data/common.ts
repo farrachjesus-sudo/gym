@@ -44,6 +44,18 @@ export function checkAudioPick(p: AudioPick): string {
   return ext;
 }
 
+/** Foto del SINPE elegida por el cliente. */
+export interface PhotoPick { uri: string; mimeType?: string | null; size?: number | null; file?: Blob }
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+const PHOTO_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif' };
+export function checkPhotoPick(p: PhotoPick): { ext: string; type: string } {
+  const type = (p.mimeType || 'image/jpeg').toLowerCase();
+  const ext = PHOTO_EXT[type];
+  if (!ext) return fail('Elige una foto (JPG, PNG o WEBP).');
+  if (p.size != null && p.size > MAX_PHOTO_BYTES) return fail('La foto supera los 10 MB. Toma una captura de pantalla del comprobante.');
+  return { ext, type: ext === 'jpg' ? 'image/jpeg' : type };
+}
+
 /** Lugar del cliente en el ranking del mes (solo sus propios datos). */
 export interface MyRank { place: number; points: number; participants: number; attendances: number; workoutDays: number; sets: number; measurementDays: number }
 

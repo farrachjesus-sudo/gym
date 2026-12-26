@@ -220,3 +220,14 @@ test('inscripción gratuita: solo cuenta si el administrador la marca como corte
   assert.equal(R.checkEnrollmentTransition({ ...e, free: true }, 'pagada', [], admin).ok, true);
   assert.equal(R.checkEnrollmentTransition({ ...e, free: true }, 'pagada', [], { id: 'c', role: 'client' } as User).ok, false);
 });
+
+test('mensualidad: estado según la fecha de Costa Rica', async () => {
+  const { membership, monthlyReference } = await import('../src/domain/rules');
+  const now = Date.parse('2026-12-26T15:00:00Z'); // 9:00 a. m. en Costa Rica
+  assert.deepEqual(membership(undefined, now), { state: 'sin_vencimiento', days: 0 });
+  assert.deepEqual(membership('2026-12-31T05:59:59Z', now), { state: 'al_dia', days: 4 });
+  assert.deepEqual(membership('2026-12-30T05:59:59Z', now), { state: 'por_vencer', days: 3 });
+  assert.deepEqual(membership('2026-12-27T05:59:59Z', now), { state: 'por_vencer', days: 0 });
+  assert.equal(membership('2026-12-26T05:59:59Z', now).state, 'vencida');
+  assert.equal(monthlyReference('ab12cd34-0000-4000-8000-000000000000'), 'MES-AB12CD');
+});

@@ -30,6 +30,8 @@ export interface User {
   lockedUntil?: string;
   createdAt: string;
   profile?: ClientProfile;
+  /** Hasta cuándo tiene acceso (mensualidad). Lo decide el servidor; vacío = sin vencimiento. */
+  paidUntil?: string;
 }
 
 /**
@@ -61,7 +63,7 @@ export interface Enrollment {
   freeReason?: string;
 }
 
-export type PaymentConcept = 'inscripcion' | 'sesion' | 'paquete' | 'plan' | 'otro';
+export type PaymentConcept = 'inscripcion' | 'mensualidad' | 'sesion' | 'paquete' | 'plan' | 'otro';
 export type PaymentMethod = 'efectivo' | 'sinpe_movil' | 'transferencia' | 'tarjeta' | 'paypal' | 'otro';
 export type PaymentStatus = 'registrado' | 'confirmado' | 'anulado';
 
@@ -91,7 +93,12 @@ export interface Payment {
 }
 
 /** Aviso del cliente (desde el asistente) de que ya pagó. No paga nada: el entrenador lo revisa y confirma. */
-export interface PaymentClaim { id: string; enrollmentId: string; userId: string; receipt: string; status: 'pendiente' | 'atendido'; createdAt: string }
+export interface PaymentClaim {
+  id: string; kind: ClaimKind; enrollmentId?: string; userId: string; receipt: string;
+  /** Ruta de la foto del SINPE en la carpeta privada del servidor ('' si no subió foto). */
+  photo: string; status: 'pendiente' | 'atendido' | 'rechazado'; createdAt: string;
+}
+export type ClaimKind = 'inscripcion' | 'mensualidad';
 
 /** Intento de pago con tarjeta por Tilopay (lo ve solo el administrador). */
 export interface CardOrder {
@@ -307,6 +314,8 @@ export interface Database {
   music?: MusicSettings;
   cardOrders?: CardOrder[];
   paymentClaims?: PaymentClaim[];
+  /** Precio de la mensualidad que fija el entrenador (null = todavía sin definir). */
+  monthlyFeeCRC?: number | null;
   /** Versión del catálogo de ejercicios ya incorporada (ver seed.ts). */
   catalogVersion?: number;
 }

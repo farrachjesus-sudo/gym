@@ -61,4 +61,4 @@ function EliminarCuenta() {
     </Screen>
   );
 }
-export default withRole('any', EliminarCuenta);
+export default withRole('any', EliminarCuenta, true);

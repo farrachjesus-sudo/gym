@@ -13,7 +13,7 @@ export const METHOD_LABEL: Record<PaymentMethod, string> = {
   sinpe_movil: 'SINPE Móvil', efectivo: 'Efectivo', transferencia: 'Transferencia', tarjeta: 'Tarjeta', paypal: 'PayPal', otro: 'Otro',
 };
 export const CONCEPT_LABEL: Record<PaymentConcept, string> = {
-  inscripcion: 'Inscripción', sesion: 'Sesión', paquete: 'Paquete', plan: 'Plan', otro: 'Otro',
+  inscripcion: 'Inscripción', mensualidad: 'Mensualidad', sesion: 'Sesión', paquete: 'Paquete', plan: 'Plan', otro: 'Otro',
 };
 
 /** Registro manual de pagos (queda pendiente de confirmación). */

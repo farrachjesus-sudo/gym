@@ -12,15 +12,15 @@ import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
 import { DEFAULT_MUSIC } from '../domain/models';
 import type {
-  AccountStatus, Ambience, Booking, BookingStatus, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
-  Measurement, Message, MusicSettings, Payment, PaymentInfo, Preferences, PriceItem, Routine,
+  AccountStatus, Ambience, Booking, BookingStatus, ClaimKind, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
+  Measurement, Message, MusicSettings, Payment, PaymentInfo, PaymentMethod, Preferences, PriceItem, Routine,
   TimerPreset, TrainingSession, User, WorkoutLog,
 } from '../domain/models';
 import { hashPassword, toHex, verifyPassword } from '../domain/crypto';
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
 import { monthlyRanking, shortName } from '../domain/ranking';
-import { canSeeMessage, checkAudioPick, fail, type AudioPick, type MyRank, type PodiumRow, type RegisterInput, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
+import { canSeeMessage, checkAudioPick, fail, type AudioPick, type PhotoPick, type MyRank, type PodiumRow, type RegisterInput, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
 import { EXERCISES } from './seed';
 import { getDb, initStore, mutate, wipeStore } from './store';
 
@@ -354,9 +354,13 @@ export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void>
 }
 
 // ======================= AVISO DE PAGO (ASISTENTE) =======================
-export async function reportPayment(_receipt: string): Promise<'avisado' | 'ya_confirmado'> {
-  return fail('Avisar tu pago necesita el servidor en línea.');
-}
+const ONLINE = 'Esta función necesita el servidor en línea.';
+export async function reportPayment(_p: { receipt?: string; photo?: string; kind: ClaimKind }): Promise<'avisado' | 'ya_confirmado'> { return fail(ONLINE); }
+export async function uploadReceipt(_actor: User, _pick: PhotoPick): Promise<string> { return fail(ONLINE); }
+export async function receiptUrl(_path: string): Promise<string> { return fail(ONLINE); }
+export async function setMonthlyFee(_actor: User, _amountCRC: number): Promise<void> { return fail(ONLINE); }
+export async function confirmMonth(_actor: User, _clientId: string, _pay: { amountCRC: number; method: PaymentMethod; reference: string } | null): Promise<string> { return fail(ONLINE); }
+export async function rejectClaim(_actor: User, _claimId: string): Promise<void> { return fail(ONLINE); }
 
 // ======================= PAGO CON TARJETA (TILOPAY) =======================
 export async function cardGatewayEnabled(): Promise<boolean> { return false; }

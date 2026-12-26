@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Card } from './ui';
+import { PendingMonths, ReceiptPhoto } from './Membership';
 import { attempt, confirm } from './feedback';
 import { useMe } from '../context/AuthContext';
 import * as api from '../data/api';
@@ -20,13 +21,16 @@ export function PendingPayments() {
   const db = useDb();
   const [busy, setBusy] = useState<string | null>(null);
   const claims = (db.paymentClaims ?? []).filter((c) => c.status === 'pendiente');
-  const lastClaim = (id: string) => claims.filter((c) => c.enrollmentId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const lastClaim = (id: string) => claims.filter((c) => c.enrollmentId === id && c.kind === 'inscripcion').sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  /** La foto más reciente, aunque el último aviso no la traiga. */
+  const lastPhoto = (id: string) => claims.filter((c) => c.enrollmentId === id && c.photo).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]?.photo;
   // Primero los que avisaron por el asistente que ya pagaron.
   const waiting = db.enrollments
     .filter((e) => e.userId && !e.free && (e.status === 'solicitada' || e.status === 'pendiente_pago'))
     .sort((a, b) => (lastClaim(b.id) ? 1 : 0) - (lastClaim(a.id) ? 1 : 0) || a.createdAt.localeCompare(b.createdAt));
   const claimed = waiting.filter((e) => lastClaim(e.id)).length;
-  if (!waiting.length) return null;
+  const months = <PendingMonths />;
+  if (!waiting.length) return months;
 
   const confirmSinpe = async (id: string) => {
     const e = waiting.find((x) => x.id === id)!;
@@ -44,6 +48,7 @@ export function PendingPayments() {
   };
 
   return (
+    <>
     <Card highlight>
       <Text style={type.overline}>PAGOS POR REVISAR · {waiting.length}{claimed ? ` · 🔔 ${claimed} DICEN QUE YA PAGARON` : ''}</Text>
       <Text style={[type.small, { marginTop: 4, marginBottom: spacing.sm }]}>
@@ -59,7 +64,8 @@ export function PendingPayments() {
               <Text style={[type.small, { color: colors.white, fontWeight: '700' }]}>
                 🤖 Asistente: {e.fullName.split(' ')[0]} dice que ya pagó{lastClaim(e.id)!.receipt ? ` · comprobante ${lastClaim(e.id)!.receipt}` : ''} · {fmtDateTime(lastClaim(e.id)!.createdAt)}
               </Text>
-              <Text style={type.small}>Revisa tu banco antes de confirmar: el aviso no es un pago.</Text>
+              {lastPhoto(e.id) ? <ReceiptPhoto path={lastPhoto(e.id)!} /> : null}
+              <Text style={type.small}>Revisa tu banco antes de confirmar: ni el aviso ni la foto son un pago.</Text>
             </View>
           ) : null}
           <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
@@ -69,5 +75,7 @@ export function PendingPayments() {
         </View>
       ))}
     </Card>
+    {months}
+    </>
   );
 }

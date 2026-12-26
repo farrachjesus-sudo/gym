@@ -8,18 +8,23 @@ import { Logo } from '../components/brand';
 import { Button, Header } from '../components/ui';
 import { METHOD_LABEL } from '../components/PaymentForm';
 import { SinpeBadge, sinpeInternational } from '../components/SinpeBadge';
+import { ReceiptUpload } from '../components/Membership';
 import { useAuth } from '../context/AuthContext';
 import * as api from '../data/api';
 import { useDb } from '../data/store';
 import { ENROLLMENT_FEE_CRC, formatCRC } from '../domain/money';
-import { enrollmentReference } from '../domain/rules';
+import type { ClaimKind } from '../domain/models';
+import { useNow } from '../hooks/useNow';
+import { enrollmentReference, membership } from '../domain/rules';
 import { colors, radius, spacing, type } from '../theme';
-import { fmtDate } from '../utils/dates';
+import { fmtDate, fmtDue } from '../utils/dates';
 
-type Msg = { from: 'bot' | 'me'; text: string; code?: string; sinpe?: boolean; enter?: boolean; join?: boolean };
-type Topic = 'estado' | 'pagar' | 'sinpe' | 'codigo' | 'entrenador' | 'yapague';
+type Msg = { from: 'bot' | 'me'; text: string; code?: string; sinpe?: boolean; enter?: boolean; join?: boolean; upload?: ClaimKind; month?: boolean };
+type Topic = 'estado' | 'pagar' | 'sinpe' | 'codigo' | 'entrenador' | 'yapague' | 'foto' | 'mes';
 const QUICK: { t: Topic; label: string }[] = [
   { t: 'yapague', label: 'Ya pagué' },
+  { t: 'foto', label: 'Subir foto del SINPE' },
+  { t: 'mes', label: 'Mi mensualidad' },
   { t: 'estado', label: '¿Ya recibieron mi pago?' },
   { t: 'codigo', label: 'Mi código de acceso' },
   { t: 'pagar', label: '¿Cómo pago?' },
@@ -30,6 +35,8 @@ const QUICK: { t: Topic; label: string }[] = [
 /** Entiende preguntas escritas con palabras clave sencillas (sin enviar nada a terceros). */
 function topicOf(text: string): Topic | null {
   const s = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/foto|imagen|captura|comprobante/.test(s)) return 'foto';
+  if (/mensual|vence|vencim|\bmes\b/.test(s)) return 'mes';
   if (/codigo|acceso|contrasena|entrar|ingresar/.test(s)) return 'codigo';
   if (/sinpe|numero|telefono/.test(s)) return 'sinpe';
   if (/ya pag|pague|hice el sinpe|ya transferi|ya deposite/.test(s)) return 'yapague';
@@ -47,6 +54,7 @@ export default function Asistente() {
   const { user } = useAuth();
   const db = useDb();
   const { pago } = useLocalSearchParams<{ pago?: string }>();
+  const now = useNow();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [text, setText] = useState('');
   const [log, setLog] = useState<Msg[]>([]);
@@ -58,6 +66,7 @@ export default function Asistente() {
   const paid = useMemo(() => db.payments.filter((p) => p.status === 'confirmado' && (p.enrollmentId === enrollment?.id || p.clientId === user?.id))
     .sort((a, b) => b.paidAt.localeCompare(a.paidAt)), [db.payments, enrollment?.id, user?.id]);
   const confirmed = user?.status === 'active' && (!enrollment || enrollment.status === 'confirmada');
+  const month = membership(user?.paidUntil, now);
   const first = (user?.name ?? '').split(' ')[0];
 
   const reply = (t: Topic): Msg[] => {
@@ -89,7 +98,17 @@ export default function Asistente() {
       case 'sinpe':
         return [{ from: 'bot', text: `El SINPE Móvil de FARRACH PERFORMANCE es ${sinpeInternational()}. Toca la tarjeta para copiarlo.`, sinpe: true }];
       case 'yapague':
-        return [{ from: 'bot', text: '¡Gracias! Escríbeme el número de comprobante de tu SINPE (lo ves en la app de tu banco) para que tu entrenador lo encuentre más rápido. Si no lo tienes, escribe «no».' }];
+        return [{ from: 'bot', upload: 'inscripcion', text: '¡Gracias! Sube la foto de tu SINPE con el botón, o escríbeme el número de comprobante de tu SINPE (lo ves en la app de tu banco) para que tu entrenador lo encuentre más rápido. Si no lo tienes, escribe «no».' }];
+      case 'foto':
+        return [{ from: 'bot', text: 'Elige la captura o la foto de tu SINPE. Le llega a tu entrenador, que la revisa con su banco antes de confirmar.', upload: confirmed ? 'mensualidad' : 'inscripcion' }];
+      case 'mes': {
+        const fee = db.monthlyFeeCRC ? ` Son ${formatCRC(db.monthlyFeeCRC)} al mes.` : '';
+        if (!confirmed) return [{ from: 'bot', text: `La inscripción incluye tu primer mes. Después pagas la mensualidad.${fee}` }];
+        if (month.state === 'sin_vencimiento') return [{ from: 'bot', text: 'Tu cuenta no tiene fecha de vencimiento.' }];
+        return [{ from: 'bot', month: true, text: month.state === 'vencida'
+          ? `Tu mensualidad venció el ${fmtDue(user!.paidUntil!)} y tu acceso está en pausa.${fee} Paga por SINPE, sube la foto y, cuando tu entrenador confirme, vuelves a entrar. Tus datos siguen guardados.`
+          : `Tu mensualidad vence el ${fmtDue(user!.paidUntil!)}${month.days <= 3 ? ` (${month.days === 0 ? 'hoy' : month.days === 1 ? 'mañana' : `en ${month.days} días`})` : ''}.${fee} Te recuerdo la fecha 3 días antes.` }];
+      }
       case 'entrenador':
         return [{ from: 'bot', text: confirmed ? 'Puedes escribirle en «Mi entrenador» dentro de la app.' : 'Tu entrenador revisa tu pago en su panel. En cuanto lo confirme, te aviso aquí mismo con tu código de acceso.' }];
     }
@@ -100,7 +119,7 @@ export default function Asistente() {
   const intro: Msg[] = user ? [
     { from: 'bot', text: `¡Hola, ${first}! Soy el asistente de FARRACH PERFORMANCE. Te aviso cuando recibimos tu pago y te doy tu código de acceso.` },
     ...(confirmed && pago ? [{ from: 'bot' as const, text: '🔔 ¡Acabo de recibir la confirmación de tu pago!' }] : []),
-    ...reply('estado'),
+    ...reply(confirmed && !pago && month.state !== 'sin_vencimiento' ? 'mes' : 'estado'),
   ] : [{ from: 'bot', join: true, text: `¡Hola! Soy el asistente de FARRACH PERFORMANCE. 1) Crea tu cuenta. 2) Paga la inscripción de ${formatCRC(ENROLLMENT_FEE_CRC)} por SINPE Móvil. 3) Toca «Ya pagué» en este chat: tu entrenador revisa el pago y te doy tu código de acceso.` }];
   useEffect(() => {
     if (confirmed) return;
@@ -116,7 +135,7 @@ export default function Asistente() {
     setAskReceipt(false);
     setChecking(true);
     try {
-      const r = await api.reportPayment(/^no$/i.test(receipt.trim()) ? '' : receipt);
+      const r = await api.reportPayment({ receipt: /^no$/i.test(receipt.trim()) ? '' : receipt, kind: 'inscripcion' });
       if (r === 'ya_confirmado') { await api.refresh(); setLog((l) => [...l, ...reply('estado')]); return; }
       setLog((l) => [...l, { from: 'bot', text: `📨 Listo, le avisé a tu entrenador${receipt.trim() && !/^no$/i.test(receipt.trim()) ? ` con el comprobante ${receipt.trim()}` : ''}. Ahora él revisa en su banco que el SINPE de ${formatCRC(ENROLLMENT_FEE_CRC)} haya llegado. En cuanto lo confirme, te doy aquí tu código de acceso.` }]);
     } catch (e) {
@@ -176,6 +195,8 @@ export default function Asistente() {
                   <Button small variant="outline" label="Ya tengo cuenta" onPress={() => router.push('/login')} />
                 </View>
               ) : null}
+              {m.upload ? <ReceiptUpload kind={m.upload} compact /> : null}
+              {m.month ? <Button small icon="calendar-number-outline" label="Ver y pagar mi mensualidad" style={{ marginTop: spacing.sm }} onPress={() => router.push('/mensualidad')} /> : null}
               {m.enter ? <Button small icon="arrow-forward" label="Entrar a mi entrenamiento" style={{ marginTop: spacing.sm }} onPress={() => router.replace('/inicio')} /> : null}
             </View>
           </View>
@@ -187,7 +208,7 @@ export default function Asistente() {
         {checking ? <Text style={[type.small, { marginLeft: 40 }]}>Un momento…</Text> : null}
       </ScrollView>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, alignItems: 'center' }}>
-        {QUICK.filter((q) => !(confirmed && (q.t === 'pagar' || q.t === 'yapague'))).map((q) => (
+        {QUICK.filter((q) => !(confirmed && (q.t === 'pagar' || q.t === 'yapague')) && (user || q.t !== 'foto')).map((q) => (
           <Pressable key={q.t} onPress={() => ask(q.t, q.label)} accessibilityRole="button"
             style={{ borderWidth: 1, borderColor: colors.gold, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 }}>
             <Text style={{ color: colors.gold, fontWeight: '700', fontSize: 13, lineHeight: 18 }}>{q.label}</Text>

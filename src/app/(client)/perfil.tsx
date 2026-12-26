@@ -9,7 +9,7 @@ import { useAuth, useMe } from '../../context/AuthContext';
 import { useDb } from '../../data/store';
 import { MODALITY_LABEL } from '../../domain/models';
 import { BRAND, PRIVACY_URL, spacing, type } from '../../theme';
-import { fmtDate } from '../../utils/dates';
+import { fmtDate, fmtDue } from '../../utils/dates';
 
 export default function Perfil() {
   const me = useMe();
@@ -38,6 +38,7 @@ export default function Perfil() {
 
       <SectionTitle title="Cuenta" />
       <ListRow icon="chatbubbles-outline" title="Mi entrenador" subtitle="Mensajes y comunicación" onPress={() => router.push('/entrenador')} />
+      {me.paidUntil ? <ListRow icon="calendar-number-outline" title="Mi mensualidad" subtitle={`Vence el ${fmtDue(me.paidUntil)}`} onPress={() => router.push('/mensualidad')} /> : null}
       <ListRow icon="play-circle-outline" title="Video tutorial" subtitle="Cómo usar la app, paso a paso." onPress={() => router.push('/tutorial')} />
         <ListRow icon="chatbubble-ellipses-outline" title="Asistente" subtitle="Tu pago y tu código de acceso" onPress={() => router.push('/asistente')} />
       <ListRow icon="lock-closed-outline" title="Cambiar contraseña" onPress={() => router.push('/cambiar-clave')} />

@@ -4,6 +4,7 @@ import { Redirect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Screen } from '../components/ui';
 import { CardPaymentCard } from '../components/CardPayment';
+import { ReceiptUpload } from '../components/Membership';
 import { useAuth } from '../context/AuthContext';
 import * as api from '../data/api';
 import { useDb } from '../data/store';
@@ -45,6 +46,7 @@ export default function CompletarPago() {
           <Card><Text style={type.body}>Estamos preparando tu inscripción… toca «Ya pagué · revisar».</Text></Card>
         )}
       </View>
+      <ReceiptUpload kind="inscripcion" />
       <Card>
         <Text style={type.overline}>¿YA PAGASTE?</Text>
         <Text style={[type.small, { marginTop: 4 }]}>

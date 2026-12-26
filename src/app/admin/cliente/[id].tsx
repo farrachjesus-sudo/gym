@@ -5,6 +5,7 @@ import { Badge, Button, Card, Empty, Field, Header, ListRow, Screen, SectionTitl
 import { attempt, confirm, notify } from '../../../components/feedback';
 import { PaymentForm } from '../../../components/PaymentForm';
 import { PaymentList } from '../../../components/PaymentList';
+import { ClientMembershipCard } from '../../../components/Membership';
 import { useMe } from '../../../context/AuthContext';
 import * as api from '../../../data/api';
 import { useDb } from '../../../data/store';
@@ -32,7 +33,7 @@ export default function ClienteDetalle() {
   const ms = db.measurements.filter((m) => m.clientId === c.id).sort((a, b) => b.date.localeCompare(a.date));
   const bookings = db.bookings.filter((b) => b.clientId === c.id).map((b) => ({ b, s: db.sessions.find((s) => s.id === b.sessionId) })).filter((x) => x.s).sort((a, b) => b.s!.startsAt.localeCompare(a.s!.startsAt));
   const enrollment = db.enrollments.find((e) => e.userId === c.id);
-  const payments = db.payments.filter((p) => p.clientId === c.id || (enrollment && p.enrollmentId === enrollment.id));
+  const payments = db.payments.filter((p) => p.clientId === c.id || (enrollment && p.enrollmentId === enrollment.id)).sort((a, b) => b.paidAt.localeCompare(a.paidAt));
   const attended = bookings.filter((x) => x.b.status === 'asistio').length;
   const past = bookings.filter((x) => new Date(x.s!.startsAt).getTime() < now && x.b.status !== 'cancelada').length;
 
@@ -63,6 +64,7 @@ export default function ClienteDetalle() {
         {c.profile ? <Badge label={MODALITY_LABEL[c.profile.modality]} tone="muted" /> : null}
         <Badge label={`Asistencia ${attended}/${past}`} tone="gold" />
       </View>
+      {c.status === 'active' && c.paidUntil ? <ClientMembershipCard client={c} /> : null}
       <Segmented<Tab> value={tab} onChange={setTab} options={[
         { value: 'perfil', label: 'Perfil' }, { value: 'rutinas', label: 'Rutinas' }, { value: 'progreso', label: 'Progreso' },
         { value: 'reservas', label: 'Asist.' }, { value: 'pagos', label: 'Pagos' },

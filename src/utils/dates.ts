@@ -4,6 +4,8 @@ const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', '
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const dayShort = (d: Date) => DAYS[d.getDay()];
 export const fmtDate = (iso: string) => { const d = new Date(iso); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+/** Fecha de vencimiento: siempre el día de Costa Rica (UTC-6), aunque el teléfono tenga otra zona horaria. */
+export const fmtDue = (iso: string) => { const d = new Date(new Date(iso).getTime() - 6 * 3600e3); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 export const fmtTime = (iso: string) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 export const fmtDateTime = (iso: string) => `${dayShort(new Date(iso))} ${fmtDate(iso)} · ${fmtTime(iso)}`;
 export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

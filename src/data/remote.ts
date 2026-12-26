@@ -12,13 +12,13 @@ import { AppState } from 'react-native';
 import type { RealtimeChannel, User as AuthUser } from '@supabase/supabase-js';
 import { DEFAULT_MUSIC } from '../domain/models';
 import type {
-  AccountStatus, Ambience, Booking, BookingStatus, CardOrder, PaymentClaim, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
+  AccountStatus, Ambience, Booking, BookingStatus, CardOrder, ClaimKind, PaymentClaim, PaymentMethod, ContentPost, Database, Enrollment, EnrollmentStatus, Exercise,
   Measurement, Message, MusicSettings, Payment, PaymentInfo, Preferences, PriceItem, Routine, TimerPreset, TrainingSession, User, WorkoutLog,
 } from '../domain/models';
 import { ENROLLMENT_FEE_CRC } from '../domain/money';
 import * as Rules from '../domain/rules';
 import { CARD_FUNCTION_URL, PAYPAL_FUNCTION_URL, PUBLIC_KEY, supabase } from './backend';
-import { AppError, checkAudioPick, fail, type AudioPick, type MyRank, type PodiumRow, type RegisterInput, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
+import { AppError, checkAudioPick, checkPhotoPick, fail, type AudioPick, type PhotoPick, type MyRank, type PodiumRow, type RegisterInput, getPreferences, newId, norm, now, sanitize, type EnrollmentForm, type IssuedSecret, type PaymentInput, type SetupInput } from './common';
 import { EXERCISES, ROUTINE_TEMPLATES, TIMER_PRESETS } from './seed';
 import { getDb, initMemoryStore, mutate, replaceDb, resetCache } from './store';
 
@@ -72,6 +72,7 @@ const toUser = (r: Row): User => ({
     goal: r.goal ?? '', experience: r.experience ?? '', modality: r.modality, relevantInfo: r.relevant_info ?? '',
     consentGiven: !!r.consent_given, consentAt: r.consent_at ? iso(r.consent_at) : undefined,
   } : undefined,
+  paidUntil: r.role === 'client' && r.paid_until ? iso(r.paid_until) : undefined,
 });
 const toEnrollment = (r: Row): Enrollment => ({
   id: r.id, fullName: r.full_name, email: r.email, phone: r.phone, goal: r.goal, experience: r.experience,
@@ -141,9 +142,9 @@ const toMusic = (r: Row): MusicSettings => ({
 
 // ======================= SINCRONIZACIÓN =======================
 type Table = 'profiles' | 'enrollments' | 'payments' | 'prices' | 'exercises' | 'timer_presets' | 'routines' | 'posts'
-  | 'sessions' | 'bookings' | 'workout_logs' | 'measurements' | 'messages' | 'preferences' | 'music' | 'card_orders' | 'payment_claims';
+  | 'sessions' | 'bookings' | 'workout_logs' | 'measurements' | 'messages' | 'preferences' | 'music' | 'card_orders' | 'payment_claims' | 'billing';
 const ALL: Table[] = ['profiles', 'enrollments', 'payments', 'prices', 'exercises', 'timer_presets', 'routines', 'posts',
-  'sessions', 'bookings', 'workout_logs', 'measurements', 'messages', 'preferences', 'music', 'card_orders', 'payment_claims'];
+  'sessions', 'bookings', 'workout_logs', 'measurements', 'messages', 'preferences', 'music', 'card_orders', 'payment_claims', 'billing'];
 
 let me: User | null = null;
 let adminExists = false;
@@ -206,10 +207,16 @@ async function load(table: Table): Promise<Partial<Database>> {
       };
     }
     case 'payment_claims': {
-      if (me?.role !== 'admin') return {};
       try {
-        return { paymentClaims: (await fetchAll('payment_claims')).map((x): PaymentClaim => ({ id: x.id, enrollmentId: x.enrollment_id, userId: x.user_id, receipt: x.receipt ?? '', status: x.status, createdAt: iso(x.created_at) })) };
+        return { paymentClaims: (await fetchAll('payment_claims')).map((x): PaymentClaim => ({
+          id: x.id, kind: x.kind ?? 'inscripcion', enrollmentId: opt(x.enrollment_id), userId: x.user_id, receipt: x.receipt ?? '',
+          photo: x.photo ?? '', status: x.status, createdAt: iso(x.created_at),
+        })) };
       } catch { return { paymentClaims: [] }; } // servidor sin la migración del aviso de pago
+    }
+    case 'billing': {
+      try { return { monthlyFeeCRC: (await fetchAll('billing_settings'))[0]?.monthly_fee_crc ?? null }; }
+      catch { return { monthlyFeeCRC: null }; } // servidor sin la migración de la mensualidad
     }
     case 'card_orders': {
       if (me?.role !== 'admin') return {};
@@ -244,7 +251,7 @@ const pending = new Set<Table>();
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 const TABLE_OF: Record<string, Table> = {
   profiles: 'profiles', enrollments: 'enrollments', payments: 'payments', sessions: 'sessions', bookings: 'bookings',
-  messages: 'messages', routines: 'routines', routine_assignments: 'routines', posts: 'posts', prices: 'prices', music_settings: 'music', card_orders: 'card_orders', payment_claims: 'payment_claims',
+  messages: 'messages', routines: 'routines', routine_assignments: 'routines', posts: 'posts', prices: 'prices', music_settings: 'music', card_orders: 'card_orders', payment_claims: 'payment_claims', billing_settings: 'billing',
 };
 
 function schedule(t: Table) {
@@ -306,6 +313,8 @@ async function enter(auth: AuthUser): Promise<User> {
   me = u;
   replaceDb({ users: [u] });
   if (u.role === 'admin') { adminExists = true; await seedCatalogIfEmpty(); }
+  // Respaldo del recordatorio diario (servidores antiguos no lo tienen).
+  await rpc('check_due_reminders').catch(() => {});
   await refresh();
   startLive();
   return getDb().users.find((x) => x.id === u.id) ?? u;
@@ -475,12 +484,20 @@ export async function setClientStatus(actor: User, userId: string, status: Accou
 
 export async function adminDeleteClient(actor: User, clientId: string): Promise<void> {
   requireAdmin(actor);
+  await removeReceipts(clientId).catch(() => {});
   await rpc('admin_delete_client', { p_client_id: clientId });
   await refresh();
 }
 
 export async function deleteMyAccount(actor: User, password: string): Promise<void> {
+  if (actor.role === 'admin') {
+    // Borra las fotos de los clientes mientras todavía es administrador, y solo si la contraseña es correcta.
+    const { error } = await supabase().auth.signInWithPassword({ email: actor.email, password });
+    if (error) fail('La contraseña no es correcta.');
+    for (const u of getDb().users) if (u.role === 'client') await removeReceipts(u.id).catch(() => {});
+  }
   await rpc('delete_my_account', { p_password: password });
+  if (actor.role === 'client') await removeReceipts(actor.id).catch(() => {});
   if (actor.role === 'admin') adminExists = false;
   await logout();
 }
@@ -556,9 +573,51 @@ export async function setPaymentInfo(actor: User, p: PaymentInfo): Promise<void>
 
 // ======================= AVISO DE PAGO (ASISTENTE) =======================
 /** El cliente avisa que ya pagó. Solo crea un aviso para el entrenador: no marca nada como pagado. */
-export async function reportPayment(receipt: string): Promise<'avisado' | 'ya_confirmado'> {
-  const r = await rpc<string>('report_payment', { p_receipt: sanitize(receipt, 40) });
+export async function reportPayment(p: { receipt?: string; photo?: string; kind: ClaimKind }): Promise<'avisado' | 'ya_confirmado'> {
+  const r = await rpc<string>('report_payment', { p_receipt: sanitize(p.receipt ?? '', 40), p_photo: p.photo ?? '', p_kind: p.kind });
+  refresh(['payment_claims']).catch(() => {});
   return r === 'ya_confirmado' ? 'ya_confirmado' : 'avisado';
+}
+
+// ======================= MENSUALIDAD Y FOTO DEL SINPE =======================
+const RECEIPTS = 'comprobantes';
+/** Sube la foto a la carpeta privada del cliente. Devuelve su ruta. No paga nada: el entrenador la revisa. */
+export async function uploadReceipt(actor: User, pick: PhotoPick): Promise<string> {
+  const { ext, type } = checkPhotoPick(pick);
+  const path = `${actor.id}/sinpe-${Date.now()}.${ext}`;
+  const body = pick.file ?? await (await fetch(pick.uri)).arrayBuffer();
+  await call(supabase().storage.from(RECEIPTS).upload(path, body, { contentType: type, upsert: false }) as unknown as PromiseLike<{ data: unknown; error: ServerError }>);
+  return path;
+}
+/** Enlace temporal (10 minutos) para ver una foto privada. */
+export async function receiptUrl(path: string): Promise<string> {
+  const d = await call<{ signedUrl: string }>(supabase().storage.from(RECEIPTS).createSignedUrl(path, 600) as unknown as PromiseLike<{ data: { signedUrl: string }; error: ServerError }>);
+  return d.signedUrl;
+}
+/** Borra las fotos de una cuenta que se va a eliminar. */
+async function removeReceipts(userId: string): Promise<void> {
+  const box = supabase().storage.from(RECEIPTS);
+  const { data } = await box.list(userId, { limit: 1000 });
+  if (data?.length) await box.remove(data.map((f) => `${userId}/${f.name}`));
+}
+export async function setMonthlyFee(actor: User, amountCRC: number): Promise<void> {
+  requireAdmin(actor);
+  if (!Number.isInteger(amountCRC) || amountCRC <= 0) fail('Importe no válido.');
+  const rows = await q<Row[]>(db().from('billing_settings').update({ monthly_fee_crc: amountCRC, updated_at: now() }).eq('id', true).select());
+  if (!rows?.length) fail('No se pudo guardar el precio.');
+  await refresh(['billing']);
+}
+/** Suma un mes al cliente. Con importe = pago recibido; sin importe = mes de cortesía. */
+export async function confirmMonth(actor: User, clientId: string, pay: { amountCRC: number; method: PaymentMethod; reference: string } | null): Promise<string> {
+  requireAdmin(actor);
+  const until = await rpc<string>('confirm_month', { p_client_id: clientId, p_amount: pay?.amountCRC ?? null, p_method: pay?.method ?? 'otro', p_reference: pay?.reference ?? '' });
+  await refresh(['profiles', 'payments', 'payment_claims']);
+  return iso(until);
+}
+export async function rejectClaim(actor: User, claimId: string): Promise<void> {
+  requireAdmin(actor);
+  await q(db().from('payment_claims').update({ status: 'rechazado' }).eq('id', claimId));
+  await refresh(['payment_claims']);
 }
 
 // ======================= PAGO CON TARJETA (TILOPAY) =======================

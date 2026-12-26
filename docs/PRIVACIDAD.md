@@ -24,7 +24,10 @@ a la Ley N.º 8968 de Protección de la Persona frente al Tratamiento de sus Dat
 
 La contraseña se guarda **cifrada con una función irreversible**; nadie puede leerla.
 
-**No** recopilamos tu ubicación, tus contactos, fotos, micrófono ni identificadores publicitarios.
+**Foto del comprobante SINPE** (solo si decides subirla): se guarda en una carpeta privada que únicamente ven tú y
+tu entrenador, sirve para comprobar tu pago y se borra al eliminar tu cuenta. La app solo recibe la foto que eliges.
+
+**No** recopilamos tu ubicación, tus contactos, el resto de tus fotos, micrófono ni identificadores publicitarios.
 **No** usamos publicidad, analítica de terceros ni seguimiento. La aplicación no realiza cobros.
 
 ## 2. Dónde se guardan

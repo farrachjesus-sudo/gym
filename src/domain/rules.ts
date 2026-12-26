@@ -157,3 +157,21 @@ export function normalizeMusicSettings(m: MusicSettings, opts: { allowFile: bool
   }
   return { enabled: m.enabled !== false, tracks };
 }
+
+// ======================= MENSUALIDAD =======================
+export const REMINDER_DAYS = 3;
+export type MembershipState = 'sin_vencimiento' | 'al_dia' | 'por_vencer' | 'vencida';
+/** Día calendario en Costa Rica (UTC-6, sin horario de verano). */
+const crDay = (ms: number) => Math.floor((ms - 6 * 3600e3) / 86400e3);
+
+/** Estado de la mensualidad para mostrarla. El cierre real del acceso lo hace el servidor. */
+export function membership(paidUntil: string | undefined, now: number): { state: MembershipState; days: number } {
+  if (!paidUntil) return { state: 'sin_vencimiento', days: 0 };
+  const end = new Date(paidUntil).getTime();
+  const days = crDay(end) - crDay(now);
+  if (end <= now) return { state: 'vencida', days: Math.min(days, 0) };
+  return { state: days <= REMINDER_DAYS ? 'por_vencer' : 'al_dia', days };
+}
+
+/** Referencia que el cliente escribe en la descripción del SINPE de su mensualidad. */
+export const monthlyReference = (userId: string) => 'MES-' + userId.replace(/[^0-9a-zA-Z]/g, '').slice(0, 6).toUpperCase();
