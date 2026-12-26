@@ -53,6 +53,8 @@ El servidor rechaza publicar un video sin aprobar, horizontal, menor de 1080 × 
 
 ### Guion de 45 segundos
 
+Guiones listos de los primeros 10 ejercicios: [`GUIONES_VIDEOS.md`](GUIONES_VIDEOS.md).
+
 | Tiempo | Toma | En pantalla |
 |---|---|---|
 | 0–3 s | Plano medio, quieto en posición | Logo y nombre del ejercicio |
