@@ -30,6 +30,8 @@ export const mode = 'remote' as const;
 // ======================= ERRORES =======================
 type ServerError = { message?: string; code?: string; status?: number; name?: string } | null | undefined;
 
+const OUTDATED = 'Tu servidor necesita la actualización: en Supabase → SQL Editor pega supabase/actualizar_servidor.sql y pulsa Run.';
+
 /** Convierte un error del servidor en un mensaje para la persona. */
 function toAppError(e: ServerError): AppError {
   const msg = e?.message ?? '';
@@ -39,7 +41,7 @@ function toAppError(e: ServerError): AppError {
   }
   if (code === 'P0001' && msg) return new AppError(msg); // mensajes propios de las funciones del servidor (en español)
   if (code === 'PGRST202' || code === 'PGRST205' || code === '42883') {
-    return new AppError('Tu servidor necesita la actualización: en Supabase → SQL Editor pega supabase/actualizar_servidor.sql y pulsa Run.');
+    return new AppError(OUTDATED);
   }
   if (/Invalid login credentials/i.test(msg)) return new AppError('Correo o contraseña incorrectos.');
   if (/Email not confirmed/i.test(msg)) return new AppError('Confirma tu correo con el enlace que te enviamos y vuelve a intentarlo.');
@@ -394,7 +396,9 @@ export async function registerAccount(f: RegisterInput): Promise<User> {
 /** Comprueba el formato y que nadie más use ese nombre de usuario. */
 async function freeUsername(raw: string): Promise<string> {
   const username = Rules.cleanUsername(raw);
-  const st = Rules.isUsername(username) ? await rpc<string>('username_status', { p_username: username }) : 'invalid';
+  if (!Rules.isUsername(username)) fail(Rules.USERNAME_HELP);
+  // Servidor sin actualizar: la cuenta se crea igual y el usuario se elige después.
+  const st = await rpc<string>('username_status', { p_username: username }).catch((e: Error) => { if (e.message === OUTDATED) return 'old'; throw e; });
   if (st === 'invalid') fail(Rules.USERNAME_HELP);
   if (st === 'taken') fail(`El usuario «${username}» ya está ocupado. Prueba con otro.`);
   return username;
