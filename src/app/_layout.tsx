@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui';
 import { AssistantButton } from '../components/AssistantButton';
+import { CoachNotices } from '../components/CoachNotices';
 import { DueReminder } from '../components/DueReminder';
 import { colors, spacing, type } from '../theme';
 import { MODE } from '../data/api';
@@ -45,6 +46,7 @@ function Gate() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.black }, animation: 'fade' }} />
       <AssistantButton />
       <DueReminder />
+      <CoachNotices />
     </View>
   );
 }

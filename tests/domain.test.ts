@@ -231,3 +231,23 @@ test('mensualidad: estado según la fecha de Costa Rica', async () => {
   assert.equal(membership('2026-12-26T05:59:59Z', now).state, 'vencida');
   assert.equal(monthlyReference('ab12cd34-0000-4000-8000-000000000000'), 'MES-AB12CD');
 });
+
+test('avisos del entrenador: uno por suscripción o pago, sin repetir ni avisar de lo antiguo', async () => {
+  const { buildNotices, newSince } = await import('../src/domain/notices');
+  const base = {
+    users: [{ id: 'u1', name: 'Ana Mora' }],
+    enrollments: [{ id: 'e1', fullName: 'Ana Mora', createdAt: '2026-12-26T10:00:00.000Z', feeCRC: 2500 }, { id: 'e0', fullName: 'Cliente eliminado', createdAt: '2026-12-26T09:00:00.000Z', feeCRC: 2500 }],
+    claims: [{ id: 'c1', userId: 'u1', kind: 'mensualidad' as const, photo: 'x', createdAt: '2026-12-26T11:00:00.000Z' }],
+    payments: [{ id: 'p1', payerName: 'Ana', concept: 'inscripcion', amountCRC: 2500, provider: 'manual', status: 'confirmado', confirmedAt: '2026-12-26T12:00:00.000Z' }],
+  };
+  const n = buildNotices(base);
+  assert.deepEqual(n.map((x) => x.id), ['avi-c1', 'ins-e1'], 'ni eliminados ni pagos que registró el propio entrenador');
+  assert.match(n[1].body, /Ana Mora.*₡2\.500/);
+  const first = newSince(n, null);
+  assert.equal(first.fresh.length, 0);
+  const more = buildNotices({ ...base, enrollments: [...base.enrollments, { id: 'e2', fullName: 'Beto', createdAt: '2026-12-26T13:00:00.000Z', feeCRC: 2500 }] });
+  const second = newSince(more, first.mark);
+  assert.deepEqual(second.fresh.map((x) => x.id), ['ins-e2']);
+  assert.equal(newSince(more, second.mark).fresh.length, 0, 'no se repite');
+  assert.equal(newSince(n, newSince([], null).mark).fresh.length, 2, 'instalada sin clientes: avisa desde el primero');
+});

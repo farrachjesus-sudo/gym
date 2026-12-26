@@ -7,12 +7,14 @@ import { Logo } from '../../components/brand';
 import { Badge, Card, SectionTitle, Screen, Stat, type IconName } from '../../components/ui';
 import { useMe } from '../../context/AuthContext';
 import { useDb } from '../../data/store';
+import { useNotices } from '../../hooks/useNotices';
 import { formatCRC } from '../../domain/money';
 import { seatsLeft } from '../../domain/rules';
 import { colors, radius, spacing, type } from '../../theme';
 import { fmtTime, greeting, sameDay } from '../../utils/dates';
 
 const MENU: { label: string; icon: IconName; href: string }[] = [
+  { label: 'Notificaciones', icon: 'notifications-outline', href: '/admin/notificaciones' },
   { label: 'Inscripciones', icon: 'document-text-outline', href: '/admin/inscripciones' },
   { label: 'Clientes', icon: 'people-outline', href: '/admin/clientes' },
   { label: 'Ranking del mes', icon: 'trophy-outline', href: '/admin/ranking' },
@@ -32,6 +34,7 @@ const MENU: { label: string; icon: IconName; href: string }[] = [
 export default function AdminHome() {
   const me = useMe();
   const db = useDb();
+  const { unread: unseen } = useNotices();
   const clients = db.users.filter((u) => u.role === 'client');
   const active = clients.filter((c) => c.status === 'active').length;
   const pendingEnroll = db.enrollments.filter((e) => e.status === 'solicitada' || e.status === 'pendiente_pago').length;
@@ -49,6 +52,14 @@ export default function AdminHome() {
           <Text style={type.overline}>PANEL ADMINISTRATIVO</Text>
           <Text style={type.title}>{greeting()}, {me.name.split(' ')[0]}</Text>
         </View>
+        <Pressable onPress={() => router.push('/admin/notificaciones')} accessibilityRole="button" accessibilityLabel={`Notificaciones${unseen ? `, ${unseen} nuevas` : ''}`} hitSlop={10} style={{ marginRight: spacing.md }}>
+          <Ionicons name={unseen ? 'notifications' : 'notifications-outline'} size={26} color={unseen ? colors.gold : colors.white} />
+          {unseen ? (
+            <View style={{ position: 'absolute', right: -6, top: -6, backgroundColor: colors.gold, borderRadius: 9, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.black }}>
+              <Text style={{ fontSize: 10, fontWeight: '900', color: colors.black }}>{unseen > 99 ? '99+' : unseen}</Text>
+            </View>
+          ) : null}
+        </Pressable>
         <Logo size={44} />
       </View>
 

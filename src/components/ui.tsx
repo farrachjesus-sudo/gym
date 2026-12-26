@@ -212,13 +212,13 @@ export function Empty({ icon = 'sparkles-outline', title, text }: { icon?: IconN
   );
 }
 
-export function ListRow({ title, subtitle, right, icon, onPress }: { title: string; subtitle?: string; right?: React.ReactNode; icon?: IconName; onPress?: () => void }) {
+export function ListRow({ title, subtitle, subtitleLines = 2, right, icon, onPress }: { title: string; subtitle?: string; subtitleLines?: number; right?: React.ReactNode; icon?: IconName; onPress?: () => void }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: colors.surfaceHigh }]}>
       {icon ? <View style={styles.iconWrap}><Ionicons name={icon} size={18} color={colors.gold} /></View> : null}
       <View style={{ flex: 1 }}>
         <Text style={[type.body, { fontWeight: '600' }]} numberOfLines={1}>{title}</Text>
-        {subtitle ? <Text style={type.small} numberOfLines={2}>{subtitle}</Text> : null}
+        {subtitle ? <Text style={type.small} numberOfLines={subtitleLines}>{subtitle}</Text> : null}
       </View>
       {right ?? (onPress ? <Ionicons name="chevron-forward" size={18} color={colors.textDim} /> : null)}
     </Pressable>
