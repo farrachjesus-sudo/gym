@@ -21,9 +21,9 @@ npm run audio
 | `assets/audio/music_entrenamiento.wav` | Entrenamiento | 92 BPM | 8 compases (~21 s) |
 | `assets/audio/music_finalizacion.wav` | Finalización | 76 BPM | 8 compases (~25 s) |
 | `assets/audio/fx_countdown.wav` | Cuenta regresiva 3-2-1 | — | 0,2 s |
-| `assets/audio/fx_round_start.wav` | Inicio de trabajo (campana) | — | 2,2 s |
-| `assets/audio/fx_rest.wav` | Inicio de descanso | — | 0,9 s |
-| `assets/audio/fx_finish.wav` | Fin del entrenamiento | — | 3,5 s |
+| `assets/audio/fx_round_start.wav` | Empieza el asalto: 1 golpe de campana de ring | — | 3 s |
+| `assets/audio/fx_rest.wav` | Termina el asalto: 3 golpes de campana de ring | — | 3 s |
+| `assets/audio/fx_finish.wav` | Fin del entrenamiento: 2 series de 3 golpes | — | 5 s |
 
 ## Brief de producción
 

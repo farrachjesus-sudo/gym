@@ -142,7 +142,7 @@ class AudioEngineImpl {
       this.duckTimer = setTimeout(() => {
         this.duckTimer = null;
         if (this.music) this.music.volume = this.musicVolume;
-      }, kind === 'finish' || kind === 'roundStart' ? DUCK_MS * 2 : DUCK_MS);
+      }, kind === 'countdown' ? DUCK_MS : DUCK_MS * 2);
     }
     p.volume = this.fxVolume;
     try {

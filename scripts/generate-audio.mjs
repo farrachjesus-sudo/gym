@@ -136,13 +136,28 @@ function riser(b, at, dur, gain = 1) {
   const n = Math.round(dur * SR); let lp = 0;
   for (let i = 0; i < n; i++) { const p = i / n; lp += lpA(200 + 6000 * p * p) * (rnd() - lp); b.add(at + i, lp * p * p * 0.5 * gain); }
 }
-function bell(b, at, f0, gain = 1, decay = 1.4) {
-  const partials = [[1, 1], [2.76, 0.6], [5.4, 0.35], [8.93, 0.2], [0.5, 0.3]];
-  const n = Math.round(decay * 2 * SR);
-  for (const [r, a] of partials) {
-    let ph = 0;
-    for (let i = 0; i < n; i++) { const t = i / SR; ph += (f0 * r) / SR; b.add(at + i, Math.sin(TAU * ph) * a * Math.exp((-t * (3 + r)) / decay) * 0.3 * gain); }
-  }
+// Campana de ring: plato de acero golpeado por un martillo. Va a 44,1 kHz para conservar el brillo metálico.
+const BELL_SR = 44100;
+// [proporción de la fundamental, volumen, segundos que tarda en apagarse]
+const BELL_PARTIALS = [[1, 1, 1.5], [1.0045, 0.7, 1.35], [1.52, 0.28, 0.8], [2.34, 0.75, 0.95], [2.352, 0.5, 0.85], [3.86, 0.5, 0.55], [3.885, 0.3, 0.5],
+  [5.63, 0.34, 0.32], [7.62, 0.22, 0.2], [9.9, 0.14, 0.12], [12.4, 0.09, 0.07]];
+function ringBell(b, atSec, gain = 1, f0 = 830) {
+  const at = Math.round(atSec * BELL_SR); const n = b.len - at;
+  BELL_PARTIALS.forEach(([r, a, decay], k) => {
+    const w = (TAU * f0 * r) / BELL_SR;
+    for (let i = 0; i < n; i++) { const t = i / BELL_SR; b.add(at + i, Math.sin(w * i + k * 1.3) * a * Math.exp(-t / decay) * Math.min(1, t / 0.0008) * 0.3 * gain); }
+  });
+  // golpe seco del martillo
+  let hp = 0, prev = 0;
+  for (let i = 0; i < 0.03 * BELL_SR; i++) { const x = rnd(); hp = 0.6 * (hp + x - prev); prev = x; b.add(at + i, hp * Math.exp((-i / BELL_SR) * 260) * 0.8 * gain); }
+}
+/** Golpes de campana en los segundos indicados; el último queda resonando y se apaga sin corte. */
+function ringBells(name, times, seconds) {
+  const b = new Buf(0, false); b.len = Math.round(seconds * BELL_SR); b.d = new Float32Array(b.len);
+  times.forEach((t, i) => ringBell(b, t, i === times.length - 1 ? 1 : 0.85));
+  const fade = Math.round(0.5 * BELL_SR);
+  for (let i = 0; i < fade; i++) b.d[b.len - 1 - i] *= i / fade;
+  writeWav(name, master(b, 1.15, -0.5), BELL_SR);
 }
 function tone(b, at, f, dur, gain = 1) {
   const n = Math.round(dur * SR); let ph = 0;
@@ -161,15 +176,15 @@ function master(buf, drive = 1.2, peakDb = -1) {
   for (let i = 0; i < d.length; i++) d[i] *= g;
   return buf;
 }
-function writeWav(name, buf) {
+function writeWav(name, buf, sr = SR) {
   const d = buf.d; const data = Buffer.alloc(d.length * 2);
   for (let i = 0; i < d.length; i++) data.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(d[i] * 32767))), i * 2);
   const h = Buffer.alloc(44);
   h.write('RIFF', 0); h.writeUInt32LE(36 + data.length, 4); h.write('WAVE', 8); h.write('fmt ', 12);
-  h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(SR, 24);
-  h.writeUInt32LE(SR * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(data.length, 40);
+  h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(sr, 24);
+  h.writeUInt32LE(sr * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(data.length, 40);
   writeFileSync(join(OUT, name), Buffer.concat([h, data]));
-  console.log(`✓ ${name}  ${(d.length / SR).toFixed(1)} s`);
+  console.log(`✓ ${name}  ${(d.length / sr).toFixed(1)} s`);
 }
 
 // Notas (MIDI) — Re menor: D2=38, D3=50, D4=62
@@ -254,6 +269,7 @@ const D = 38, F = 41, G = 43, A = 45, Bb = 46, C = 48;
 
 // ===== AVISOS DEL CRONÓMETRO (independientes de la música) =====
 { const b = new Buf(0.2, false); tone(b, 0, 1046, 0.16); writeWav('fx_countdown.wav', master(b, 1, -0.5)); }
-{ const b = new Buf(2.2, false); for (let i = 0; i < 3; i++) bell(b, Math.round(i * 0.16 * SR), 640, 1, 1.0); writeWav('fx_round_start.wav', master(b, 1.1, -0.5)); }
-{ const b = new Buf(0.9, false); tone(b, 0, 880, 0.22); tone(b, Math.round(0.26 * SR), 659, 0.4); writeWav('fx_rest.wav', master(b, 1, -0.5)); }
-{ const b = new Buf(3.5, false); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) bell(b, Math.round((i * 0.7 + j * 0.13) * SR), 640, 1, 1.0); writeWav('fx_finish.wav', master(b, 1.1, -0.5)); }
+// Como en el ring: un golpe para empezar, tres para terminar el asalto y una serie larga al final del entrenamiento.
+ringBells('fx_round_start.wav', [0], 3);
+ringBells('fx_rest.wav', [0, 0.27, 0.54], 3);
+ringBells('fx_finish.wav', [0, 0.27, 0.54, 1.25, 1.52, 1.79], 5);
