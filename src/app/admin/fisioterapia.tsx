@@ -8,7 +8,7 @@ import * as api from '../../data/api';
 import { useDb } from '../../data/store';
 import { colors, spacing, type } from '../../theme';
 
-const APP_URL = 'https://farrachjesus-sudo.github.io/gym/fisio-registro';
+const APP_URL = 'https://farrachperformance.pages.dev/fisio-registro';
 
 export default function Fisioterapia() {
   const me = useMe();

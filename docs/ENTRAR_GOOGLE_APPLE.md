@@ -7,8 +7,8 @@ Las claves se escriben únicamente en Supabase: **nunca en la app, en este repos
 
 Supabase → **Authentication → URL Configuration**:
 
-- **Site URL:** `https://farrachjesus-sudo.github.io/gym/`
-- **Redirect URLs** (agrega las dos): `https://farrachjesus-sudo.github.io/gym/entrar` y `farrachcliente://entrar`
+- **Site URL:** `https://farrachperformance.pages.dev/`
+- **Redirect URLs** (agrega las dos): `https://farrachperformance.pages.dev/entrar` y `farrachcliente://entrar`
 
 ## 2. Google (gratis)
 
