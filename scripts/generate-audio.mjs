@@ -136,12 +136,11 @@ function riser(b, at, dur, gain = 1) {
   const n = Math.round(dur * SR); let lp = 0;
   for (let i = 0; i < n; i++) { const p = i / n; lp += lpA(200 + 6000 * p * p) * (rnd() - lp); b.add(at + i, lp * p * p * 0.5 * gain); }
 }
-// Campana de ring: plato de acero golpeado por un martillo. Va a 44,1 kHz para conservar el brillo metálico.
+// Campana de ring pequeña y brillante (la eligió el entrenador), golpeada por un martillo. Va a 44,1 kHz para conservar el brillo metálico.
 const BELL_SR = 44100;
 // [proporción de la fundamental, volumen, segundos que tarda en apagarse]
-const BELL_PARTIALS = [[1, 1, 1.5], [1.0045, 0.7, 1.35], [1.52, 0.28, 0.8], [2.34, 0.75, 0.95], [2.352, 0.5, 0.85], [3.86, 0.5, 0.55], [3.885, 0.3, 0.5],
-  [5.63, 0.34, 0.32], [7.62, 0.22, 0.2], [9.9, 0.14, 0.12], [12.4, 0.09, 0.07]];
-function ringBell(b, atSec, gain = 1, f0 = 830) {
+const BELL_PARTIALS = [[1, 0.8, 1.1], [1.003, 0.6, 1], [2.71, 0.8, 0.6], [2.72, 0.5, 0.55], [5.15, 0.5, 0.3], [8.4, 0.3, 0.15]];
+function ringBell(b, atSec, gain = 1, f0 = 1350) {
   const at = Math.round(atSec * BELL_SR); const n = b.len - at;
   BELL_PARTIALS.forEach(([r, a, decay], k) => {
     const w = (TAU * f0 * r) / BELL_SR;
@@ -149,7 +148,7 @@ function ringBell(b, atSec, gain = 1, f0 = 830) {
   });
   // golpe seco del martillo
   let hp = 0, prev = 0;
-  for (let i = 0; i < 0.03 * BELL_SR; i++) { const x = rnd(); hp = 0.6 * (hp + x - prev); prev = x; b.add(at + i, hp * Math.exp((-i / BELL_SR) * 260) * 0.8 * gain); }
+  for (let i = 0; i < 0.04 * BELL_SR; i++) { const x = rnd(); hp = 0.6 * (hp + x - prev); prev = x; b.add(at + i, hp * Math.exp((-i / BELL_SR) * 200) * 0.6 * gain); }
 }
 /** Golpes de campana en los segundos indicados; el último queda resonando y se apaga sin corte. */
 function ringBells(name, times, seconds) {
@@ -271,5 +270,5 @@ const D = 38, F = 41, G = 43, A = 45, Bb = 46, C = 48;
 { const b = new Buf(0.2, false); tone(b, 0, 1046, 0.16); writeWav('fx_countdown.wav', master(b, 1, -0.5)); }
 // Como en el ring: un golpe para empezar, tres para terminar el asalto y una serie larga al final del entrenamiento.
 ringBells('fx_round_start.wav', [0], 3);
-ringBells('fx_rest.wav', [0, 0.27, 0.54], 3);
-ringBells('fx_finish.wav', [0, 0.27, 0.54, 1.25, 1.52, 1.79], 5);
+ringBells('fx_rest.wav', [0, 0.24, 0.48], 3);
+ringBells('fx_finish.wav', [0, 0.24, 0.48, 1.15, 1.39, 1.63], 5);
