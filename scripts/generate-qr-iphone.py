@@ -37,7 +37,7 @@ def card(path, W, H, url, over, title, sub, steps, qrs, k=1.0):
     im.save(path); print(path, im.size)
 
 
-URL='https://farrachjesus-sudo.github.io/gym/'
+URL='https://farrachperformance.expo.app/'
 steps=['Escanea el código con la cámara del iPhone','Ábrelo en Safari y toca Compartir','Elige «Agregar a inicio»']
 card('apk/qr/clientes-iphone-cartel.png',1240,1754,URL,'APP PARA CLIENTES · IPHONE','COMIENZA TU ENTRENAMIENTO','Escanea y agrégala a tu inicio',steps,660,k=1.3)
 card('apk/qr/clientes-iphone-compartir.png',1080,1350,URL,'APP PARA CLIENTES · IPHONE','DESCARGA LA APP','Escanea con la cámara del iPhone',steps,560)

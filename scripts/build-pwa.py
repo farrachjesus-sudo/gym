@@ -2,7 +2,7 @@
 Convierte la exportación web (npx expo export --platform web) en una app web INSTALABLE (PWA) para iPhone:
 ícono en la pantalla de inicio, pantalla completa sin barra del navegador y nombre de la app.
 Uso: python3 scripts/build-pwa.py <carpeta_exportada> <ruta_base>
-  /gym → GitHub Pages (rama gh-pages) · / → dirección propia en Cloudflare Pages (rama web)
+  /gym → GitHub Pages (rama gh-pages) · / → dirección principal, farrachperformance.expo.app (EAS Hosting)
 """
 import json, os, shutil, sys
 from PIL import Image
@@ -63,7 +63,7 @@ if base:
     shutil.copy(p, os.path.join(out, '404.html'))      # GitHub Pages: las rutas internas abren la app
     open(os.path.join(out, '.nojekyll'), 'w').close()  # GitHub Pages: publica también la carpeta _expo
 else:
-    # Cloudflare Pages: sin 404.html las rutas internas abren la app. No sube carpetas llamadas node_modules (tipos de letra
+    # Dirección principal: sin 404.html las rutas internas abren la app. No sube carpetas llamadas node_modules (tipos de letra
     # e íconos), así que se les cambia el nombre en los archivos y en el código.
     src = os.path.join(out, 'assets', 'node_modules')
     if os.path.isdir(src):
