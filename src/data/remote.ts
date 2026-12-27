@@ -395,12 +395,13 @@ export async function registerAccount(f: RegisterInput): Promise<User> {
 }
 
 /** Comprueba el formato y que nadie más use ese nombre de usuario. */
+const WEB = Platform.OS === 'web';
 async function freeUsername(raw: string): Promise<string> {
   const username = Rules.cleanUsername(raw);
-  if (!Rules.isUsername(username)) fail(Rules.USERNAME_HELP);
+  if (!Rules.isUsername(username, WEB)) fail(Rules.usernameHelp(WEB));
   // Servidor sin actualizar: la cuenta se crea igual y el usuario se elige después.
   const st = await rpc<string>('username_status', { p_username: username }).catch((e: Error) => { if (e.message === OUTDATED) return 'old'; throw e; });
-  if (st === 'invalid') fail(Rules.USERNAME_HELP);
+  if (st === 'invalid') fail(Rules.usernameHelp(WEB));
   if (st === 'taken') fail(`El usuario «${username}» ya está ocupado. Prueba con otro.`);
   return username;
 }
@@ -408,7 +409,7 @@ async function freeUsername(raw: string): Promise<string> {
 /** Elige el nombre de usuario (clientes anteriores y cuentas de Google o Apple). */
 export async function completeAccount(f: { username: string; fullName: string; consent: boolean }): Promise<void> {
   const username = Rules.cleanUsername(f.username);
-  if (!Rules.isUsername(username)) fail(Rules.USERNAME_HELP);
+  if (!Rules.isUsername(username, WEB)) fail(Rules.usernameHelp(WEB));
   await rpc('complete_account', { p_username: username, p_full_name: sanitize(f.fullName, 120), p_consent: f.consent });
   await refresh(['profiles', 'enrollments']);
 }

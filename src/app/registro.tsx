@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Logo, Wordmark } from '../components/brand';
@@ -40,7 +40,7 @@ export default function Registro() {
       </View>
       <SocialButtons />
       <Field label="Nombre completo" value={f.fullName} onChangeText={(v) => set('fullName', v)} autoComplete="name" textContentType="name" placeholder="Nombre y apellido" />
-      <Field label="Nombre de usuario" value={f.username} onChangeText={(v) => set('username', v)} autoCapitalize="none" autoCorrect={false} placeholder="ana123" hint="Con letras y al menos un número. Es solo tuyo: nadie más puede tener el mismo." />
+      <Field label="Nombre de usuario" value={f.username} onChangeText={(v) => set('username', v)} autoCapitalize="none" autoCorrect={false} placeholder={Platform.OS === 'web' ? 'ana123' : 'ana.rojas'} hint={`${Platform.OS === 'web' ? 'Con letras y al menos un número.' : 'Letras sin tilde, números, punto o guion bajo.'} Es solo tuyo: nadie más puede tener el mismo.`} />
       <Field label="Correo electrónico" value={f.email} onChangeText={(v) => set('email', v)} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
       <Field label="Contraseña" value={f.password} onChangeText={(v) => set('password', v)} secureTextEntry autoComplete="new-password" textContentType="newPassword" hint="Mínimo 10 caracteres, con letras y números." />
       <Field label="Confirmar contraseña" value={f.confirm} onChangeText={(v) => set('confirm', v)} secureTextEntry autoComplete="new-password" textContentType="newPassword" />

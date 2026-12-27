@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { ConsentCheck } from '../components/ConsentCheck';
 import { Button, Card, Field, Header, Screen } from '../components/ui';
 import { attempt } from '../components/feedback';
 import { useAuth } from '../context/AuthContext';
 import * as api from '../data/api';
-import { USERNAME_HELP } from '../domain/rules';
+import { usernameHelp } from '../domain/rules';
 import { type } from '../theme';
 
 /** Falta el nombre de usuario (clientes anteriores y cuentas de Google o Apple). Se hace una sola vez. */
@@ -21,7 +21,7 @@ export default function CompletarCuenta() {
     <Screen>
       <Header overline="UN ÚLTIMO PASO" title="Elige tu usuario" back={false} />
       <Card><Text style={type.small}>Entraste como {user.email}. Tu nombre de usuario es único: ningún otro cliente puede tener el mismo, y también sirve para ingresar.</Text></Card>
-      <Field label="Nombre de usuario" value={f.username} onChangeText={(v) => setF({ ...f, username: v })} autoCapitalize="none" autoCorrect={false} placeholder="ana123" hint={USERNAME_HELP} />
+      <Field label="Nombre de usuario" value={f.username} onChangeText={(v) => setF({ ...f, username: v })} autoCapitalize="none" autoCorrect={false} placeholder={Platform.OS === 'web' ? 'ana123' : 'ana.rojas'} hint={usernameHelp(Platform.OS === 'web')} />
       <Field label="Nombre completo" value={f.fullName} onChangeText={(v) => setF({ ...f, fullName: v })} autoComplete="name" />
       {askConsent ? (
         <ConsentCheck privacy checked={f.consent} onChange={(v) => setF({ ...f, consent: v })}>

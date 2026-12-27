@@ -159,10 +159,12 @@ export function normalizeMusicSettings(m: MusicSettings, opts: { allowFile: bool
 }
 
 // ======================= NOMBRE DE USUARIO =======================
-export const USERNAME_HELP = 'El usuario lleva letras sin tilde y al menos un número, de 3 a 20 en total. Ejemplo: ana123';
+/** Solo la web exige un número en los usuarios nuevos (decisión del entrenador); Android no. Quien ya tiene usuario lo conserva. */
+export const usernameHelp = (needsNumber: boolean) => (needsNumber
+  ? 'El usuario lleva letras sin tilde y al menos un número, de 3 a 20 en total. Ejemplo: ana123'
+  : 'El usuario lleva de 3 a 20 letras sin tilde, números, punto o guion bajo. Ejemplo: ana.rojas');
 export const cleanUsername = (s: string) => s.trim().toLowerCase().replace(/^@/, '');
-/** Usuarios nuevos: letras y al menos un número. Quien ya tenía uno sin números lo conserva y entra igual. */
-export const isUsername = (s: string) => /^[a-z0-9._]{3,20}$/.test(s) && /[a-z]/.test(s) && /[0-9]/.test(s);
+export const isUsername = (s: string, needsNumber: boolean) => /^[a-z0-9._]{3,20}$/.test(s) && /[a-z]/.test(s) && (!needsNumber || /[0-9]/.test(s));
 
 // ======================= MENSUALIDAD =======================
 export const REMINDER_DAYS = 2;
