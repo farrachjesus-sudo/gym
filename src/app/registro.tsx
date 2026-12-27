@@ -40,7 +40,7 @@ export default function Registro() {
       </View>
       <SocialButtons />
       <Field label="Nombre completo" value={f.fullName} onChangeText={(v) => set('fullName', v)} autoComplete="name" textContentType="name" placeholder="Nombre y apellido" />
-      <Field label="Nombre de usuario" value={f.username} onChangeText={(v) => set('username', v)} autoCapitalize="none" autoCorrect={false} placeholder="ana.rojas" hint="Es solo tuyo: nadie más puede tener el mismo. Letras sin tilde, números, punto o guion bajo." />
+      <Field label="Nombre de usuario" value={f.username} onChangeText={(v) => set('username', v)} autoCapitalize="none" autoCorrect={false} placeholder="ana123" hint="Con letras y al menos un número. Es solo tuyo: nadie más puede tener el mismo." />
       <Field label="Correo electrónico" value={f.email} onChangeText={(v) => set('email', v)} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
       <Field label="Contraseña" value={f.password} onChangeText={(v) => set('password', v)} secureTextEntry autoComplete="new-password" textContentType="newPassword" hint="Mínimo 10 caracteres, con letras y números." />
       <Field label="Confirmar contraseña" value={f.confirm} onChangeText={(v) => set('confirm', v)} secureTextEntry autoComplete="new-password" textContentType="newPassword" />

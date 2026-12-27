@@ -21,7 +21,7 @@ export default function CompletarCuenta() {
     <Screen>
       <Header overline="UN ÚLTIMO PASO" title="Elige tu usuario" back={false} />
       <Card><Text style={type.small}>Entraste como {user.email}. Tu nombre de usuario es único: ningún otro cliente puede tener el mismo, y también sirve para ingresar.</Text></Card>
-      <Field label="Nombre de usuario" value={f.username} onChangeText={(v) => setF({ ...f, username: v })} autoCapitalize="none" autoCorrect={false} placeholder="ana.rojas" hint={USERNAME_HELP} />
+      <Field label="Nombre de usuario" value={f.username} onChangeText={(v) => setF({ ...f, username: v })} autoCapitalize="none" autoCorrect={false} placeholder="ana123" hint={USERNAME_HELP} />
       <Field label="Nombre completo" value={f.fullName} onChangeText={(v) => setF({ ...f, fullName: v })} autoComplete="name" />
       {askConsent ? (
         <ConsentCheck privacy checked={f.consent} onChange={(v) => setF({ ...f, consent: v })}>

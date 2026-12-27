@@ -336,8 +336,8 @@ test('videos: al convertir nunca baja de 1080 × 1920 ni amplía', async () => {
 
 test('nombre de usuario: formato', () => {
   assert.equal(cleanUsername(' @Ana.Rojas '), 'ana.rojas');
-  for (const ok of ['ana.rojas', 'abc', 'j_2']) assert.ok(isUsername(ok), ok);
-  for (const bad of ['ab', '123', 'con espacio', 'niño', 'x'.repeat(21)]) assert.ok(!isUsername(bad), bad);
+  for (const ok of ['ana123', 'ana.rojas7', 'j_2']) assert.ok(isUsername(ok), ok);
+  for (const bad of ['ab', 'ana', 'ana.rojas', '123', 'con espacio', 'niño', 'x'.repeat(21)]) assert.ok(!isUsername(bad), bad);
 });
 
 test('fisioterapia: las señales de alarma mandan a emergencias o al médico', () => {
