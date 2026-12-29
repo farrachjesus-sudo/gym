@@ -463,7 +463,7 @@ export async function physioChat(clientId: string): Promise<PhysioMessage[]> {
   return rows.map(toPhysioMsg).reverse();
 }
 export async function physioThreads(): Promise<PhysioThread[]> {
-  return ((await rpc<Row[]>('physio_threads')) ?? []).map((r) => ({ clientId: r.client_id, name: r.name, lastBody: r.last_body, lastAt: iso(r.last_at), unread: r.unread }));
+  return ((await rpc<Row[]>('physio_threads')) ?? []).map((r) => ({ clientId: r.client_id, name: Rules.shownName(r.name), lastBody: r.last_body, lastAt: iso(r.last_at), unread: r.unread }));
 }
 export async function physioSend(body: string, clientId?: string, consent = false): Promise<void> {
   await rpc('physio_send', { p_body: sanitize(body, 2000), p_client_id: clientId ?? null, p_consent: consent });

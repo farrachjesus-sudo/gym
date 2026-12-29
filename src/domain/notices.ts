@@ -1,4 +1,5 @@
 import { formatCRC } from './money';
+import { shownName } from './rules';
 
 /** Aviso para el entrenador: alguien se suscribió, avisó que pagó o pagó en línea. */
 export interface Notice { id: string; at: string; kind: 'suscripcion' | 'pago'; title: string; body: string; href: string }
@@ -12,11 +13,11 @@ export interface NoticeSource {
 
 /** Lista de avisos, del más nuevo al más viejo. Se calcula con los datos del servidor: no guarda nada aparte. */
 export function buildNotices(s: NoticeSource): Notice[] {
-  const name = (id: string) => s.users.find((u) => u.id === id)?.name ?? 'Un cliente';
+  const name = (id: string) => shownName(s.users.find((u) => u.id === id)?.name ?? 'Un cliente');
   const out: Notice[] = [
     ...s.enrollments.filter((e) => e.fullName !== 'Cliente eliminado').map((e): Notice => ({
       id: `ins-${e.id}`, at: e.createdAt, kind: 'suscripcion', title: '🥊 Nueva suscripción',
-      body: `${e.fullName} se suscribió a FARRACH PERFORMANCE. Primer mes: ${formatCRC(e.feeCRC)}.`, href: `/admin/inscripcion/${e.id}`,
+      body: `${shownName(e.fullName)} se suscribió a FARRACH PERFORMANCE. Primer mes: ${formatCRC(e.feeCRC)}.`, href: `/admin/inscripcion/${e.id}`,
     })),
     ...s.claims.map((c): Notice => ({
       id: `avi-${c.id}`, at: c.createdAt, kind: 'pago', title: c.kind === 'mensualidad' ? '💳 Renovación de mensualidad' : '💳 Pago de inscripción',
@@ -24,7 +25,7 @@ export function buildNotices(s: NoticeSource): Notice[] {
     })),
     ...s.payments.filter((p) => p.provider !== 'manual' && p.status === 'confirmado' && p.confirmedAt).map((p): Notice => ({
       id: `pag-${p.id}`, at: p.confirmedAt!, kind: 'pago', title: '✅ Pago en línea recibido',
-      body: `${p.payerName} pagó ${formatCRC(p.amountCRC)}.`, href: '/admin/pagos',
+      body: `${shownName(p.payerName)} pagó ${formatCRC(p.amountCRC)}.`, href: '/admin/pagos',
     })),
   ];
   return out.sort((a, b) => b.at.localeCompare(a.at));

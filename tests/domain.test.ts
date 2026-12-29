@@ -395,3 +395,13 @@ test('cuenta web solo con usuario: el correo interno y el nombre de relleno no s
   assert.equal(shownName(internalName('ana123')), 'ana123'); assert.equal(shownName('ana.7 C.'), 'ana.7');
   for (const real of ['Ana Rojas', 'Ana Cliente', 'Ana C.', 'Cliente eliminado']) assert.equal(shownName(real), real);
 });
+
+test('los avisos del entrenador muestran el usuario, no el nombre de relleno', async () => {
+  const { buildNotices } = await import('../src/domain/notices');
+  const at = '2026-12-29T00:00:00.000Z', n = internalName('ana123');
+  const all = buildNotices({ users: [{ id: 'u', name: n }], enrollments: [{ id: 'e', fullName: n, createdAt: at, feeCRC: 2500 }],
+    claims: [{ id: 'c', userId: 'u', kind: 'inscripcion', photo: '', createdAt: at }],
+    payments: [{ id: 'p', payerName: n, concept: 'inscripcion', amountCRC: 2500, provider: 'tilopay', status: 'confirmado', confirmedAt: at }] });
+  assert.equal(all.length, 3);
+  for (const x of all) assert.match(x.body, /^ana123 (se suscribió|dice|pagó)/);
+});
