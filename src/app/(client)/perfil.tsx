@@ -1,3 +1,4 @@
+import { shownEmail } from '../../domain/rules';
 import React from 'react';
 import { Linking, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -23,7 +24,7 @@ export default function Perfil() {
         <Logo size={84} />
         <Text style={type.title}>{me.name}</Text>
         {me.username ? <Text style={{ color: colors.gold, fontWeight: '800', fontSize: 16 }}>@{me.username}</Text> : null}
-        <Text style={type.small}>{[me.email, me.phone].filter(Boolean).join(' · ')}</Text>
+        <Text style={type.small}>{[shownEmail(me.email), me.phone].filter(Boolean).join(' · ')}</Text>
         <Badge label="Cuenta activa" tone="success" />
       </View>
 

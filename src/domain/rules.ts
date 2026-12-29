@@ -183,3 +183,15 @@ export function membership(paidUntil: string | undefined, now: number): { state:
 
 /** Referencia que el cliente escribe en la descripción del SINPE de su mensualidad. */
 export const monthlyReference = (userId: string) => 'MES-' + userId.replace(/[^0-9a-zA-Z]/g, '').slice(0, 6).toUpperCase();
+
+/**
+ * En la web la cuenta se crea solo con usuario y contraseña. El servidor necesita un correo y un nombre de dos palabras: se
+ * forman con el usuario. Es una dirección interna: nadie recibe mensajes ahí y no se muestra en la app.
+ */
+const NO_EMAIL = '@farrachperformance.expo.app';
+export const internalEmail = (username: string) => username + NO_EMAIL;
+export const internalName = (username: string) => `${username} Cliente`;
+/** Correo para mostrar: vacío si la cuenta se creó solo con usuario. */
+export const shownEmail = (email: string) => (email.endsWith(NO_EMAIL) ? '' : email);
+/** "ana123 Cliente" (o "ana123 C." en el podio) → "ana123". Los nombres reales no cambian. */
+export const shownName = (name: string) => name.replace(/^([a-z0-9._]*\d[a-z0-9._]*) (Cliente|C\.)$/, '$1');

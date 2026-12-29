@@ -8,7 +8,7 @@ import { useMe } from '../context/AuthContext';
 import * as api from '../data/api';
 import { useDb } from '../data/store';
 import { formatCRC } from '../domain/money';
-import { enrollmentReference } from '../domain/rules';
+import { enrollmentReference, shownEmail } from '../domain/rules';
 import { colors, spacing, type } from '../theme';
 import { fmtDateTime } from '../utils/dates';
 
@@ -57,7 +57,7 @@ export function PendingPayments() {
       {waiting.map((e) => (
         <View key={e.id} style={{ paddingVertical: spacing.sm, borderTopWidth: 1, borderColor: colors.border }}>
           <Text style={type.subtitle}>¿Te llegó el SINPE de {e.fullName} por {formatCRC(e.feeCRC)}?</Text>
-          <Text style={type.small}>{e.email} · desde {fmtDateTime(e.createdAt)}</Text>
+          <Text style={type.small}>{shownEmail(e.email) || 'Se registró solo con usuario'} · desde {fmtDateTime(e.createdAt)}</Text>
           <Text style={[type.small, { color: colors.gold }]}>Referencia {enrollmentReference(e.id)} · {formatCRC(e.feeCRC)}</Text>
           {lastClaim(e.id) ? (
             <View style={{ marginTop: 6, padding: spacing.sm, borderRadius: 10, backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.gold }}>

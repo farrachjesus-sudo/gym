@@ -6,7 +6,7 @@ import { monthKey, monthlyRanking, shiftMonth, shortName } from '../src/domain/r
 import { EXERCISES } from '../src/data/seed';
 import { formatCRC, parseCRC, ENROLLMENT_FEE_CRC } from '../src/domain/money';
 import type { Booking, Enrollment, Payment, TrainingSession, User } from '../src/domain/models';
-import { cleanUsername, isUsername } from '../src/domain/rules';
+import { cleanUsername, internalEmail, internalName, isUsername, shownEmail, shownName } from '../src/domain/rules';
 import { advice, intakeText, RED_FLAGS } from '../src/domain/physio';
 import { streak, trainingDates } from '../src/domain/streak';
 import { buildClientNotices, buildPhysioNotices } from '../src/domain/clientNotices';
@@ -388,4 +388,10 @@ test('avisos del cliente: solo lo suyo y sin contenido de fisioterapia', () => {
   });
   assert.deepEqual(n.map((x) => x.id), ['fis-f', 'men-1', 'pag-p']);
   assert.deepEqual(buildPhysioNotices([{ id: 'g', sender: 'client', clientId: 'ana', at: '2026-12-26', read: false }]).map((x) => x.href), ['/fisio/ana']);
+});
+
+test('cuenta web solo con usuario: el correo interno y el nombre de relleno no se muestran', () => {
+  assert.equal(shownEmail(internalEmail('ana123')), ''); assert.equal(shownEmail('ana@correo.cr'), 'ana@correo.cr');
+  assert.equal(shownName(internalName('ana123')), 'ana123'); assert.equal(shownName('ana.7 C.'), 'ana.7');
+  for (const real of ['Ana Rojas', 'Ana Cliente', 'Ana C.', 'Cliente eliminado']) assert.equal(shownName(real), real);
 });

@@ -1,3 +1,4 @@
+import { shownEmail } from '../../../domain/rules';
 import { StreakBadge } from '../../../components/StreakCard';
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -84,7 +85,7 @@ export default function ClienteDetalle() {
             </Card>
           ) : (
             <Card>
-              <Text style={type.body}>{c.email}</Text>
+              <Text style={type.body}>{shownEmail(c.email) || 'Sin correo'}</Text>
               <Text style={type.body}>{c.phone}</Text>
               <Text style={[type.small, { marginTop: 8 }]}>Objetivo: <Text style={{ color: colors.white }}>{c.profile?.goal || '—'}</Text></Text>
               <Text style={type.small}>Experiencia: <Text style={{ color: colors.white }}>{c.profile?.experience || '—'}</Text></Text>

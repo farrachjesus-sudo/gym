@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Logo, Tagline, Wordmark } from '../components/brand';
 import { Button, Field, Header, Screen } from '../components/ui';
@@ -39,7 +39,8 @@ export default function Login() {
       </View>
       <Text style={[type.title, { marginBottom: spacing.lg }]}>{VARIANT === 'entrenador' ? 'Panel del entrenador' : 'Ingresar'}</Text>
       {VARIANT !== 'entrenador' ? <SocialButtons /> : null}
-      <Field label={MODE === 'remote' && VARIANT !== 'entrenador' ? 'Usuario o correo' : 'Correo electrónico'} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="username" />
+      <Field label={MODE === 'remote' && VARIANT !== 'entrenador' ? (Platform.OS === 'web' ? 'Usuario' : 'Usuario o correo') : 'Correo electrónico'}
+        hint={Platform.OS === 'web' && VARIANT !== 'entrenador' ? '¿Aún no tienes usuario? Escribe el correo de tu cuenta.' : undefined} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="username" />
       <Field label="Contraseña" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" onSubmitEditing={submit} />
       <Button label="Ingresar" loading={busy} onPress={submit} />
       {MODE === 'remote' && VARIANT !== 'entrenador' ? (

@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { Badge, Button, Chip, Empty, Field, Header, ListRow, Screen } from '../../components/ui';
 import { MembershipBadge } from '../../components/Membership';
-import { membership } from '../../domain/rules';
+import { membership, shownEmail } from '../../domain/rules';
 import { useNow } from '../../hooks/useNow';
 import { useDb } from '../../data/store';
 import { MODALITY_LABEL, type AccountStatus } from '../../domain/models';
@@ -30,7 +30,7 @@ export default function Clientes() {
       </ScrollView>
       <Button variant="outline" icon="person-add-outline" label="Registrar cliente" onPress={() => router.push('/admin/registrar')} style={{ marginBottom: spacing.md }} />
       {list.length ? list.map((u) => (
-        <ListRow key={u.id} icon="person-outline" title={u.name} subtitle={`${u.username ? `@${u.username} · ` : ''}${u.email} · ${u.profile ? MODALITY_LABEL[u.profile.modality] : ''}`}
+        <ListRow key={u.id} icon="person-outline" title={u.name} subtitle={`${u.username ? `@${u.username} · ` : ''}${shownEmail(u.email) ? `${shownEmail(u.email)} · ` : ''}${u.profile ? MODALITY_LABEL[u.profile.modality] : ''}`}
           right={u.status === 'active' && u.paidUntil ? <MembershipBadge paidUntil={u.paidUntil} /> : <View><Badge label={LABEL[u.status]} tone={u.status === 'active' ? 'success' : u.status === 'pending' ? 'warning' : 'danger'} /></View>}
           onPress={() => router.push(`/admin/cliente/${u.id}`)} />
       )) : <Empty icon="people-outline" title="Sin clientes" text="Los clientes aparecen cuando crean su cuenta." />}

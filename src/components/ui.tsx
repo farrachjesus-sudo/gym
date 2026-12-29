@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type TextInputProps, type ViewStyle, type StyleProp,
@@ -99,15 +99,18 @@ export function SectionTitle({ overline, title, action }: { overline?: string; t
   );
 }
 
-export function Field({ label, hint, error, ...props }: TextInputProps & { label: string; hint?: string; error?: string }) {
+export function Field({ label, hint, error, reveal, ...props }: TextInputProps & { label: string; hint?: string; error?: string; /** Botón para ver la contraseña que se escribe. */ reveal?: boolean }) {
+  const [shown, setShown] = useState(false);
   return (
     <View style={{ marginBottom: spacing.md }}>
       <Text style={styles.label}>{label.toUpperCase()}</Text>
       <TextInput
         placeholderTextColor={colors.textDim} selectionColor={colors.gold}
         {...props}
+        secureTextEntry={props.secureTextEntry && !shown}
         style={[styles.input, props.multiline && { minHeight: 90, textAlignVertical: 'top' }, error ? { borderColor: colors.danger } : null, props.style]}
       />
+      {reveal ? <Text accessibilityRole="button" onPress={() => setShown(!shown)} style={[type.small, { color: colors.gold, fontWeight: '800', paddingVertical: 8 }]}>{shown ? 'Ocultar contraseña' : 'Ver contraseña'}</Text> : null}
       {error ? <Text style={[type.small, { color: colors.danger, marginTop: 4 }]}>{error}</Text> : hint ? <Text style={[type.small, { marginTop: 4 }]}>{hint}</Text> : null}
     </View>
   );

@@ -1,3 +1,4 @@
+import { shownEmail } from '../../domain/rules';
 import React, { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -39,7 +40,7 @@ export default function Tarjetas() {
             <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
               <View style={{ flex: 1 }}>
                 <Text style={type.subtitle}>{e?.fullName ?? 'Cliente'}</Text>
-                {e ? <Text style={type.small}>{e.email} · {e.phone}</Text> : null}
+                {e ? <Text style={type.small}>{[shownEmail(e.email), e.phone].filter(Boolean).join(' · ')}</Text> : null}
                 <Text style={{ color: colors.gold, fontSize: 20, fontWeight: '800', marginTop: 4 }}>
                   {o.expectedCurrency && o.expectedCurrency !== 'CRC' ? `${o.expectedAmount?.toFixed(2)} ${o.expectedCurrency}` : formatCRC(o.amountCRC)}
                 </Text>

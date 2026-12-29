@@ -72,7 +72,7 @@ const opt = <T>(v: T | null | undefined): T | undefined => (v == null ? undefine
 const num = (v: unknown): number | undefined => (v == null ? undefined : Number(v));
 
 const toUser = (r: Row): User => ({
-  id: r.id, role: r.role, email: r.email, name: r.name, phone: r.phone ?? '',
+  id: r.id, role: r.role, email: r.email, name: Rules.shownName(r.name), phone: r.phone ?? '',
   passwordHash: '', salt: '', status: r.status, mustChangePassword: false, failedLogins: 0, createdAt: iso(r.created_at),
   profile: r.role === 'client' ? {
     goal: r.goal ?? '', experience: r.experience ?? '', modality: r.modality, relevantInfo: r.relevant_info ?? '',
@@ -83,14 +83,14 @@ const toUser = (r: Row): User => ({
   incomplete: r.role === 'client' && 'username' in r && (!r.username || !r.consent_given), // sin la columna: servidor sin actualizar
 });
 const toEnrollment = (r: Row): Enrollment => ({
-  id: r.id, fullName: r.full_name, email: r.email, phone: r.phone, goal: r.goal, experience: r.experience,
+  id: r.id, fullName: Rules.shownName(r.full_name), email: r.email, phone: r.phone, goal: r.goal, experience: r.experience,
   modality: r.modality, relevantInfo: r.relevant_info, consentGiven: !!r.consent_given, feeCRC: r.fee_crc, status: r.status,
   createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), userId: opt(r.user_id),
   confirmationCode: opt(r.confirmation_code), confirmedAt: r.confirmed_at ? iso(r.confirmed_at) : undefined,
   free: !!r.free, freeReason: r.free_reason ?? '',
 });
 const toPayment = (r: Row): Payment => ({
-  id: r.id, enrollmentId: opt(r.enrollment_id), clientId: opt(r.client_id), payerName: r.payer_name, concept: r.concept,
+  id: r.id, enrollmentId: opt(r.enrollment_id), clientId: opt(r.client_id), payerName: Rules.shownName(r.payer_name), concept: r.concept,
   amountCRC: r.amount_crc, method: r.method, reference: r.reference, paidAt: iso(r.paid_at), status: r.status,
   provider: r.provider, recordedBy: r.recorded_by ?? '', confirmedBy: opt(r.confirmed_by),
   confirmedAt: r.confirmed_at ? iso(r.confirmed_at) : undefined, createdAt: iso(r.created_at), notes: r.notes,
@@ -382,8 +382,18 @@ async function signUp(email: string, password: string, data: Record<string, stri
   return enter(res.data.user!);
 }
 
-/** Registro propio: nombre completo, correo y contraseña. La cuenta queda PENDIENTE hasta que se paga la inscripción. */
+/**
+ * Registro propio. La cuenta queda PENDIENTE hasta que se paga la inscripción. Android: nombre completo, correo y contraseña.
+ * Web: solo usuario y contraseña.
+ */
 export async function registerAccount(f: RegisterInput): Promise<User> {
+  if (WEB) {
+    const pw = Rules.passwordProblems(f.password);
+    const user = await freeUsername(f.username);
+    if (pw) fail(pw);
+    if (!f.consent) fail('Acepta la política de privacidad para crear tu cuenta.');
+    return signUp(Rules.internalEmail(user), f.password, { self_signup: '1', full_name: Rules.internalName(user), consent: '1', username: user });
+  }
   const fullName = sanitize(f.fullName, 120).replace(/\s+/g, ' ');
   if (fullName.length < 3 || !fullName.includes(' ')) fail('Escribe tu nombre completo (nombre y apellido).');
   if (!Rules.isEmail(f.email)) fail('Correo no válido.');
@@ -483,7 +493,7 @@ export async function registerPhysio(f: { fullName: string; email: string; code:
 /** Podio del mes: los 3 primeros (nombre e inicial del apellido y lo logrado). Solo clientes activos y el admin. */
 export async function monthlyPodium(month: string): Promise<PodiumRow[]> {
   const rows = await rpc<Row[]>('monthly_podium', { p_month: month });
-  return (rows ?? []).map((r) => ({ place: r.place, name: r.name, points: r.points, attendances: r.attendances, workoutDays: r.workout_days, sets: r.sets }));
+  return (rows ?? []).map((r) => ({ place: r.place, name: Rules.shownName(r.name), points: r.points, attendances: r.attendances, workoutDays: r.workout_days, sets: r.sets }));
 }
 
 export async function setupAdmin(input: SetupInput): Promise<User> {
@@ -510,7 +520,9 @@ export async function activateAccount(email: string, code: string, password: str
 }
 
 /** Restablece la contraseña con el código que generó el entrenador. */
-export async function redeemResetCode(email: string, code: string, password: string): Promise<void> {
+export async function redeemResetCode(id: string, code: string, password: string): Promise<void> {
+  const user = Rules.cleanUsername(id);
+  const email = user && !user.includes('@') ? Rules.internalEmail(user) : id;
   if (!Rules.isEmail(email)) fail('Correo no válido.');
   const pwErr = Rules.passwordProblems(password);
   if (pwErr) fail(pwErr);

@@ -11,7 +11,7 @@ import * as api from '../../../data/api';
 import { useDb } from '../../../data/store';
 import { MODALITY_LABEL } from '../../../domain/models';
 import { formatCRC } from '../../../domain/money';
-import { ENROLLMENT_STATUS_LABEL, confirmedEnrollmentPaid, enrollmentReference, isEnrollmentFeeCovered } from '../../../domain/rules';
+import { ENROLLMENT_STATUS_LABEL, confirmedEnrollmentPaid, enrollmentReference, isEnrollmentFeeCovered, shownEmail } from '../../../domain/rules';
 import { colors, spacing, type } from '../../../theme';
 import { fmtDateTime } from '../../../utils/dates';
 
@@ -63,7 +63,7 @@ export default function InscripcionDetalle() {
         <Badge label={MODALITY_LABEL[e.modality]} tone="muted" />
       </View>
       <Card>
-        <Text style={type.body}>{e.email}</Text>
+        <Text style={type.body}>{shownEmail(e.email) || 'Sin correo'}</Text>
         <Text style={type.body}>{e.phone}</Text>
         <Text style={[type.small, { marginTop: 8 }]}>Objetivo: <Text style={{ color: colors.white }}>{e.goal || '—'}</Text></Text>
         <Text style={type.small}>Experiencia: <Text style={{ color: colors.white }}>{e.experience || '—'}</Text></Text>
@@ -84,7 +84,7 @@ export default function InscripcionDetalle() {
         <Card highlight>
           <Text style={type.overline}>{credentials.kind === 'activation_code' ? 'INSCRIPCIÓN CONFIRMADA' : 'CUENTA ACTIVADA'}</Text>
           {credentials.code ? <Text style={type.body}>Código de inscripción: <Text style={{ color: colors.gold, fontWeight: '800' }}>{credentials.code}</Text></Text> : null}
-          <Text style={type.body}>Usuario: {e.email}</Text>
+          <Text style={type.body}>Usuario: {shownEmail(e.email) || e.fullName}</Text>
           <Text style={type.body}>{credentials.kind === 'activation_code' ? 'Código de activación' : 'Contraseña temporal'}: <Text selectable style={{ color: colors.gold, fontWeight: '800', letterSpacing: 1 }}>{credentials.secret}</Text></Text>
           <Text style={[type.small, { marginTop: 8 }]}>
             {credentials.kind === 'activation_code'

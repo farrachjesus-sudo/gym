@@ -13,7 +13,7 @@ a la Ley N.º 8968 de Protección de la Persona frente al Tratamiento de sus Dat
 
 | Dato | Para qué se usa |
 |---|---|
-| Nombre, correo electrónico y teléfono | Identificarte, gestionar tu inscripción y contactarte |
+| Nombre, correo electrónico y teléfono (en la web, solo tu nombre de usuario) | Identificarte, gestionar tu inscripción y contactarte |
 | Nombre de usuario, único para cada persona | Entrar a tu cuenta y que nadie se confunda |
 | Objetivo deportivo, experiencia y modalidad | Personalizar tu entrenamiento |
 | Información relevante de salud, lesiones o preferencias (**opcional, solo con tu consentimiento**) | Adaptar los ejercicios y cuidar tu seguridad |
@@ -68,7 +68,7 @@ personales. Por obligaciones contables y tributarias, el importe y la fecha de l
 Puedes acceder a tus datos, corregirlos, retirar tu consentimiento o pedir su eliminación:
 
 - **Desde la aplicación:** *Perfil → Eliminar mi cuenta* (se pide tu contraseña). La eliminación es inmediata.
-- **Sin la aplicación:** escribe por WhatsApp o llama al **+506 7008-1490** indicando tu nombre y el correo
+- **Sin la aplicación:** escribe por WhatsApp o llama al **+506 7008-1490** indicando tu usuario, o tu nombre y el correo
   de tu cuenta. Atendemos la solicitud en un plazo máximo de 5 días hábiles.
 
 También puedes acudir a la Agencia de Protección de Datos de los Habitantes (PRODHAB) de Costa Rica.
@@ -97,5 +97,5 @@ el correo, el teléfono, las medidas ni la información de salud.
 
 ## Registro propio
 
-Al crear su cuenta, el cliente da su nombre completo y su correo, y acepta esta política. La cuenta queda pendiente
+Al crear su cuenta, el cliente da su nombre completo y su correo (en la web, solo un usuario), y acepta esta política. La cuenta queda pendiente
 y no ve nada hasta que su inscripción se paga y se confirma.

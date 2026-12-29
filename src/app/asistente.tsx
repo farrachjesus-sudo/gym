@@ -93,7 +93,7 @@ export default function Asistente() {
         if (confirmed) {
           const code = enrollment?.confirmationCode;
           return [{ from: 'bot', text: code ? 'Este es tu código de acceso. Guárdalo: es el comprobante de tu primer pago. Para entrar usa tu usuario o correo y tu contraseña.'
-            : 'Tu cuenta ya está activa. Entra con tu correo y tu contraseña.', code, enter: true }];
+            : 'Tu cuenta ya está activa. Entra con tu usuario o correo y tu contraseña.', code, enter: true }];
         }
         return [{ from: 'bot', text: 'Tu código de acceso te llega aquí en cuanto se confirme tu pago. Si ya pagaste, toca «¿Ya recibieron mi pago?» en un momento.' }];
       case 'pagar':
