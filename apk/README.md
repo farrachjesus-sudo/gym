@@ -5,10 +5,10 @@
 **FARRACH COACH** es el panel del administrador: clientes, inscripciones, pagos, rutinas, ejercicios,
 música, ranking del mes, cronómetros, sesiones, asistencia, mensajes, contenidos y precios. No deja ingresar a clientes.
 
-## `farrach-performance-cliente.apk` — app de los clientes
+## Los clientes usan la web
 
-**FARRACH PERFORMANCE** para clientes: inscripción y pago, activación de cuenta, rutinas, ejercicios,
-cronómetro con música, reservas, progreso, ranking del mes y mensajes con el entrenador. No tiene panel.
+Ya no se reparte APK de clientes. Android y iPhone entran en https://farrachperformance.expo.app/ y la agregan a la
+pantalla de inicio. Quien ya tenía instalada la app de Android puede seguir usándola, pero no recibirá versiones nuevas.
 
 ## Las dos apps están en línea
 
@@ -23,8 +23,8 @@ cronómetro con música, reservas, progreso, ranking del mes y mensajes con el e
 ## Códigos QR para descargar
 
 En `apk/qr/` (enlaces fijos: siguen funcionando con cada actualización):
-- `clientes-cartel.png`: cartel para imprimir (A4) con el QR de la app de clientes.
-- `clientes-compartir.png`: imagen para redes sociales o WhatsApp con el QR de la app de clientes.
+- `clientes-cartel.png`: cartel para imprimir (A4) con el QR de la web de clientes.
+- `clientes-compartir.png`: imagen para redes sociales o WhatsApp con el QR de la web de clientes.
 - `admin-coach.png`: QR de FARRACH COACH, solo para el entrenador.
 - `qr-clientes.png` y `qr-admin.png`: los códigos solos.
 - `clientes-iphone-cartel.png`, `clientes-iphone-compartir.png` y `qr-clientes-iphone.png`: la app de clientes para iPhone

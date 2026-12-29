@@ -4,15 +4,16 @@
 
 > "Un coach que te entiende, te cuida y te ayuda a alcanzar tu máximo potencial".
 
-## 📲 Descargar las apps (Android)
+## 📲 Las apps
 
-Son **dos apps**, desde el mismo código:
+El entrenador usa un APK de Android; los clientes, la web (Android y iPhone):
 
 | App | Para quién | Descarga |
 |---|---|---|
 | **FARRACH COACH** | El entrenador: panel, clientes, rutinas, pagos, sesiones y mensajes | [![Descargar FARRACH COACH](https://img.shields.io/badge/DESCARGAR-FARRACH%20COACH-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-coach.apk) |
-| **FARRACH PERFORMANCE** | Los clientes: inscripción, entrenamiento, reservas, progreso y mensajes | [![Descargar FARRACH PERFORMANCE](https://img.shields.io/badge/DESCARGAR-FARRACH%20PERFORMANCE-C9A66B?style=for-the-badge&logo=android&logoColor=white&labelColor=080808)](https://github.com/farrachjesus-sudo/gym/raw/main/apk/farrach-performance-cliente.apk) |
-| **FARRACH PERFORMANCE en iPhone** | Los clientes con iPhone: se abre en Safari y se agrega a la pantalla de inicio | https://farrachperformance.expo.app/ |
+| **FARRACH PERFORMANCE** | Los clientes, en Android y iPhone: se abre en el navegador y se agrega a la pantalla de inicio | https://farrachperformance.expo.app/ |
+
+Para instalar FARRACH COACH:
 
 1. Abre este enlace **desde tu teléfono Android** y toca el botón de descarga.
 2. Abre el archivo descargado.
@@ -33,7 +34,7 @@ entrenamiento funcional.
 | **Panel admin (solo el propietario)** | Registrar clientes · activar/suspender · rutinas · ejercicios · cronómetros · **ranking del mes** · **música de la app (subir tus pistas o enlaces, activar/desactivar)** · sesiones y reservas · asistencia · inscripciones · pagos · mensajes · contenidos · precios |
 | **Pagos** | **SINPE Móvil 7192-2679**: el cliente ve el número, el monto y su referencia con botones para copiarlos · **tarjeta** opcional con el enlace de tu proveedor (la app nunca ve datos de tarjetas) · registro manual (tarjeta, efectivo, transferencia, SINPE Móvil) · confirmación · historial · confirmación de inscripción compartible. **Una inscripción nunca pasa a "pagada" por un botón del cliente**: exige un pago confirmado por el admin que cubra ₡2.500 |
 | **Ejercicios** | Biblioteca de **84 ejercicios** con instrucciones y seguridad: boxeo, piernas, brazos, tren superior e inferior, y trabajo con mancuernas, barra, kettlebell, saco de arena, balón medicinal, bandas y cuerdas de batalla. El entrenador crea, edita y elimina los suyos |
-| **Registro propio** | El cliente crea su cuenta con **nombre completo, usuario único, correo y contraseña** (Android y iPhone). Queda pendiente y **entra al pagar** la inscripción: con tarjeta o PayPal se activa sola; por SINPE, al confirmarla el entrenador |
+| **Registro propio** | El cliente crea su cuenta en la web con **usuario único y contraseña**. Queda pendiente y **entra al pagar** la inscripción: con tarjeta o PayPal se activa sola; por SINPE, al confirmarla el entrenador |
 | **Asistente** | Chat del cliente que le dice si ya se recibió su pago (según el servidor), cuánto, por qué medio y cuándo, y le da su **código de acceso** al confirmarse. Con **«Ya pagué»** el cliente avisa (con su comprobante) y el aviso llega a tu panel: el asistente solo da el código cuando tú confirmas el pago |
 | **Pagos por revisar** | En el panel: los clientes registrados que esperan confirmación; un toque confirma su SINPE y su cuenta se activa al instante |
 | **Ranking del mes** | Podio de 1.º, 2.º y 3.er lugar de cada mes por esfuerzo (asistencias, días entrenados, series y medidas) · tabla completa y cuántos clientes tienes · anuncio del podio · **todos los clientes ven el podio** (1.º, 2.º y 3.er lugar con nombre e inicial y lo logrado) y su propio lugar |
