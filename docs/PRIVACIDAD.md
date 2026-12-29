@@ -16,7 +16,7 @@ a la Ley N.º 8968 de Protección de la Persona frente al Tratamiento de sus Dat
 | Nombre, correo electrónico y teléfono (en la web, solo tu nombre de usuario) | Identificarte, gestionar tu inscripción y contactarte |
 | Nombre de usuario, único para cada persona | Entrar a tu cuenta y que nadie se confunda |
 | Objetivo deportivo, experiencia y modalidad | Personalizar tu entrenamiento |
-| Información relevante de salud, lesiones o preferencias (**opcional, solo con tu consentimiento**) | Adaptar los ejercicios y cuidar tu seguridad |
+| Condición física, lesiones e información relevante de salud o preferencias, tuyas y de la persona con quien compartes la cuenta (**opcional, solo con tu consentimiento**) | Adaptar los ejercicios y cuidar tu seguridad |
 | Rutinas, cargas, repeticiones, esfuerzo percibido y medidas corporales que registras | Mostrar tu progreso y ajustar tu plan |
 | Reservas y asistencia | Organizar las sesiones (grupos de máximo 6 personas) |
 | Pagos (importe en colones, fecha, método y referencia) | Llevar el control de la inscripción y los pagos |

@@ -587,3 +587,5 @@ const onlineOnly = (): never => fail('Disponible solo cuando la app está conect
 export async function activateAccount(_email: string, _code: string, _password: string): Promise<User> { return onlineOnly(); }
 export async function redeemResetCode(_email: string, _code: string, _password: string): Promise<void> { onlineOnly(); }
 export async function newActivationCode(_actor: User, _enrollmentId: string): Promise<IssuedSecret> { return onlineOnly(); }
+
+export async function signupExtras(): Promise<boolean> { return false; }

@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Badge, Button, Empty, Header, ListRow, Screen, Segmented } from '../../components/ui';
 import { useDb } from '../../data/store';
 import { MODALITY_LABEL } from '../../domain/models';
-import { activeBookings, clampCapacity } from '../../domain/rules';
+import { bookedSeats, clampCapacity } from '../../domain/rules';
 import { spacing } from '../../theme';
 import { fmtDateTime } from '../../utils/dates';
 import { useNow } from '../../hooks/useNow';
@@ -22,7 +22,7 @@ export default function Sesiones() {
       <Button icon="add" label="Crear sesión" onPress={() => router.push('/admin/sesion/nueva')} style={{ marginBottom: spacing.md }} />
       <Segmented value={when} onChange={setWhen} options={[{ value: 'proximas', label: 'Próximas' }, { value: 'pasadas', label: 'Pasadas' }]} />
       {list.length ? list.map((s) => {
-        const booked = activeBookings(s.id, db.bookings).length;
+        const booked = bookedSeats(s.id, db.bookings);
         const cap = clampCapacity(s.modality, s.capacity);
         return (
           <ListRow key={s.id} icon={s.modality === 'grupo' ? 'people-outline' : 'person-outline'} title={s.title}

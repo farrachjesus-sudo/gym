@@ -63,7 +63,11 @@ export function checkPhotoPick(p: PhotoPick): { ext: string; type: string } {
 export interface MyRank { place: number; points: number; participants: number; attendances: number; workoutDays: number; sets: number; measurementDays: number }
 
 /** Registro propio de un cliente: queda pendiente hasta pagar la inscripción. */
-export interface RegisterInput { username: string; fullName: string; email: string; password: string; consent: boolean }
+export interface RegisterInput {
+  username: string; fullName: string; email: string; password: string; consent: boolean;
+  /** Solo la web: 1 o 2 personas. La primera usa `username`. */
+  extras?: { people: { username: string; condition: string; injuries: string }[] };
+}
 
 export type SocialProvider = 'google' | 'apple';
 export interface PhysioMessage { id: string; sender: 'client' | 'physio'; body: string; createdAt: string; read: boolean }

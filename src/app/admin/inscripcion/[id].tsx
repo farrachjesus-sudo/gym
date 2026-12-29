@@ -66,8 +66,8 @@ export default function InscripcionDetalle() {
         <Text style={type.body}>{shownEmail(e.email) || 'Sin correo'}</Text>
         <Text style={type.body}>{e.phone}</Text>
         <Text style={[type.small, { marginTop: 8 }]}>Objetivo: <Text style={{ color: colors.white }}>{e.goal || '—'}</Text></Text>
-        <Text style={type.small}>Experiencia: <Text style={{ color: colors.white }}>{e.experience || '—'}</Text></Text>
-        <Text style={type.small}>Información relevante: <Text style={{ color: colors.white }}>{e.relevantInfo || '—'}</Text></Text>
+        <Text style={type.small}>Condición física: <Text style={{ color: colors.white }}>{e.experience || '—'}</Text></Text>
+        <Text style={type.small}>Lesiones o información relevante: <Text style={{ color: colors.white }}>{e.relevantInfo || '—'}</Text></Text>
         <Text style={type.small}>Consentimiento: {e.consentGiven ? 'Sí' : 'No'}</Text>
         <Text style={[type.small, { marginTop: 8 }]}>Solicitada: {fmtDateTime(e.createdAt)}</Text>
         <Text style={[type.small, { marginTop: 4 }]}>Referencia de pago: <Text style={{ color: colors.gold, fontWeight: '800' }}>{enrollmentReference(e.id)}</Text></Text>

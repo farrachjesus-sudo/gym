@@ -79,7 +79,7 @@ const toUser = (r: Row): User => ({
     consentGiven: !!r.consent_given, consentAt: r.consent_at ? iso(r.consent_at) : undefined,
   } : undefined,
   paidUntil: r.role === 'client' && r.paid_until ? iso(r.paid_until) : undefined,
-  username: r.username ?? undefined,
+  username: r.username ?? undefined, partnerUsername: r.partner_username ?? undefined,
   incomplete: r.role === 'client' && 'username' in r && (!r.username || !r.consent_given), // sin la columna: servidor sin actualizar
 });
 const toEnrollment = (r: Row): Enrollment => ({
@@ -122,7 +122,7 @@ const toSession = (r: Row): TrainingSession => ({
   id: r.id, title: r.title, modality: r.modality, area: r.area, startsAt: iso(r.starts_at), durationMin: r.duration_min,
   capacity: r.capacity, location: r.location, notes: r.notes, clientId: opt(r.client_id), cancelled: !!r.cancelled,
 });
-const toBooking = (r: Row): Booking => ({ id: r.id, sessionId: r.session_id, clientId: r.client_id, status: r.status, createdAt: iso(r.created_at) });
+const toBooking = (r: Row): Booking => ({ id: r.id, sessionId: r.session_id, clientId: r.client_id, status: r.status, createdAt: iso(r.created_at), seats: r.seats ?? 1 });
 const toLog = (r: Row): WorkoutLog => ({
   id: r.id, clientId: r.client_id, routineId: opt(r.routine_id), title: r.title, date: iso(r.date), entries: r.entries ?? [],
   completed: !!r.completed, durationSec: opt(r.duration_sec), rpe: opt(r.rpe), notes: r.notes,
@@ -196,7 +196,7 @@ async function load(table: Table): Promise<Partial<Database>> {
       const occ = await rpc<{ session_id: string; booked: number }[]>('session_occupancy');
       const others: Booking[] = [];
       for (const o of occ ?? []) {
-        const mine = own.filter((b) => b.sessionId === o.session_id && b.status !== 'cancelada').length;
+        const mine = own.filter((b) => b.sessionId === o.session_id && b.status !== 'cancelada').reduce((n, b) => n + (b.seats ?? 1), 0);
         for (let i = 0; i < o.booked - mine; i++) {
           others.push({ id: `ocupada-${o.session_id}-${i}`, sessionId: o.session_id, clientId: '', status: 'reservada', createdAt: '' });
         }
@@ -392,7 +392,16 @@ export async function registerAccount(f: RegisterInput): Promise<User> {
     const user = await freeUsername(f.username);
     if (pw) fail(pw);
     if (!f.consent) fail('Acepta la política de privacidad para crear tu cuenta.');
-    return signUp(Rules.internalEmail(user), f.password, { self_signup: '1', full_name: Rules.internalName(user), consent: '1', username: user });
+    const x = f.extras;
+    if (x && x.people.some((p) => !p.condition)) fail('Elige la condición física.');
+    const second = x?.people[1];
+    const partner = second ? await freeUsername(second.username) : '';
+    if (partner && partner === user) fail('Cada persona necesita un nombre de usuario distinto.');
+    return signUp(Rules.internalEmail(user), f.password, {
+      self_signup: '1', full_name: Rules.internalName(user), consent: '1', username: user,
+      ...(x ? { condition: x.people[0].condition, injuries: sanitize(x.people[0].injuries, 300) } : {}),
+      ...(second ? { partner_username: partner, partner_condition: second.condition, partner_injuries: sanitize(second.injuries, 300) } : {}),
+    });
   }
   const fullName = sanitize(f.fullName, 120).replace(/\s+/g, ' ');
   if (fullName.length < 3 || !fullName.includes(' ')) fail('Escribe tu nombre completo (nombre y apellido).');
@@ -402,6 +411,11 @@ export async function registerAccount(f: RegisterInput): Promise<User> {
   if (!f.consent) fail('Acepta la política de privacidad para crear tu cuenta.');
   const username = await freeUsername(f.username);
   return signUp(f.email, f.password, { self_signup: '1', full_name: fullName, consent: '1', username });
+}
+
+/** ¿El servidor ya guarda la segunda persona y la condición física? Si no, la web no las pide (se perderían). */
+export async function signupExtras(): Promise<boolean> {
+  try { return !!(await rpc<boolean>('signup_extras')); } catch { return false; }
 }
 
 /** Comprueba el formato y que nadie más use ese nombre de usuario. */

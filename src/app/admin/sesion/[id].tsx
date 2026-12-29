@@ -7,7 +7,7 @@ import { useMe } from '../../../context/AuthContext';
 import * as api from '../../../data/api';
 import { useDb } from '../../../data/store';
 import { AREA_LABEL, type Area, type Modality, type TrainingSession } from '../../../domain/models';
-import { activeBookings, clampCapacity, GROUP_MAX_CAPACITY, seatsLeft } from '../../../domain/rules';
+import { bookedSeats, clampCapacity, GROUP_MAX_CAPACITY, seatsLeft } from '../../../domain/rules';
 import { colors, spacing, type } from '../../../theme';
 import { pad, parseLocal, ymd } from '../../../utils/dates';
 
@@ -51,7 +51,7 @@ export default function SesionEditor() {
       <Header overline={existing ? 'SESIÓN' : 'NUEVA SESIÓN'} title={s.title} />
       {existing ? (
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: spacing.md }}>
-          <Badge label={`${activeBookings(existing.id, db.bookings).length}/${clampCapacity(existing.modality, existing.capacity)} reservadas`} />
+          <Badge label={`${bookedSeats(existing.id, db.bookings)}/${clampCapacity(existing.modality, existing.capacity)} reservadas`} />
           {existing.cancelled ? <Badge label="Cancelada" tone="danger" /> : <Badge label={`${seatsLeft(existing, db.bookings)} libres`} tone="success" />}
         </View>
       ) : null}

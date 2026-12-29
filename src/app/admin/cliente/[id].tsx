@@ -85,11 +85,12 @@ export default function ClienteDetalle() {
             </Card>
           ) : (
             <Card>
+              {c.partnerUsername ? <Text style={[type.body, { color: colors.gold, fontWeight: '800' }]}>Entrenan 2 personas: @{c.username} y @{c.partnerUsername}</Text> : null}
               <Text style={type.body}>{shownEmail(c.email) || 'Sin correo'}</Text>
               <Text style={type.body}>{c.phone}</Text>
               <Text style={[type.small, { marginTop: 8 }]}>Objetivo: <Text style={{ color: colors.white }}>{c.profile?.goal || '—'}</Text></Text>
-              <Text style={type.small}>Experiencia: <Text style={{ color: colors.white }}>{c.profile?.experience || '—'}</Text></Text>
-              <Text style={type.small}>Información relevante: <Text style={{ color: colors.white }}>{c.profile?.relevantInfo || '—'}</Text></Text>
+              <Text style={type.small}>Condición física: <Text style={{ color: colors.white }}>{c.profile?.experience || '—'}</Text></Text>
+              <Text style={type.small}>Lesiones o información relevante: <Text style={{ color: colors.white }}>{c.profile?.relevantInfo || '—'}</Text></Text>
               <Text style={type.small}>Cliente desde {fmtDate(c.createdAt)}{enrollment?.confirmationCode ? ` · ${enrollment.confirmationCode}` : ''}</Text>
               <Button small variant="ghost" icon="create-outline" label="Editar" onPress={() => setEdit(true)} />
             </Card>

@@ -20,9 +20,14 @@ export function activeBookings(sessionId: string, bookings: Booking[]): Booking[
   return bookings.filter((b) => b.sessionId === sessionId && b.status !== 'cancelada');
 }
 
+/** Personas con reserva activa: una pareja cuenta como 2. */
+export const bookedSeats = (sessionId: string, bookings: Booking[]): number => activeBookings(sessionId, bookings).reduce((n, b) => n + (b.seats ?? 1), 0);
+/** Plazas que necesita un cliente en una sesión. */
+export const seatsFor = (session: TrainingSession, client: User): number => (session.modality === 'grupo' && client.partnerUsername ? 2 : 1);
+
 export function seatsLeft(session: TrainingSession, bookings: Booking[]): number {
   const cap = clampCapacity(session.modality, session.capacity);
-  return Math.max(0, cap - activeBookings(session.id, bookings).length);
+  return Math.max(0, cap - bookedSeats(session.id, bookings));
 }
 
 export type BookingCheck = { ok: true } | { ok: false; reason: string };
@@ -38,13 +43,14 @@ export function canBook(session: TrainingSession, client: User | undefined, book
   if (activeBookings(session.id, bookings).some((b) => b.clientId === client.id)) {
     return { ok: false, reason: 'Ya tienes una reserva en esta sesión.' };
   }
-  if (seatsLeft(session, bookings) <= 0) return { ok: false, reason: 'No quedan plazas disponibles.' };
+  const need = seatsFor(session, client);
+  if (seatsLeft(session, bookings) < need) return { ok: false, reason: need === 2 ? 'No quedan 2 plazas para ustedes.' : 'No quedan plazas disponibles.' };
   return { ok: true };
 }
 
 /** El admin no puede reducir la capacidad por debajo de las reservas existentes. */
 export function canSetCapacity(session: TrainingSession, newCapacity: number, bookings: Booking[]): BookingCheck {
-  const booked = activeBookings(session.id, bookings).length;
+  const booked = bookedSeats(session.id, bookings);
   if (newCapacity > maxCapacityFor(session.modality)) {
     return { ok: false, reason: `Máximo ${maxCapacityFor(session.modality)} plaza(s) para esta modalidad.` };
   }

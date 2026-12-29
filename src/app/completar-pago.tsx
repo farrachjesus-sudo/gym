@@ -32,7 +32,7 @@ export default function CompletarPago() {
   // Pago confirmado: el asistente le avisa y le da su código de acceso.
   if (user.status === 'active') return <Redirect href={{ pathname: '/asistente', params: { pago: '1' } }} />;
   const check = async () => { setChecking(true); try { await api.refresh(); } finally { setChecking(false); } };
-  const first = user.name.split(' ')[0];
+  const first = (user.partnerUsername ? user.name : user.name.split(' ')[0]);
   return (
     <Screen>
       <View style={{ alignItems: 'center', marginTop: spacing.xl, gap: spacing.md }}>

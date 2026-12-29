@@ -55,7 +55,7 @@ export function monthlyRanking(input: {
     const mDays = new Set(input.measurements.filter((m) => m.clientId === c.id && monthKey(m.date) === month).map((m) => dayKey(m.date))).size;
     const measurementDays = Math.min(mDays, POINTS.maxMeasurementDays);
     const points = attendances * POINTS.attendance + days.size * POINTS.workoutDay + sets * POINTS.set + measurementDays * POINTS.measurementDay;
-    return { clientId: c.id, name: c.name, points, attendances, workoutDays: days.size, sets, measurementDays, place: 0 };
+    return { clientId: c.id, name: c.partnerUsername ? `${c.username} y ${c.partnerUsername}` : c.name, points, attendances, workoutDays: days.size, sets, measurementDays, place: 0 };
   });
   rows.sort((a, b) => b.points - a.points || b.attendances - a.attendances || b.workoutDays - a.workoutDays || a.name.localeCompare(b.name, 'es'));
   rows.forEach((r, i) => {
@@ -67,6 +67,7 @@ export function monthlyRanking(input: {
 
 /** "Ana R." — nombre y primera inicial del apellido, para anunciar ganadores sin exponer el nombre completo. */
 export function shortName(name: string): string {
+  if (/^[a-z0-9._]+ y [a-z0-9._]+$/.test(name)) return name; // pareja: los dos usuarios
   const [first, second] = name.trim().split(/\s+/);
   return second ? `${first} ${second[0].toUpperCase()}.` : first ?? '';
 }

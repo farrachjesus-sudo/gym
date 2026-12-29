@@ -23,7 +23,7 @@ export default function Perfil() {
       <View style={{ alignItems: 'center', marginVertical: spacing.lg, gap: 8 }}>
         <Logo size={84} />
         <Text style={type.title}>{me.name}</Text>
-        {me.username ? <Text style={{ color: colors.gold, fontWeight: '800', fontSize: 16 }}>@{me.username}</Text> : null}
+        {me.username ? <Text style={{ color: colors.gold, fontWeight: '800', fontSize: 16 }}>@{me.username}{me.partnerUsername ? ` · @${me.partnerUsername}` : ''}</Text> : null}
         <Text style={type.small}>{[shownEmail(me.email), me.phone].filter(Boolean).join(' · ')}</Text>
         <Badge label="Cuenta activa" tone="success" />
       </View>
@@ -32,7 +32,7 @@ export default function Perfil() {
         <Text style={type.overline}>MI PLAN</Text>
         <Text style={[type.body, { marginTop: 6 }]}>Modalidad: {me.profile ? MODALITY_LABEL[me.profile.modality] : '—'}</Text>
         <Text style={type.body}>Objetivo: {me.profile?.goal || 'Cuéntaselo a tu entrenador'}</Text>
-        <Text style={type.body}>Experiencia: {me.profile?.experience || 'Cuéntasela a tu entrenador'}</Text>
+        <Text style={type.body}>Condición física: {me.profile?.experience || 'Cuéntasela a tu entrenador'}</Text>
         {enrollment?.confirmationCode ? <Text style={[type.small, { marginTop: 8 }]}>Código de acceso {enrollment.confirmationCode} · cuenta activada {enrollment.confirmedAt ? fmtDate(enrollment.confirmedAt) : ''}</Text> : null}
       </Card>
 

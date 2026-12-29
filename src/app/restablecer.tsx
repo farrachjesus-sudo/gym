@@ -28,7 +28,7 @@ export default function Restablecer() {
       <Card>
         <Text style={type.small}>Pide a tu entrenador un código para restablecer la contraseña. Vence en 24 horas y sirve una sola vez.</Text>
       </Card>
-      <Field label="Usuario o correo" hint="Si creaste tu cuenta con un correo, escribe el correo." value={f.email} onChangeText={(v) => setF({ ...f, email: v })} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+      <Field label="Usuario o correo" hint="Si creaste tu cuenta con un correo, escribe el correo. Si son dos, el usuario de la primera persona." value={f.email} onChangeText={(v) => setF({ ...f, email: v })} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
       <Field label="Código" value={f.code} onChangeText={(v) => setF({ ...f, code: v })} autoCapitalize="characters" />
       <Field label="Contraseña nueva" value={f.password} onChangeText={(v) => setF({ ...f, password: v })} secureTextEntry hint="Mínimo 10 caracteres, con letras y números." />
       <Field label="Confirmar contraseña" value={f.confirm} onChangeText={(v) => setF({ ...f, confirm: v })} secureTextEntry />

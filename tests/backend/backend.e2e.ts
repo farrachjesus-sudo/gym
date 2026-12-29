@@ -554,6 +554,46 @@ test('foto del SINPE: privada, solo la ven su dueño y el entrenador', async () 
   assert.equal((await b.c.from('payment_claims').select('id').eq('user_id', a.id)).data!.length, 0);
 });
 
+test('cuenta en pareja: dos usuarios, condición física, 2 plazas en grupo y podio con los dos', async () => {
+  const k = String(run).slice(-6), u1 = `ana${k}1`, u2 = `luis${k}2`;
+  const meta = { self_signup: '1', full_name: `${u1} Cliente`, consent: '1', username: u1, partner_username: u2, condition: 'Principiante', partner_condition: 'Avanzado', partner_injuries: 'rodilla' };
+  assert.equal((await anon.rpc('signup_extras')).data, true);
+  const d = await signUp(mail('duo'), meta);
+  assert.equal(d.error, null);
+  const id = d.data.user!.id;
+  const p = (await admin.from('profiles').select('*').eq('id', id).single()).data!;
+  assert.deepEqual([p.name, p.username, p.partner_username, p.status, p.experience, p.relevant_info],
+    [`${u1} y ${u2}`, u1, u2, 'pending', `${u1}: Principiante · ${u2}: Avanzado`, `${u2}: rodilla`]);
+  for (const u of [u1, u2]) {
+    assert.equal((await anon.rpc('username_status', { p_username: u })).data, 'taken');
+    assert.equal((await anon.rpc('username_email', { p_username: u, p_password: PW })).data, mail('duo'));
+  }
+  assert.ok((await signUp(mail('duo2'), { ...meta, username: `otro${k}`, partner_username: u1 })).error, 'usuario repetido');
+  assert.ok((await signUp(mail('duo3'), { ...meta, username: `otro${k}`, partner_username: `otro${k}` })).error, 'los dos iguales');
+  assert.equal((await anon.from('profiles').select('partner_username')).data?.length ?? 0, 0);
+  await d.c.from('profiles').update({ partner_username: `hack${k}` }).eq('id', id);
+  assert.equal((await admin.from('profiles').select('partner_username').eq('id', id).single()).data!.partner_username, u2);
+  // Plazas: grupo de 3 con la pareja (2) y una persona (1) queda completo.
+  const enr = (await admin.from('enrollments').select('id').eq('user_id', id).single()).data!;
+  assert.equal((await admin.rpc('grant_free_enrollment', { p_id: enr.id, p_reason: 'prueba' })).error, null);
+  const a = await newClient(admin, 'duoa'), b = await newClient(admin, 'duob');
+  const sid = `ses-duo-${k}`, starts = new Date(Date.now() + 2 * 86400e3).toISOString();
+  assert.equal((await admin.from('sessions').insert({ id: sid, title: 'Grupo', modality: 'grupo', area: 'boxeo', starts_at: starts, duration_min: 60, capacity: 3 })).error, null);
+  assert.equal((await a.c.rpc('book_session', { p_session_id: sid })).error, null);
+  const bk = await d.c.rpc('book_session', { p_session_id: sid });
+  assert.equal(bk.error, null);
+  assert.equal((await d.c.rpc('session_occupancy')).data!.find((x: { session_id: string }) => x.session_id === sid).booked, 3);
+  await expectError(b.c.rpc('book_session', { p_session_id: sid }), /plazas/);
+  await expectError(admin.from('sessions').update({ capacity: 2 }).eq('id', sid).select());
+  assert.equal((await d.c.rpc('cancel_booking', { p_booking_id: bk.data })).error, null);
+  assert.equal((await b.c.rpc('book_session', { p_session_id: sid })).error, null);
+  await expectError(d.c.rpc('book_session', { p_session_id: sid }), /2 plazas/);
+  // Podio
+  for (let i = 0; i < 3; i++) assert.equal((await d.c.from('workout_logs').insert({ client_id: id, title: 'x', date: new Date().toISOString(), completed: true, entries: [{ exerciseId: 'bx-jab', sets: Array.from({ length: 30 }, () => ({ reps: 5, loadKg: 0 })) }] })).error, null);
+  const month = new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 7);
+  assert.ok((await d.c.rpc('monthly_podium', { p_month: month })).data!.some((r: { name: string }) => r.name === `${u1} y ${u2}`));
+});
+
 test('nombre de usuario: único, sirve para entrar y no revela nada', async () => {
   const self = (n: string, username: string) => signUp(mail(n), { self_signup: '1', full_name: `Persona ${n}`, consent: '1', username });
   const u = `ana.${run}`.slice(0, 20);

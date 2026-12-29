@@ -34,6 +34,8 @@ export interface User {
   paidUntil?: string;
   /** Nombre de usuario único (modo en línea). */
   username?: string;
+  /** Segunda persona de la cuenta (máximo 2): entrenan juntas y cada una tiene su usuario. */
+  partnerUsername?: string;
   /** Falta elegir usuario o aceptar la política (cuentas de Google/Apple y clientes anteriores). */
   incomplete?: boolean;
 }
@@ -219,6 +221,8 @@ export interface Booking {
   clientId: string;
   status: BookingStatus;
   createdAt: string;
+  /** Plazas que ocupa: 2 si reserva una pareja en un grupo. Sin valor = 1. */
+  seats?: number;
 }
 
 export interface SetLog { reps: number; loadKg: number }

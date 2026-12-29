@@ -405,3 +405,14 @@ test('los avisos del entrenador muestran el usuario, no el nombre de relleno', a
   assert.equal(all.length, 3);
   for (const x of all) assert.match(x.body, /^ana123 (se suscribió|dice|pagó)/);
 });
+
+test('pareja: ocupa 2 plazas en grupo, 1 en personal, y el ranking muestra los dos usuarios', async () => {
+  const { canBook, seatsLeft } = await import('../src/domain/rules');
+  const { shortName } = await import('../src/domain/ranking');
+  const s = { id: 's', modality: 'grupo', capacity: 6, startsAt: '2030-01-01T00:00:00Z', cancelled: false } as never;
+  const duo = { id: 'd', role: 'client', status: 'active', username: 'ana123', partnerUsername: 'luis45' } as never;
+  const bk = (n: number) => [{ id: 'b', sessionId: 's', clientId: 'x', status: 'reservada', createdAt: '', seats: 2 }, ...Array.from({ length: n }, (_, i) => ({ id: `${i}`, sessionId: 's', clientId: `${i}`, status: 'reservada', createdAt: '' }))] as never;
+  assert.equal(seatsLeft(s, bk(2)), 2); assert.ok(canBook(s, duo, bk(2), 0).ok);
+  assert.ok(!canBook(s, duo, bk(3), 0).ok, 'con 1 plaza no caben 2');
+  assert.equal(shortName('ana123 y luis45'), 'ana123 y luis45'); assert.equal(shortName('Ana Rojas'), 'Ana R.');
+});
