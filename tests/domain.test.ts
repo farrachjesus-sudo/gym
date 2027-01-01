@@ -416,3 +416,17 @@ test('pareja: ocupa 2 plazas en grupo, 1 en personal, y el ranking muestra los d
   assert.ok(!canBook(s, duo, bk(3), 0).ok, 'con 1 plaza no caben 2');
   assert.equal(shortName('ana123 y luis45'), 'ana123 y luis45'); assert.equal(shortName('Ana Rojas'), 'Ana R.');
 });
+
+test('rutinas listas: ejercicios del catálogo, sin repetir, y nivel según la condición física', async () => {
+  const { guidedId, guidedRoutine, LEVELS, levelFrom, THEMES } = await import('../src/data/guided');
+  const { EXERCISES } = await import('../src/data/seed');
+  const byId = new Map(EXERCISES.map((e) => [e.id, e]));
+  for (const t of THEMES) for (const l of LEVELS) {
+    const r = guidedRoutine(guidedId(t.id, l), EXERCISES)!;
+    assert.equal(r.items.length, 6, r.id); assert.equal(new Set(r.items.map((i) => i.exerciseId)).size, 6, r.id);
+    for (const i of r.items) { const e = byId.get(i.exerciseId); assert.ok(e, i.exerciseId); if (l === 'inicial') assert.equal(e.level, 'inicial', `${r.id} ${e.id}`); assert.notEqual(e.level, 'avanzado'); }
+  }
+  assert.equal(guidedRoutine('guia-boxeo-inicial', [{ id: 'bx-jab' }]), undefined); assert.equal(guidedRoutine('otra', EXERCISES), undefined);
+  assert.equal(levelFrom(undefined), 'inicial'); assert.equal(levelFrom('Intermedia'), 'intermedio'); assert.equal(levelFrom('Avanzado'), 'avanzado');
+  assert.equal(levelFrom('ana123: Avanzado · luis45: Principiante'), 'inicial'); assert.equal(levelFrom('ana123: Avanzado · luis45: Intermedio'), 'intermedio');
+});

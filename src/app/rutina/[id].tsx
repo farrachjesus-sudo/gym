@@ -8,6 +8,7 @@ import { TechniqueDock } from '../../components/live/TechniqueDock';
 import { withRole } from '../../components/guards';
 import { useMe } from '../../context/AuthContext';
 import * as api from '../../data/api';
+import { guidedRoutine, isGuided } from '../../data/guided';
 import { useDb } from '../../data/store';
 import type { SetLog } from '../../domain/models';
 import { AREA_LABEL } from '../../domain/models';
@@ -21,7 +22,9 @@ function RutinaRun() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useMe();
   const db = useDb();
-  const routine = api.scoped.routines(db, me).find((r) => r.id === id);
+  const routine = api.scoped.routines(db, me).find((r) => r.id === id) ?? guidedRoutine(id, db.exercises);
+  const guided = !!routine && isGuided(routine.id);
+  const equipment = guided ? [...new Set(routine.items.flatMap((it) => (db.exercises.find((e) => e.id === it.exerciseId)?.equipment ?? '').toLowerCase().split(/,\s*/)).filter((e) => e && !e.startsWith('ninguno')))] : [];
   const [startedAt] = useState(() => monotonicNow());
   const [sets, setSets] = useState<Record<string, SetLog[]>>(() =>
     Object.fromEntries((routine?.items ?? []).map((it) => [it.exerciseId, Array.from({ length: it.sets }, () => ({ reps: 0, loadKg: it.loadKg ?? 0 }))])));
@@ -48,7 +51,7 @@ function RutinaRun() {
   const finish = async () => {
     const entries = routine.items.map((it) => ({ exerciseId: it.exerciseId, sets: sets[it.exerciseId].filter((_, i) => done[it.exerciseId]?.[i]) })).filter((e) => e.sets.length);
     const ok = await attempt(() => api.saveWorkoutLog(me, {
-      routineId: routine.id, title: routine.name, date: new Date().toISOString(), entries, completed: true,
+      routineId: guided ? undefined : routine.id, title: routine.name, date: new Date().toISOString(), entries, completed: true,
       durationSec: Math.round((monotonicNow() - startedAt) / 1000), rpe: Number(rpe), notes,
     }), '¡Entrenamiento completado!');
     if (ok) router.replace('/progreso');
@@ -63,6 +66,14 @@ function RutinaRun() {
         <View style={{ height: 6, width: `${total ? (completed / total) * 100 : 0}%`, backgroundColor: colors.gold }} />
       </View>
       {routine.description ? <Text style={[type.small, { marginBottom: spacing.md }]}>{routine.description}</Text> : null}
+      {guided ? (
+        <Card>
+          <Text style={type.overline}>ANTES DE EMPEZAR</Text>
+          {equipment.length ? <Text style={[type.body, { marginTop: 6 }]}>Necesitas: {equipment.join(', ')}.</Text> : null}
+          <Text style={[type.body, { marginTop: 6 }]}>Usa un peso con el que podrías hacer 2 o 3 repeticiones más. Si sientes dolor o mareo, para.</Text>
+          {me.profile?.relevantInfo ? <Text style={[type.body, { marginTop: 6, color: colors.gold }]}>Anotaste una lesión o enfermedad: pregúntale a tu entrenador antes de hacer esta rutina.</Text> : null}
+        </Card>
+      ) : null}
 
       {routine.items.map((it, idx) => {
         const ex = db.exercises.find((e) => e.id === it.exerciseId);

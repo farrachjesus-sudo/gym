@@ -95,7 +95,7 @@ export default function Inicio() {
           <Text style={[type.subtitle, { marginTop: 4 }]}>{r.name}</Text>
           <Text style={type.small}>{r.items.length} ejercicios · {r.description}</Text>
         </Card>
-      )) : <Card><Empty icon="barbell-outline" title="Pronto tendrás tu rutina" text="Tu entrenador la preparará según tus objetivos." /></Card>}
+      )) : <Card><Empty icon="barbell-outline" title="¿Qué quieres practicar?" text="Elige boxeo, piernas, brazos y más, mientras tu entrenador prepara tu rutina." /><Button label="Elegir mi rutina" icon="flash-outline" onPress={() => router.push('/entrenamiento')} /></Card>}
 
       {posts.length ? <SectionTitle overline="NOVEDADES" title="De tu entrenador" /> : null}
       {posts.map((p) => (

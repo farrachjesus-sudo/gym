@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text } from 'react-native';
 import { router } from 'expo-router';
-import { Card, Empty, Header, Screen } from '../components/ui';
+import { Button, Card, Empty, Header, Screen } from '../components/ui';
 import { withRole } from '../components/guards';
 import { useMe } from '../context/AuthContext';
 import { scoped } from '../data/api';
@@ -23,6 +23,7 @@ function Rutinas() {
           <Text style={type.small}>{r.items.length} ejercicios · {r.description}</Text>
         </Card>
       )) : <Empty icon="list-outline" title="Sin rutinas asignadas" text="Tu entrenador te asignará rutinas adaptadas a tus objetivos." />}
+      <Button variant="outline" icon="flash-outline" label="Elegir qué practicar" onPress={() => router.push('/entrenamiento')} />
     </Screen>
   );
 }

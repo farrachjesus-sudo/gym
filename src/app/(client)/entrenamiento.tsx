@@ -2,6 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Card, Empty, SectionTitle, Screen, ListRow } from '../../components/ui';
+import { PracticePicker } from '../../components/PracticePicker';
 import { MusicPlayer } from '../../components/MusicPlayer';
 import { useMe } from '../../context/AuthContext';
 import { scoped } from '../../data/api';
@@ -38,9 +39,11 @@ export default function MiEntrenamiento() {
           </View>
         </Card>
       ) : (
-        <Card><Empty icon="barbell-outline" title="Sin rutina asignada" text="Mientras tanto, puedes usar el cronómetro de intervalos." />
+        <Card><Empty icon="barbell-outline" title="Sin rutina asignada" text="Elige abajo qué quieres practicar o usa el cronómetro." />
           <Button label="Abrir cronómetro" icon="timer-outline" onPress={() => router.push('/cronometro')} /></Card>
       )}
+
+      <PracticePicker />
 
       <SectionTitle overline="TUTORIALES" title="Cómo se hace cada ejercicio" />
       {today?.items.length ? (
