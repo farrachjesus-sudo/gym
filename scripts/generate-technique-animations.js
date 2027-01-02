@@ -1,8 +1,9 @@
-/* global Buffer, process */
+/* global Buffer */
 /**
  * Animaciones explicativas de ejercicios (1080x1920). Dibujo propio: los textos salen de las fichas de la app y de docs/GUIONES_VIDEOS.md.
  * NO se publican solas: el entrenador valida la técnica y las sube en Panel > Videos de técnica.
  * Necesita ffmpeg, la fuente Inter y @napi-rs/canvas (no es dependencia de la app): instálalo aparte y usa NODE_PATH.
+ * Voz y ritmo rápido: VOZ=/carpeta/jab-h usa jab-h.json (segundos por escena) y jab-h-0.wav, jab-h-1.wav...
  * Uso: node scripts/generate-technique-animations.js <sheet|video> <guardia|jab|goblet> [carpeta]
  */
 const ROOT = process.cwd(), OUT = process.argv[4] || '/tmp';
@@ -89,7 +90,9 @@ function arrow(a,b,k=1){const A=P(a),B=P(b);const e=[lerp(A[0],B[0],k),lerp(A[1]
 const G={hip:[-30,408],lean:5,sL:[46,8],sR:[-22,6],head:[26,100],tilt:8,hw:16,aL:[92,38],aR:[-170,38],lL:0,lR:14,hL:[146,716],hR:[74,704],uL:128,uR:122,turn:0};
 const J={...G,hip:[-12,407],lean:7,sL:[84,34],sR:[-50,-2],head:[26,98],hL:[410,712],hR:[78,704],uL:150,uR:140,turn:1,lR:22};
 const DOWN={...G,uL:148,uR:148,hL:[112,452],hR:[30,440],tilt:0,head:[14,112]};
+const quick=(a,b,t,c=.8)=>{const u=t%c;return seq([[.1,a],[.1+.16,b],[.1+.22,b],[.1+.44,a]],u);};
 const HAND={...J,uR:148,hR:[62,520]};
+const LOW={...G,uR:148,hR:[58,520]};
 const ST={hip:[0,458],lean:2,sL:[10,0],sR:[-4,0],head:[14,112],tilt:0,hw:4,aL:[10,38],aR:[-12,38],lL:0,lR:0,rel:1,hL:[92,-52],hR:[86,-56],turn:0};
 const SQ={...ST,hip:[-112,238],lean:19,head:[30,108],tilt:-4};
 const FS={hip:458,k:96,ky:250,d:0}, FB={hip:250,k:150,ky:236,d:1}, FX={hip:250,k:62,ky:226,d:1};
@@ -114,14 +117,14 @@ const V={
   {d:3.5,k:'CORRECTO',ok:1,c:'Separa los pies y no los cruces.',f:t=>feet(ease(t/1.2),t)},
   {d:3.5,end:1,f:t=>side(breathe(G,t))}]},
  jab:{area:'BOXEO TÉCNICO',title:['JAB'],ox:430,scenes:[
-  {d:3,title:1,f:t=>side(seq([[1,G],[1.25,J],[1.4,J],[1.75,G]],t))},
+  {d:3,title:1,f:t=>side(quick(G,J,t,.7))},
   {d:4,k:'POSICIÓN',c:'Empieza en guardia, con la mano de atrás en el pómulo.',f:t=>{const r=side(G);ring(r.hR,t);}},
   {d:5,k:'PASO 1 · LENTO',c:'Extiende el brazo de adelante en línea recta.',f:t=>{side(seq([[.8,G],[3.6,{...J,turn:0}]],t));if(t>.8)jabTrace(0,ease((t-.8)/2.8));}},
   {d:4.5,k:'PASO 2 · LENTO',c:'Gira el puño al final. El hombro protege el mentón.',f:t=>{const r=side(seq([[.6,{...J,turn:0}],[2,J]],t));ring(r.sL,t);}},
   {d:4.5,k:'PASO 3',c:'Regresa por la misma línea, más rápido de lo que salió.',f:t=>{side(seq([[.9,J],[1.5,G],[2.6,G],[3.1,J],[3.3,J],[3.6,G]],t));if((t>.9&&t<2.2)||t>3.3)jabTrace(1);}},
-  {d:5,k:'RITMO',c:'Suelta el aire corto con cada golpe.',f:t=>{const u=t%1.6;side(u<.35?G:seq([[.35,G],[.53,J],[.63,J],[.9,G]],u));}},
-  {d:3.5,k:'ERROR',bad:1,c:'Bajar la mano de atrás: la cara queda sin protección.',f:t=>{const r=side(seq([[.3,G],[1.1,HAND]],t));if(t>1.1)ring(r.hR,t,RED);}},
-  {d:3.5,k:'CORRECTO',ok:1,c:'La mano de atrás se queda en el pómulo.',f:t=>{const r=side(seq([[.2,HAND],[1,J]],t));if(t>1)ring(r.hR,t);}},
+  {d:5,k:'RITMO',c:'Suelta el aire corto con cada golpe.',f:t=>{side(quick(G,J,t,.62));}},
+  {d:3.5,k:'ERROR',bad:1,c:'Bajar la mano de atrás: la cara queda sin protección.',f:t=>{const r=side(quick(LOW,HAND,t));ring(r.hR,t,RED);}},
+  {d:3.5,k:'CORRECTO',ok:1,c:'La mano de atrás se queda en el pómulo.',f:t=>{const r=side(quick(G,J,t));ring(r.hR,t);}},
   {d:4,k:'CUIDADO',c:'No bloquees el codo. Primero la técnica, después la velocidad.',f:t=>{const r=side(J);ring(r.eL,t);}},
   {d:3.5,end:1,f:t=>side(breathe(G,t))}]},
  goblet:{area:'FUERZA',title:['SENTADILLA','GOBLET'],ox:540,scenes:[
@@ -158,7 +161,10 @@ function frame(v,T){
   ctx.fillStyle='#2a2a2a';ctx.fillRect(90,1840,900,6);ctx.fillStyle=GOLD;ctx.fillRect(90,1840,900*cl(T/tot),6);
   const b=Math.max(1-T/.4,(T-tot+.5)/.5);if(b>0){ctx.globalAlpha=cl(b);ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;}
 }
-(async()=>{ logo=await loadImage(ROOT+'/assets/splash-icon.png'); const [,,mode,name]=process.argv; const v=V[name]; const cv=createCanvas(W,H);ctx=cv.getContext('2d'); const tot=v.scenes.reduce((a,x)=>a+x.d,0);
+(async()=>{ logo=await loadImage(ROOT+'/assets/splash-icon.png'); const [,,mode,name]=process.argv; const v=V[name]; const cv=createCanvas(W,H);
+  const voz=process.env.VOZ; let at=0; const cues=[];
+  if(voz){const D=JSON.parse(fs.readFileSync(voz+'.json','utf8'));v.scenes.forEach((s,k)=>{const d0=s.d;if(D[k]){cues.push(at);s.d=Math.max(1.5,D[k]+.45);if(!/quick/.test(s.f.toString())){const f=s.f,q=Math.max(1,d0/s.d);s.f=t=>f(t*q);}}else s.d=2.2;at+=s.d;});}
+  ctx=cv.getContext('2d'); const tot=v.scenes.reduce((a,x)=>a+x.d,0);
   if(mode==='sheet'){ const n=v.scenes.length,cols=6,sh=createCanvas(cols*300,Math.ceil(n*2/cols)*533),c2=sh.getContext('2d');let a=0,j=0;for(const s of v.scenes)for(const q of[.45,.85]){frame(v,a+s.d*q);c2.drawImage(cv,(j%cols)*300,Math.floor(j/cols)*533,300,533);j++;if(q>.8)a+=s.d;}fs.writeFileSync(`${OUT}/${name}-sheet.png`,sh.toBuffer('image/png'));return; }
-  const out=`${OUT}/${name}.mp4`; const ff=spawn('ffmpeg',['-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgba','-s',`${W}x${H}`,'-r',String(FPS),'-i','-','-stream_loop','-1','-i',ROOT+'/assets/audio/music_preparacion.wav','-t',String(tot),'-af',`volume=0.45,afade=t=in:d=0.6,afade=t=out:st=${tot-1.5}:d=1.5`,'-c:v','libx264','-preset','veryfast','-threads','1','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-ac','2','-ar','44100','-movflags','+faststart',out],{stdio:['pipe','inherit','inherit']});
+  const out=`${OUT}/${name}.mp4`; const ff=spawn('ffmpeg',['-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgba','-s',`${W}x${H}`,'-r',String(FPS),'-i','-','-stream_loop','-1','-i',ROOT+'/assets/audio/music_preparacion.wav',...cues.flatMap((_,k)=>['-i',`${voz}-${k}.wav`]),'-t',String(tot),...(voz?['-filter_complex',`${cues.map((c,k)=>`[${k+2}]aresample=44100,volume=1.9,adelay=${Math.round(c*1000+150)}:all=1[v${k}]`).join(';')};${cues.map((_,k)=>`[v${k}]`).join('')}amix=inputs=${cues.length}:normalize=0[v];[1]volume=0.16,aresample=44100,aformat=channel_layouts=mono[m];[v][m]amix=inputs=2:normalize=0:duration=longest,alimiter=limit=0.9,afade=t=out:st=${tot-1.2}:d=1.2[a]`,'-map','0:v','-map','[a]']:['-af',`volume=0.45,afade=t=in:d=0.6,afade=t=out:st=${tot-1.5}:d=1.5`]),'-c:v','libx264','-preset','veryfast','-threads','1','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-ac','2','-ar','44100','-movflags','+faststart',out],{stdio:['pipe','inherit','inherit']});
   for(let f=0;f<Math.round(tot*FPS);f++){frame(v,f/FPS);if(!ff.stdin.write(Buffer.from(ctx.getImageData(0,0,W,H).data.buffer)))await new Promise(r=>ff.stdin.once('drain',r));} ff.stdin.end();await new Promise(r=>ff.on('close',r));console.log(name,tot+'s',(fs.statSync(out).size/1e6).toFixed(1)+'MB'); })();
